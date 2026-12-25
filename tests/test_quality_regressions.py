@@ -10,6 +10,7 @@ from unittest.mock import AsyncMock, patch
 import aiohttp
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.exceptions import ConfigEntryError, HomeAssistantError
+from homeassistant.helpers import entity_registry as er
 import pytest
 
 from custom_components.vz_candy import const as c
@@ -19,6 +20,7 @@ from custom_components.vz_candy.client.washer_start_diagnostics import (
 )
 from custom_components.vz_candy.helpers import restore_last_known_statistics
 
+from . import test_write_entities_washing_machine as wash_tests
 from .common import init_integration
 from .test_firmware import machine
 from .test_queued_writes import _at_limiter
@@ -356,3 +358,52 @@ async def test_fixed_rapid_options_reject_stale_overrides(
             "button", "press", {"entity_id": start.entity_id}, blocking=True
         )
     assert not _writes(aioclient_mock)
+
+
+@pytest.mark.parametrize("base_supports_prewash", [False, True])
+async def test_downloaded_recipe_checks_manual_options(
+    hass, aioclient_mock, base_supports_prewash
+):
+    programs = deepcopy(wash_tests._PROGRAMS)
+    if base_supports_prewash:
+        programs[0]["program"]["command_parameters"].append(
+            {"command_parameter": {"name": "available_options", "validation": "1"}}
+        )
+    with patch.object(wash_tests, "_PROGRAMS", programs):
+        entry = await wash_tests._init_full_control_nfc_dualtech(
+            hass, aioclient_mock, _IDLE_JSON, "3D_DUAL"
+        )
+    program = _get_state(
+        hass, "select", c.UNIQUE_ID_WASH_PROGRAM_SELECT, entry.entry_id
+    )
+    await hass.services.async_call(
+        "select",
+        "select_option",
+        {"entity_id": program.entity_id, "option": "Home Care - Bathrobe"},
+        blocking=True,
+    )
+    await hass.async_block_till_done()
+    registry = er.async_get(hass)
+    uid = c.UNIQUE_ID_WASH_OPTION_PREWASH.format(entry.entry_id)
+    option_id = registry.async_get_entity_id("switch", c.DOMAIN, uid)
+    if option_id is None:
+        option_id = registry.async_get_or_create(
+            "switch", c.DOMAIN, uid, config_entry=entry
+        ).entity_id
+    hass.states.async_set(option_id, "on")
+    start = _get_state(hass, "button", c.UNIQUE_ID_WASH_START_BUTTON, entry.entry_id)
+    aioclient_mock.get(_WRITE_URL, json={"response": "SUCCESS"})
+    if base_supports_prewash:
+        await hass.services.async_call(
+            "button", "press", {"entity_id": start.entity_id}, blocking=True
+        )
+        writes = _writes(aioclient_mock)
+        assert len(writes) == 1
+        assert writes[0][1].query["OptMsk"] == "17"
+        assert writes[0][1].query["RecipeId"] == "D_56"
+    else:
+        with pytest.raises(HomeAssistantError, match="Unsupported program options"):
+            await hass.services.async_call(
+                "button", "press", {"entity_id": start.entity_id}, blocking=True
+            )
+        assert not _writes(aioclient_mock)
