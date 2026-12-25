@@ -890,21 +890,17 @@ class WashSoilSelect(CandyWashSelectBase):
         prog = self._active_program()
         if prog is None:
             return False
-        return (
-            super().available
-            and self._machine_is_idle()
-            and prog.min_soil_level < prog.max_soil_level
-        )
+        return super().available and self._machine_is_idle() and prog.soil_adjustable
 
     @property
     def options(self) -> list[str]:
         prog = self._active_program()
-        if prog is None or prog.min_soil_level >= prog.max_soil_level:
+        if prog is None or not prog.soil_adjustable:
             return []
         return [
-            SOIL_LABELS[i]
-            for i in range(prog.min_soil_level, prog.max_soil_level + 1)
-            if i in SOIL_LABELS
+            label
+            for level, label in SOIL_LABELS.items()
+            if prog.min_soil_level <= level <= prog.max_soil_level
         ]
 
     @property
@@ -912,7 +908,7 @@ class WashSoilSelect(CandyWashSelectBase):
         if self._current_option is not None:
             return self._current_option
         prog = self._active_program()
-        if prog is None or prog.min_soil_level >= prog.max_soil_level:
+        if prog is None or not prog.soil_adjustable:
             return None
         status = cast(WashingMachineStatus, self.coordinator.data)
         if (
@@ -925,7 +921,7 @@ class WashSoilSelect(CandyWashSelectBase):
     def update_for_program(self, program: WashingMachineWashProgram | None) -> None:
         self._nfc_active = program is None
         self._selected_program = program
-        if program is not None and program.min_soil_level < program.max_soil_level:
+        if program is not None and program.soil_adjustable:
             self._current_option = SOIL_LABELS.get(program.default_soil_level)
         else:
             self._current_option = None
@@ -936,5 +932,7 @@ class WashSoilSelect(CandyWashSelectBase):
         return self._current_program()
 
     async def async_select_option(self, option: str) -> None:
+        if option not in self.options:
+            raise ValueError("Invalid soil level")
         self._current_option = option
         self.async_write_ha_state()

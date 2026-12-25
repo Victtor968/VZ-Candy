@@ -947,7 +947,7 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
                 )
             )
 
-        if program.min_soil_level < program.max_soil_level:
+        if program.soil_adjustable:
             soil_eid = registry.async_get_entity_id(
                 "select", DOMAIN, UNIQUE_ID_WASH_SOIL_SELECT.format(self.config_id)
             )
@@ -956,10 +956,12 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
                 "unavailable",
                 "unknown",
             ):
-                try:
-                    soil = SOIL_LABELS_REVERSE[soil_state.state]
-                except KeyError:
-                    soil = program.default_soil_level
+                soil = SOIL_LABELS_REVERSE.get(soil_state.state)
+                if (
+                    soil is None
+                    or not program.min_soil_level <= soil <= program.max_soil_level
+                ):
+                    return None
             else:
                 device_status = cast(WashingMachineStatus, self.coordinator.data)
                 if (
@@ -1022,7 +1024,7 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
         return "mdi:timer-outline"
 
 
-def _read_delay_minutes(hass, config_id) -> int:
+def _read_delay_minutes(hass, config_id) -> int | None:
     """Return the current delay in minutes from WashDelayNumber entity, falling back to coordinator data."""
     registry = er.async_get(hass)
     eid = registry.async_get_entity_id(
@@ -1030,7 +1032,11 @@ def _read_delay_minutes(hass, config_id) -> int:
     )
     state = hass.states.get(eid) if eid else None
     if state is not None and state.state not in ("unavailable", "unknown"):
-        return int(float(state.state))
+        try:
+            delay = float(state.state)
+        except ValueError:
+            return None
+        return int(delay) if 0 <= delay <= 1380 and delay % 60 == 0 else None
     status = cast(
         WashingMachineStatus,
         hass.data[DOMAIN][config_id][DATA_KEY_COORDINATOR].data,
@@ -1071,7 +1077,7 @@ class CandyWashScheduledStartSensor(CandyBaseSensor):
             return coordinator.wash_scheduled_start
 
         delay = _read_delay_minutes(self.hass, self.config_id)
-        if delay <= 0:
+        if delay is None or delay <= 0:
             return None
         return dt_util.now() + dt.timedelta(minutes=delay)
 
@@ -1086,6 +1092,14 @@ class CandyWashScheduledStartSensor(CandyBaseSensor):
     @property
     def icon(self) -> str:
         return "mdi:clock-start"
+
+
+def _safe_finish(start: dt.datetime, minutes: int) -> dt.datetime | None:
+    """Avoid leaving a previous finish on the dashboard after an invalid duration."""
+    try:
+        return start + dt.timedelta(minutes=minutes)
+    except OverflowError:
+        return None
 
 
 class CandyWashScheduledFinishSensor(CandyBaseSensor):
@@ -1130,7 +1144,7 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
         )
         state = self.hass.states.get(eid) if eid else None
         if state is not None and state.state not in ("unavailable", "unknown"):
-            with contextlib.suppress(ValueError):
+            with contextlib.suppress(ValueError, OverflowError):
                 minutes = int(float(state.state))
                 if minutes > 0:
                     return minutes
@@ -1149,13 +1163,13 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
             remaining = status.remaining_minutes or 0
             if remaining <= 0:
                 return None
-            return dt_util.now() + dt.timedelta(minutes=remaining)
+            return _safe_finish(dt_util.now(), remaining)
         if status.machine_state == MachineState.DELAYED_START_PROGRAMMED:
             coordinator = cast(CBDOCoordinator, self.coordinator)
             start = coordinator.wash_scheduled_start
             duration = status.remaining_minutes
             if start is not None and duration > 0:
-                return start + dt.timedelta(minutes=duration)
+                return _safe_finish(start, duration)
             return None
         if status.machine_state in (
             MachineState.IDLE,
@@ -1165,7 +1179,9 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
             if estimated is None:
                 return None
             delay = _read_delay_minutes(self.hass, self.config_id)
-            return dt_util.now() + dt.timedelta(minutes=delay + estimated)
+            if delay is None:
+                return None
+            return _safe_finish(dt_util.now(), delay + estimated)
         return None
 
     @property

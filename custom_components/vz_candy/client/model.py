@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from datetime import datetime, timedelta
 from enum import Enum
 from functools import cache
 import json
@@ -27,6 +28,11 @@ _DOWNLOADABLE_PROGRAM_TRANSLATIONS: dict[str, dict[str, Any]] = {
     }
     for e in _NFC_PROGRAMS_RAW
 }
+
+
+# Technical ceiling for a duration between two Python datetimes. The
+# actual finish also depends on the start time, checked by the sensor.
+_MAX_REMAINING_MINUTES = (datetime.max - datetime.min) // timedelta(minutes=1)
 
 
 def _wire_integer(value: Any) -> int:
@@ -204,6 +210,10 @@ class WashingMachineStatus(_WasherRegisters):
         raw_remaining = _wire_integer(json["RemTime"])
         if raw_remaining < 0:
             raise ValueError("Negative washer remaining time")
+        if raw_remaining > _MAX_REMAINING_MINUTES * (
+            1 if remaining_time_in_minutes else 60
+        ):
+            raise ValueError("Unrepresentable washer remaining time")
 
         machine_state = MachineState.from_code(machine_code)
         try:
@@ -250,7 +260,7 @@ class WashingMachineStatus(_WasherRegisters):
             checkup_state=CheckUpState.from_code(int(json["CheckUpState"]))
             if "CheckUpState" in json
             else None,
-            soil_level=int(json["SLevel"]) if "SLevel" in json else None,
+            soil_level=_wire_integer(json["SLevel"]) if "SLevel" in json else None,
             recipe_id=str(json["RecipeId"]).strip()
             if json.get("RecipeId") is not None
             else None,
@@ -378,6 +388,11 @@ class WashingMachineWashProgram:
             dry_supported=dry_supported,
             dry=dry_val,
         )
+
+    @property
+    def soil_adjustable(self) -> bool:
+        """Only supported levels in a non-empty selection range are adjustable."""
+        return 0 <= self.min_soil_level < self.max_soil_level <= 3
 
     @property
     def is_dry(self) -> bool:

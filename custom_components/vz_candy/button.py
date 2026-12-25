@@ -153,9 +153,15 @@ def _build_dualtech_start_params(
         if effective_soil == 9:
             effective_soil = program.min_soil_level
         if effective_soil not in (program.default_soil_level, 255):
-            if temp == 90 and effective_soil == 1:
-                effective_soil = 2
-            params["SLevTgt"] = effective_soil
+            target = 2 if temp == 90 and effective_soil == 1 else effective_soil
+            if (
+                not program.min_soil_level
+                <= effective_soil
+                <= target
+                <= program.max_soil_level
+            ):
+                raise HomeAssistantError("Invalid soil level for this program")
+            params["SLevTgt"] = target
 
         if spin not in (program.default_spin_speed, 255):
             params["SpdTgt"] = spin // 100
@@ -383,7 +389,7 @@ class WashStartButton(CandyWashButtonBase):
 
     @staticmethod
     def _soil_level(program: WashingMachineWashProgram, soil_str: str | None) -> int:
-        if program.min_soil_level < program.max_soil_level:
+        if program.soil_adjustable:
             try:
                 soil = (
                     SOIL_LABELS_REVERSE[soil_str]
@@ -396,7 +402,7 @@ class WashStartButton(CandyWashButtonBase):
         else:
             soil = program.default_soil_level
 
-        if soil == 9 or (program.max_soil_level > 0 and soil > program.max_soil_level):
+        if soil == 9 or (soil == 255 and program.max_soil_level > 0):
             soil = program.min_soil_level
 
         return soil

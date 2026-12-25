@@ -56,6 +56,13 @@ def check_conflict(hass: HomeAssistant, address: str) -> None:
             raise ControlConflict("Another integration controls this endpoint")
 
 
+def _catalog_rows(data: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
+    rows = data.get(key, [])
+    if not isinstance(rows, list):
+        raise TypeError("Invalid program catalog")
+    return rows
+
+
 def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
     """Check user input again before constructing a client at startup."""
     _check_model(data)
@@ -80,10 +87,8 @@ def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
         ):
             raise ValueError("Invalid key")
     try:
-        catalog = data.get(CONF_KEY_PROGRAMS, [])
-        if not isinstance(catalog, list):
-            raise TypeError("Invalid program catalog")
-        recipes = data.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
+        catalog = _catalog_rows(data, CONF_KEY_PROGRAMS)
+        recipes = _catalog_rows(data, CONF_KEY_DOWNLOADABLE_PROGRAMS)
         programs = parse_wash_programs([_program(row) for row in catalog])
         if mode == MODE_FULL_CONTROL:
             if not programs:
@@ -203,9 +208,9 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
         _check_model(origin)
         try:
             data[CONF_KEY_PROGRAMS] = [
-                _program(row) for row in origin.get(CONF_KEY_PROGRAMS, [])
+                _program(row) for row in _catalog_rows(origin, CONF_KEY_PROGRAMS)
             ]
-            recipes = origin.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
+            recipes = _catalog_rows(origin, CONF_KEY_DOWNLOADABLE_PROGRAMS)
             if control:
                 for recipe in recipes:
                     _validate_recipe(recipe)
@@ -253,6 +258,8 @@ def _program(row: dict[str, Any]) -> dict[str, Any]:
     if isinstance(args, list):
         params = [cp.get("command_parameter", cp) for cp in args]
         args = {cp["name"]: cp["validation"] for cp in params}
+        if len(args) != len(params):
+            raise ValueError("Duplicate program parameter")
     if not isinstance(args, dict):
         raise TypeError("Invalid program parameters")
     position = _decimal(obj["position"])

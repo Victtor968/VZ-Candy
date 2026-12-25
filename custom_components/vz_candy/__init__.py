@@ -301,16 +301,19 @@ class _StatisticsPoll:
         )
 
     async def async_update(self) -> WashingMachineStatistics | None:
+        self.coordinator.partial_read = False
         entry = self.hass.data.get(DOMAIN, {}).get(self.entry_id, {})
         if entry.get(DATA_KEY_WRITE_PENDING, 0) > 0 and (
             self.cbdo or self.last_known_statistics is not None
         ):
             _LOGGER.debug("Skipping statistics poll: write operation pending")
+            self.coordinator.statistics_stale = True
             if self.last_known_statistics is not None:
                 return self.last_known_statistics
             raise UpdateFailed("Statistics deferred: appliance command pending")
         if getattr(self.status.data, "machine_state", None) == MachineState.OFF:
             # An offline washer without a cached counter remains unknown.
+            self.coordinator.statistics_stale = True
             return self.last_known_statistics
 
         domain_data = self.hass.data.setdefault(DOMAIN, {}).setdefault(
@@ -322,7 +325,6 @@ class _StatisticsPoll:
         self.status.statistics_pending = True
         try:
             self.status.async_update_listeners()
-            self.coordinator.partial_read = False
             return await self._async_fetch()
         finally:
             domain_data[DATA_KEY_WRITE_PENDING] -= 1
@@ -335,11 +337,11 @@ class _StatisticsPoll:
             async with asyncio.timeout(40):
                 stats = await self.status.client.statistics_with_retry()
 
+                stats_coordinator.statistics_prepare_rejected = False
                 previous = self.last_known_statistics or stats_coordinator.data
                 if previous is not None and stats.regresses(previous):
                     stats_coordinator.statistics_stale = True
                     return previous
-                stats_coordinator.statistics_prepare_rejected = False
                 stats_coordinator.statistics_stale = stats.total_drying_cycles is None
                 stats_coordinator.partial_read = stats.total_drying_cycles is None
                 self.last_known_statistics = stats
