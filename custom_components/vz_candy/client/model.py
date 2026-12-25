@@ -2,9 +2,9 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 from enum import Enum
+from functools import cache
 import json
 from pathlib import Path
-import re
 from typing import Any
 
 from ..model_profiles import HOURLY_DELAY_IDLE_SENTINEL
@@ -33,8 +33,9 @@ def _wire_integer(value: Any) -> int:
     """Decode decimal firmware integers without truncating floats or accepting booleans."""
     if type(value) is int:
         return value
-    if isinstance(value, str) and re.fullmatch(r"[+-]?[0-9]+", value):
-        return int(value)
+    if isinstance(value, str) and value.isascii():
+        if value.isdecimal() or (value[:1] in ("+", "-") and value[1:].isdecimal()):
+            return int(value)
     raise ValueError("Malformed numeric washer register")
 
 
@@ -47,6 +48,7 @@ class StatusCode(Enum):
         return self.label
 
     @classmethod
+    @cache
     def from_code(cls, code: int):
         for state in cls:
             if code == state.code:
@@ -130,15 +132,15 @@ class WasherDryerDryTarget(StatusCode):
         if not (val_str.isascii() and val_str.isdecimal()):
             return None
         code = int(val_str)
-        for target in cls:
-            if target.code == code:
-                return target
-        return None
+        try:
+            return cls.from_code(code)
+        except ValueError:
+            return None
 
 
 @dataclass
 class _WasherRegisters:
-    """Common washer fields and parser inherited from upstream."""
+    """Common washer register fields inherited from upstream."""
 
     machine_state: MachineState
     program_state: WashProgramState
@@ -165,20 +167,74 @@ class _WasherRegisters:
     recipe_id: str | None  # RecipeId — downloadable program (e.g. "D_33")
     dry_target: WasherDryerDryTarget | None
 
+
+@dataclass
+class WashingMachineStatus(_WasherRegisters):
+    """Decode washer registers and apply the selected model profile."""
+
+    unrecognized_phase: int | None = None
+
     @classmethod
-    def from_json(cls, json):
+    def from_json(
+        cls,
+        json,
+        *,
+        remaining_time_in_minutes: bool = False,
+        delay_in_hours: bool = False,
+        idle_delay_sentinel: int | None = HOURLY_DELAY_IDLE_SENTINEL,
+    ):
+        """Apply the selected model profile after decoding the common registers."""
+        # Decode and validate the command-critical registers exactly once.
+        phase_code = _wire_integer(json["PrPh"])
+        machine_code = _wire_integer(json["MachMd"])
+        program = _wire_integer(json["Pr"] if "Pr" in json else json["PrNm"])
+        temp = _wire_integer(json["Temp"])
+        spin = _wire_integer(json["SpinSp"])
+        if not (
+            0 <= machine_code <= 255
+            and 0 <= program <= 255
+            and 0 <= temp <= 255
+            and 0 <= spin <= 255
+        ):
+            raise ValueError("Washer register outside its range")
+        delay = _wire_integer(json["DelVal"]) if "DelVal" in json else None
+        if not 0 <= phase_code <= 255:
+            raise ValueError("Washer phase outside the register range")
+        raw_remaining = _wire_integer(json["RemTime"])
+        if raw_remaining < 0:
+            raise ValueError("Negative washer remaining time")
+
+        machine_state = MachineState.from_code(machine_code)
+        try:
+            program_state = WashProgramState.from_code(phase_code)
+        except ValueError:
+            if not (remaining_time_in_minutes or delay_in_hours):
+                raise
+            program_state = WashProgramState.UNKNOWN
+
+        if delay_in_hours and delay is not None:
+            if delay == idle_delay_sentinel and machine_state is MachineState.IDLE:
+                delay = 0
+            elif 0 <= delay <= 23:
+                delay *= 60
+            else:
+                delay = None
+
         return cls(
-            machine_state=MachineState.from_code(int(json["MachMd"])),
-            program_state=WashProgramState.from_code(int(json["PrPh"])),
-            program=int(json["Pr"]) if "Pr" in json else int(json["PrNm"]),
+            machine_state=machine_state,
+            program_state=program_state,
+            program=program,
             program_code=int(json["PrCode"]) if "PrCode" in json else None,
-            temp=int(json["Temp"]),
-            spin_speed=int(json["SpinSp"]) * 100,
-            remaining_minutes=round(int(json["RemTime"]) / 60),
-            remote_control=json["WiFiStatus"] == "1",
+            temp=temp,
+            spin_speed=spin * 100,
+            remaining_minutes=raw_remaining
+            if remaining_time_in_minutes
+            else round(raw_remaining / 60),
+            remote_control=json["WiFiStatus"] == "1"
+            and program_state is not WashProgramState.UNKNOWN,
             fill_percent=int(json["FillR"]) if "FillR" in json else None,
             error=int(json["Err"]) if "Err" in json else None,
-            delay_value=int(json["DelVal"]) if "DelVal" in json else None,
+            delay_value=delay,
             ntc_water=int(json["NtcW"]) if "NtcW" in json else None,
             ntc_drum=int(json["NtcD"]) if "NtcD" in json else None,
             motor_speed_freq=int(json["APSfreq"]) if "APSfreq" in json else None,
@@ -197,61 +253,10 @@ class _WasherRegisters:
             if json.get("RecipeId") is not None
             else None,
             dry_target=WasherDryerDryTarget.from_raw(json.get("DryT")),
+            unrecognized_phase=phase_code
+            if program_state is WashProgramState.UNKNOWN
+            else None,
         )
-
-
-@dataclass
-class WashingMachineStatus(_WasherRegisters):
-    """Layer CBDO conversions on the original register parser."""
-
-    unrecognized_phase: int | None = None
-
-    @classmethod
-    def from_json(
-        cls,
-        json,
-        *,
-        remaining_time_in_minutes: bool = False,
-        delay_in_hours: bool = False,
-        idle_delay_sentinel: int | None = HOURLY_DELAY_IDLE_SENTINEL,
-    ):
-        """Apply the selected model profile after decoding the common registers."""
-        phase_code = _wire_integer(json["PrPh"])
-        for register in ("MachMd", "Pr" if "Pr" in json else "PrNm", "Temp", "SpinSp"):
-            if not 0 <= _wire_integer(json[register]) <= 255:
-                raise ValueError("Washer register outside its range")
-        if "DelVal" in json:
-            _wire_integer(json["DelVal"])
-        if not 0 <= phase_code <= 255:
-            raise ValueError("Washer phase outside the register range")
-        if _wire_integer(json["RemTime"]) < 0:
-            raise ValueError("Negative washer remaining time")
-        if not (remaining_time_in_minutes or delay_in_hours):
-            return super().from_json(json)
-
-        try:
-            WashProgramState.from_code(phase_code)
-        except ValueError:
-            # Use a private copy. Never translate an unknown code into a valid phase.
-            json = dict(json, PrPh=WashProgramState.UNKNOWN.code)
-        status = super().from_json(json)
-        raw_remaining = int(json["RemTime"])
-        if remaining_time_in_minutes:
-            status.remaining_minutes = raw_remaining
-        if delay_in_hours and status.delay_value is not None:
-            if (
-                status.delay_value == idle_delay_sentinel
-                and status.machine_state == MachineState.IDLE
-            ):
-                status.delay_value = 0
-            elif 0 <= status.delay_value <= 23:
-                status.delay_value *= 60
-            else:
-                status.delay_value = None
-        if status.program_state is WashProgramState.UNKNOWN:
-            status.unrecognized_phase = phase_code
-            status.remote_control = False
-        return status
 
 
 @dataclass
@@ -565,6 +570,13 @@ _SYNTHETIC_DRY_KEYS = (
 )
 
 
+_COUNTER_GROUP = {
+    **dict.fromkeys(_WASH_COUNTER_KEYS, 0),
+    **dict.fromkeys(_COTTON_DRY_KEYS, 1),
+    **dict.fromkeys(_SYNTHETIC_DRY_KEYS, 2),
+}
+
+
 @dataclass
 class WashingMachineStatistics:
     total_cycles: int | None
@@ -587,11 +599,11 @@ class WashingMachineStatistics:
     @staticmethod
     def validate_counters(counters: dict[str, Any]) -> None:
         """Reject an invalid present counter rather than silently publishing a partial sum."""
-        for key in (*_WASH_COUNTER_KEYS, *_COTTON_DRY_KEYS, *_SYNTHETIC_DRY_KEYS):
-            if key in counters and not (
-                str(counters[key]).isascii() and str(counters[key]).isdecimal()
-            ):
-                raise ValueError("Malformed washer statistics counter")
+        for key, value in counters.items():
+            if key in _COUNTER_GROUP:
+                text = str(value)
+                if not (text.isascii() and text.isdecimal()):
+                    raise ValueError("Malformed washer statistics counter")
 
     @classmethod
     def from_json(cls, json: dict[str, Any]) -> WashingMachineStatistics:
@@ -601,25 +613,16 @@ class WashingMachineStatistics:
         # program sum in captures), so they're used instead. Programs that never
         # heat may not increment any temperature bucket, causing a small
         # under-count — an accepted trade-off versus the wraparound.
-        total = sum(
-            int(v)
-            for k, v in json.items()
-            if k in _WASH_COUNTER_KEYS
-            and str(v).isdecimal()
-            and not isinstance(v, bool)
-        )
-        cotton_dry = sum(
-            int(v)
-            for k, v in json.items()
-            if k in _COTTON_DRY_KEYS and str(v).isdecimal() and not isinstance(v, bool)
-        )
-        synthetic_dry = sum(
-            int(v)
-            for k, v in json.items()
-            if k in _SYNTHETIC_DRY_KEYS
-            and str(v).isdecimal()
-            and not isinstance(v, bool)
-        )
+        totals = [0, 0, 0]
+        for key, value in json.items():
+            group = _COUNTER_GROUP.get(key)
+            if (
+                group is not None
+                and str(value).isdecimal()
+                and not isinstance(value, bool)
+            ):
+                totals[group] += int(value)
+        total, cotton_dry, synthetic_dry = totals
         return cls(
             total_cycles=total,
             total_drying_cycles=cotton_dry + synthetic_dry,

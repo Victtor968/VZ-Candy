@@ -1,0 +1,101 @@
+# Validation record · VZ Candy CBDO485TWME/1-S
+
+[Registro di collaudo in italiano](collaudo.md) · [User manual](manual.en.md) · [Reproducing the tests](ci.en.md)
+
+## Scope and timeline
+
+This record covers the documented tests for the Candy CBDO485TWME/1-S model with the `3D_DUAL` interface. The results below refer to the validation performed on 25 December 2026 and the revisions identified here. Each code update requires fresh verification to establish compatibility for the subsequent revision.
+
+| Evidence from 25 December 2026 | Outcome |
+| --- | --- |
+| Isolated laboratory | 390 tests passed in each of the two Docker configurations, with 99.72% statement coverage. |
+| GitHub Actions, commit `3660731` | Minimum, stable and integration verification passed. |
+| Home Assistant installation for the physical appliance, code `87ca433` | Configuration verified and all 32 installed component files matched the validated revision. |
+| Delayed start | Special 49′ with Iron Dry, confirmed 120-minute delay and cancellation from the dashboard. |
+| Complete cycle | Rapid 30 with 90-minute timed drying, through Finished state and receipt of the iPhone notification. |
+| Firmware limitations observed | Ambiguous program identification with code 4, an initial time estimate shorter than the observed duration and rejected statistics preparation. |
+
+## 1. Software verification preceding hardware validation
+
+### Isolated Docker laboratory
+
+| Check | Historical result |
+| --- | --- |
+| Home Assistant Core 2026.12.3, minimum | 390 passed, 0 failed, 0 skipped |
+| Home Assistant Core 2026.12.3, detected stable release | 390 passed, 0 failed, 0 skipped |
+| Statement coverage | 99.72%, threshold 99.50% |
+| Ruff, formatting, ty and pip check | Passed |
+| Hassfest | Passed |
+| Official runtime and independent configuration | Passed with a simulated device |
+
+The minimum and stable releases coincided on this date. Additional checks of the protection against duplicate control detected intentional code mutations introduced in temporary copies. The laboratory reproduced software behavior with a simulated device. Instructions for rerunning these checks are in the [CI and Docker guide](ci.en.md).
+
+## 2. Installation and tests on the physical appliance
+
+### Historical hardware validation environment
+
+| Item | Verified configuration |
+| --- | --- |
+| Integration and version | `vz_candy` 0.1.0 |
+| Installed code commit during validation | `87ca433889334466307ed3ba1b654af2d25c0bb6` |
+| Host | Raspberry Pi 4 running Home Assistant OS |
+| Core and Python | Home Assistant Core 2026.12.3, Python 3.14.10 |
+| Program catalog | 21 programs and 73 additional recipes |
+| Registration | 32 entities for one device |
+| Installation | New independent installation on 25 December 2026 |
+
+The Home Assistant configuration was checked before restarting. All 32 component files installed on that date matched the validated revision.
+
+### Delayed start and cancellation
+
+| Check | Result observed on 25 December 2026 |
+| --- | --- |
+| Program | Special 49′, wash and dry |
+| Temperature and spin | 30 °C and 1,200 rpm |
+| Drying | Iron Dry (Pronto stiro) confirmed by the sensor and physical display |
+| Delay | 120 minutes, display 02 |
+| Estimated cycle duration | 129 minutes |
+| Scheduled start | 13:02 local time, unchanged across subsequent readings |
+| Dashboard cancellation | Idle confirmed, actual delay 0, preview 120 minutes |
+
+The user performed both operations from the new dashboard. After cancellation the appliance returned to Idle. Both automation links were checked by loading them. Before installation, the firmware already rejected statistics preparation and both counter sensors were unknown.
+
+### Complete Rapid 30 cycle with timed drying
+
+On 25 December 2026 at 11:07 CET, the user started Rapid 30, confirming 30 °C, 1,400 rpm, 90 minutes of drying and zero delay. The first confirmed reading reported an initial total of 120 minutes, the Wash phase and target `90_minutes`.
+
+During the cycle, the program sensor displayed Rapid 14 with firmware code 4, while the selection before starting was Rapid 30. The test dashboard was updated to show “Rapid · code 4” and identify the discrepancy. During Drying, the temperature and spin registers returned to zero, so the dashboard was updated to omit those two values. The rendering was verified with 65 minutes remaining and the user supplied the following screenshot at 60 minutes. The buttons and other cards were left intact.
+
+![Washer dashboard during drying: 60 minutes remaining, remote control active, start unavailable and stop available. The program is identified as Rapid with firmware code 4 and the drying target is 90 minutes.](images/plancia-asciugatura.jpg)
+
+*Figure 1. Actual Italian-language dashboard from the 25 December 2026 validation. A cycle is running and Candy reports the Drying phase. Code 4 is shown explicitly because the Rapid 14 name reported by the sensor differs from the Rapid 30 selection made by the user.*
+
+### Cycle timeline and results
+
+| Check | Result |
+| --- | --- |
+| First Running reading | 11:07:09 CET |
+| First Drying reading | 11:43:17 CET, 90 minutes remaining |
+| Cooldown | 13:07:37 CET, target `cooldown` and 11 minutes remaining |
+| End of cycle | Detected by HA at 13:22:50 CET, first Finished sample at 13:23:01 |
+| Observed duration | 2 h 15 min 52 s between the first Running and Finished samples, approximately 16 min beyond the initial estimate of 120 min |
+| Final remaining time | 0 minutes, Finished state |
+| Power draw | Recorded peak of 1,537.1 W during washing, approximately 3 W at the end |
+| Telemetry | 415 total samples, 407 from beginning to end, no API access errors or unconfirmed samples during the cycle |
+| Physical display | The user confirmed the 90-minute drying indicator and matching time, including 1 h 53 min |
+| Notification automation | Triggered by HA at 13:22:50 CET, receipt on the iPhone subsequently confirmed by the user |
+| Counters | Both unknown with `firmware_rejected`, including after cycle completion |
+
+![Chart of Rapid 30 with 90-minute drying. The remaining time falls from 120 to 0 minutes over approximately 136 elapsed minutes. Power draw reaches roughly 1,500 W during washing, alternates between approximately 950 W and pauses during drying, then falls during final cooldown.](images/ciclo-rapido-30.png)
+
+*Figure 2. Remaining time reported by Candy (top) and power measured by the smart plug (bottom), from cycle start to finish. The dashed vertical line marks the 120-minute point relative to the initial estimate. The cycle continued through cooldown until completion. The chart labels are in Italian.*
+
+Samples were taken approximately every 20 seconds. The chart bands show phases reported by the firmware, with cooldown identified from the target. After Last Rinse, the firmware reported Wash again, a discrepancy previously observed. During drying, power draw alternated between around 950 W and lower-power pauses. During cooldown, the remaining time stayed at one minute for several minutes before Finished.
+
+After cooldown began, the dashboard card was updated to show the `cooldown` target as cooldown reported by Candy. Rendering was verified during the cycle. Both program duration and phase come from firmware data. The initial value is consequently an estimate, and the reported phase sequence may differ from the physical activity.
+
+The combined cycle, countdown, transition to drying, cooldown, end of cycle, automation trigger and receipt of the iPhone notification were verified. Statistics retrieval remains an observed firmware limitation. The raw hardware validation data is retained locally.
+
+## 3. First public GitHub Actions verification
+
+The [public workflow run for commit `3660731`](https://github.com/Victtor968/VZ-Candy/actions/runs/51776967723) ran on 25 December 2026. The Home Assistant 2026.12.3, Home Assistant stable and integration jobs all succeeded in that run. Both downloadable test reports show 390 tests passed with 99.72% coverage on Linux x86_64 with Core 2026.12.3. The integration job included Hassfest and the simulated runtime.

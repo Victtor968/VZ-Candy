@@ -18,3 +18,4 @@ ruff check .
 ruff format --check .
 ty check --python /usr/local --python-version "$2"
 python -m pytest -q -p no:cacheprovider --show-capture=no --tb=short -ra
+python -m scripts.benchmark_status

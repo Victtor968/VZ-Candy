@@ -1,6 +1,6 @@
 # VZ Candy
 
-[Italian documentation](README.md)
+[English user manual](docs/manual.en.md) · [Italian documentation](README.md)
 
 VZ Candy is an independent Home Assistant custom integration dedicated to the **Candy CBDO485TWME/1-S** washer-dryer with the **3D_DUAL** interface. Its Home Assistant domain is `vz_candy`. It communicates with the appliance over the local network.
 
@@ -34,19 +34,23 @@ Component version 0.1.0 is Alpha. The minimum Core version and the current stabl
 2. Copy the [custom component directory](custom_components/vz_candy) into Home Assistant's `custom_components` directory and restart Core.
 3. Open Settings → Devices & services → Add integration. Search for VZ Candy CBDO485TWME/1-S.
 4. Confirm the model, enter its private IPv4 address and the local key, and start with local controls disabled.
-5. Check the first confirmed telemetry. To enable controls, supply the matching [local JSON catalog](docs/catalogo.md) through the configuration flow.
+5. Check the first confirmed telemetry. To enable controls, supply the matching [local JSON catalog](docs/catalog.en.md) through the configuration flow.
 
 Keep the appliance on a trusted local network. The local protocol uses HTTP. An enabled Candy entry at the same address must be disabled and unloaded before VZ Candy can be configured. Each install creates its own entities and device registration.
 
 ## Documentation
 
-The detailed user and technical guides are in Italian.
+The user and technical documentation is available in both languages.
 
-- [User manual](docs/manuale.md)
-- [Local JSON catalog](docs/catalogo.md)
-- [Validation evidence](docs/collaudo.md)
-- [Docker tests and CI](docs/ci.md)
-- [Code provenance and attribution](docs/provenienza.md)
+| Document | English | Italiano |
+| --- | --- | --- |
+| User manual | [English](docs/manual.en.md) | [Italiano](docs/manuale.md) |
+| Local JSON catalog | [English](docs/catalog.en.md) | [Italiano](docs/catalogo.md) |
+| Hardware validation record | [English](docs/validation.en.md) | [Italiano](docs/collaudo.md) |
+| Docker tests and CI | [English](docs/ci.en.md) | [Italiano](docs/ci.md) |
+| Code provenance and attribution | [English](docs/provenance.en.md) | [Italiano](docs/provenienza.md) |
+
+The validation record distinguishes the earlier real-appliance tests from every subsequently audited software revision. The CI guide describes the downloadable reports and reproducible parser benchmark.
 
 ## License
 

@@ -1,27 +1,52 @@
-# Collaudo · CBDO485TWME/1-S
+# Registro di collaudo · VZ Candy CBDO485TWME/1-S
 
-## Revisione installata e ambiente
+[English validation record](validation.en.md) · [Manuale utente](manuale.md) · [Riproduzione dei test](ci.md)
 
-- Integrazione `vz_candy` 0.1.0, commit di codice `87ca433889334466307ed3ba1b654af2d25c0bb6`.
-- Home Assistant OS su Raspberry Pi 4, Core 2026.12.3 e Python 3.14.10.
-- Installazione indipendente del 25 dicembre 2026. Catalogo di 21 programmi e 73 ricette aggiuntive, 32 entità registrate per un dispositivo.
-- La configurazione è stata verificata con Home Assistant prima del riavvio. I 32 file del componente installato corrispondono alla revisione validata.
+## Perimetro e cronologia
 
-## Laboratorio Docker
+Questo registro raccoglie le prove documentate per il solo modello Candy CBDO485TWME/1-S con interfaccia `3D_DUAL`. I risultati riportati di seguito si riferiscono al collaudo del 25 dicembre 2026 e alle revisioni indicate. Ogni aggiornamento del codice richiede una nuova verifica per stabilire la compatibilità della revisione successiva.
 
-| Controllo | Risultato |
+| Evidenza del 25 dicembre 2026 | Esito |
 | --- | --- |
-| Core 2026.12.3 minima | 390 superati, 0 falliti, 0 saltati |
-| Core 2026.12.3 stabile rilevata | 390 superati, 0 falliti, 0 saltati |
+| Laboratorio isolato | 390 test superati per ciascuna delle due configurazioni Docker, copertura istruzioni del 99,72%. |
+| GitHub Actions, commit `3660731` | Minima, stabile e verifica di integrazione superate. |
+| Installazione su Home Assistant per la macchina reale, codice `87ca433` | Configurazione verificata e 32 file del componente installato corrispondenti alla revisione validata. |
+| Partenza ritardata | Special 49′ con Pronto stiro, ritardo confermato di 120 minuti e annullamento dalla plancia. |
+| Ciclo completo | Rapido 30 con asciugatura temporizzata di 90 minuti, fino allo stato Finished e alla ricezione della notifica su iPhone. |
+| Limiti del firmware emersi | Identificazione ambigua del programma con codice 4, stima iniziale del tempo inferiore alla durata osservata e richiesta di preparazione delle statistiche rifiutata. |
+
+## 1. Verifiche software precedenti al collaudo fisico
+
+### Laboratorio Docker isolato
+
+| Controllo | Risultato storico |
+| --- | --- |
+| Home Assistant Core 2026.12.3, minima | 390 superati, 0 falliti, 0 saltati |
+| Home Assistant Core 2026.12.3, stabile rilevata | 390 superati, 0 falliti, 0 saltati |
 | Copertura istruzioni | 99,72%, soglia 99,50% |
 | Ruff, formato, ty e pip check | Superati |
 | Hassfest | Superato |
 | Runtime ufficiale e configurazione indipendente | Superati con dispositivo simulato |
-| Linux amd64, minima e stabile | 390 test per servizio, copertura 99,72% |
 
-La minima e la stabile coincidevano in questa data. Le verifiche aggiuntive sulla protezione contro il doppio controllo hanno rilevato le mutazioni intenzionali del codice in una copia temporanea. La guida alla riproduzione è in [CI e test Docker](ci.md).
+La minima e la stabile coincidevano in questa data. Le verifiche aggiuntive sulla protezione contro il doppio controllo hanno intercettato mutazioni intenzionali del codice introdotte in copie temporanee. Il laboratorio ha riprodotto i comportamenti software con un dispositivo simulato. La procedura per rieseguire queste verifiche è descritta nella [guida CI e Docker](ci.md).
 
-## Prova reale di programmazione e annullamento
+## 2. Installazione e prove sulla macchina reale
+
+### Ambiente del collaudo fisico storico
+
+| Elemento | Configurazione verificata |
+| --- | --- |
+| Integrazione e versione | `vz_candy` 0.1.0 |
+| Commit del codice installato durante il collaudo | `87ca433889334466307ed3ba1b654af2d25c0bb6` |
+| Host | Raspberry Pi 4 con Home Assistant OS |
+| Core e Python | Home Assistant Core 2026.12.3, Python 3.14.10 |
+| Catalogo | 21 programmi e 73 ricette aggiuntive |
+| Registrazione | 32 entità per un dispositivo |
+| Installazione | Nuova installazione indipendente del 25 dicembre 2026 |
+
+Prima del riavvio è stata eseguita la verifica della configurazione di Home Assistant. I 32 file del componente installato in quella data corrispondevano alla revisione validata.
+
+### Programmazione e annullamento
 
 | Verifica | Risultato osservato il 25 dicembre 2026 |
 | --- | --- |
@@ -30,20 +55,22 @@ La minima e la stabile coincidevano in questa data. Le verifiche aggiuntive sull
 | Asciugatura | Pronto stiro confermata dal sensore e dal display |
 | Ritardo | 120 minuti, display 02 |
 | Durata stimata | 129 minuti |
-| Orario | 13:02 locale, rimasto fisso nelle letture successive |
+| Orario programmato | 13:02 locale, rimasto fisso nelle letture successive |
 | Annullamento dalla plancia | Stato Idle confermato, ritardo reale 0, anteprima 120 minuti |
 
-Il dispositivo è tornato in attesa. L’utente ha eseguito entrambe le operazioni dalla nuova plancia. I due collegamenti delle automazioni sono stati verificati con il loro caricamento. Il firmware rifiutava già prima dell’installazione la preparazione delle statistiche, e i due sensori dei contatori risultavano sconosciuti.
+L’utente ha eseguito entrambe le operazioni dalla nuova plancia. Dopo l’annullamento il dispositivo è tornato in attesa. I collegamenti delle due automazioni sono stati verificati con il loro caricamento. Già prima dell’installazione il firmware rifiutava la preparazione delle statistiche e i due sensori dei contatori risultavano sconosciuti.
 
-## Ciclo completo del 25 dicembre 2026
+### Ciclo completo Rapido 30 con asciugatura temporizzata
 
-Il ciclo Rapido 30 con asciugatura temporizzata è iniziato alle 11:07 CET del 25 dicembre 2026. L’utente ha confermato 30 °C, 1.400 giri/min, asciugatura di 90 minuti e ritardo zero. La prima lettura confermata ha restituito 120 minuti complessivi, fase Wash e target `90_minutes`.
+Il 25 dicembre 2026 alle 11:07 CET l’utente ha avviato Rapido 30 confermando 30 °C, 1.400 giri/min, asciugatura di 90 minuti e ritardo zero. La prima lettura confermata ha restituito 120 minuti complessivi, fase Wash e target `90_minutes`.
 
-Il sensore programma ha visualizzato Rapid 14 con codice firmware 4 durante il ciclo. La selezione pre-avvio era Rapido 30. La discrepanza resta nella documentazione del firmware.
+Durante il ciclo il sensore del programma ha visualizzato Rapid 14 con codice firmware 4, mentre la selezione pre-avvio era Rapido 30. La plancia di prova è stata aggiornata per presentare «Rapido · codice 4» e indicare la discrepanza. Durante la fase Drying i registri di temperatura e centrifuga sono tornati a zero, quindi la plancia è stata aggiornata per omettere questi due valori. Il rendering è stato verificato a 65 minuti residui e l’utente ha inviato la schermata seguente a 60 minuti. I pulsanti e le altre schede sono rimasti intatti.
 
-La fase Drying è stata rilevata alle 11:43 CET, con 90 minuti residui. Durante l’asciugatura i registri di temperatura e centrifuga sono tornati a zero. La plancia di prova è stata aggiornata durante il ciclo per omettere questi valori e presentare il programma con il codice firmware ambiguo. Il rendering è stato verificato a 65 minuti residui e l’utente ha inviato una [schermata della plancia corretta](images/plancia-asciugatura.jpg) a 60 minuti. I pulsanti e le altre schede sono rimasti intatti.
+![Plancia Lavatrice durante l’asciugatura: 60 minuti residui, controllo remoto attivo, avvio indisponibile e arresto disponibile. Il programma è identificato come Rapido con codice firmware 4, il target di asciugatura è 90 minuti.](images/plancia-asciugatura.jpg)
 
-### Risultato del ciclo
+*Figura 1. Plancia reale del collaudo del 25 dicembre 2026. L’operazione è in corso e Candy riporta la fase Asciugatura. Il codice 4 è presentato esplicitamente perché il nome Rapid 14 segnalato dal sensore differisce da Rapido 30, selezionato dall’utente.*
+
+### Cronologia e risultati del ciclo
 
 | Verifica | Risultato |
 | --- | --- |
@@ -51,22 +78,24 @@ La fase Drying è stata rilevata alle 11:43 CET, con 90 minuti residui. Durante 
 | Prima lettura Drying | 11:43:17 CET, 90 minuti residui |
 | Raffreddamento | 13:07:37 CET, target `cooldown` e 11 minuti residui |
 | Fine ciclo | 13:22:50 CET rilevati da HA, prima acquisizione Finished alle 13:23:01 |
-| Durata osservata | 2 h 15 min 52 s fra le due acquisizioni, circa 16 min oltre i 120 stimati iniziali |
+| Durata osservata | 2 h 15 min 52 s fra le prime acquisizioni Running e Finished, circa 16 min oltre i 120 stimati iniziali |
 | Tempo residuo finale | 0 minuti, stato Finished |
-| Assorbimento | Picco rilevato 1.537,1 W durante lavaggio, circa 3 W alla fine |
+| Assorbimento | Picco rilevato 1.537,1 W durante il lavaggio, circa 3 W alla fine |
 | Telemetria | 415 campioni complessivi, 407 dall’inizio alla fine, nessun errore di accesso API né campione non confermato durante il ciclo |
 | Display fisico | L’utente ha confermato l’indicatore dei 90 minuti di asciugatura e la corrispondenza del tempo, inclusi 1 h 53 min |
 | Automazione di notifica | Attivata da HA alle 13:22:50 CET, ricezione su iPhone confermata successivamente dall’utente |
 | Contatori | Entrambi sconosciuti con `firmware_rejected`, anche dopo la fine del ciclo |
 
-![Andamento del tempo residuo e dell’assorbimento durante l’intero ciclo Rapido 30 con asciugatura di 90 minuti](images/ciclo-rapido-30.png)
+![Grafico del Rapido 30 con asciugatura di 90 minuti. Il tempo residuo scende da 120 a 0 minuti in circa 136 minuti trascorsi. L’assorbimento raggiunge circa 1.500 W nel lavaggio e alterna livelli intorno a 950 W e pause durante l’asciugatura, per ridursi nel raffreddamento finale.](images/ciclo-rapido-30.png)
+
+*Figura 2. Tempo residuo riportato da Candy (in alto) e potenza misurata dalla presa (in basso), dall’inizio alla fine del ciclo. La linea verticale tratteggiata indica il punto di 120 minuti rispetto alla stima iniziale. Il ciclo è proseguito con il raffreddamento fino al completamento.*
 
 Il campionamento è avvenuto circa ogni 20 secondi. Le bande del grafico rappresentano le fasi comunicate dal firmware, con il raffreddamento ricavato dal target. Dopo Ultimo risciacquo il firmware ha segnalato di nuovo Lavaggio, una discrepanza già osservata. Durante l’asciugatura l’assorbimento ha alternato valori intorno a 950 W e pause a potenza inferiore. Il raffreddamento ha mantenuto il tempo residuo a 1 minuto per alcuni minuti prima di Finished.
 
-Dopo l’inizio del raffreddamento, la scheda della plancia è stata aggiornata per mostrare il target `cooldown` come raffreddamento segnalato da Candy. Il rendering è stato verificato durante il ciclo. La durata del programma e la fase provengono dal firmware, quindi il valore iniziale è una stima e la sequenza delle fasi può differire dall’attività fisica.
+Dopo l’inizio del raffreddamento, la scheda della plancia è stata aggiornata per mostrare il target `cooldown` come raffreddamento segnalato da Candy. Il rendering è stato verificato durante il ciclo. La durata del programma e la fase provengono dal firmware. Il valore iniziale è quindi una stima e la sequenza delle fasi può differire dall’attività fisica.
 
-Il ciclo combinato, il countdown, la transizione in asciugatura, il raffreddamento, la fine del ciclo, l’attivazione dell’automazione e la ricezione della notifica su iPhone sono verificati. La lettura delle statistiche resta un limite del firmware. I dati grezzi del collaudo sono conservati localmente.
+Il ciclo combinato, il conto alla rovescia, la transizione in asciugatura, il raffreddamento, la fine del ciclo, l’attivazione dell’automazione e la ricezione della notifica su iPhone risultano verificati. La lettura delle statistiche resta un limite osservato del firmware. I dati grezzi del collaudo sono conservati localmente.
 
-## Prima verifica GitHub Actions
+## 3. Prima verifica pubblica su GitHub Actions
 
-Il repository indipendente ha eseguito la [pipeline pubblica del commit 3660731](https://github.com/Victtor968/VZ-Candy/actions/runs/51776967723) il 25 dicembre 2026. I job Home Assistant 2026.12.3, Home Assistant stable e integration sono tutti conclusi con successo. Entrambi i report scaricabili documentano 390 test superati e copertura del 99,72%, in Linux x86_64 con Core 2026.12.3. Il job integration comprende Hassfest e runtime simulato. Il codice installato sul Raspberry corrisponde a `87ca433`; le revisioni successive aggiornano documentazione, verifica del repository e CI.
+La [pipeline pubblica del commit `3660731`](https://github.com/Victtor968/VZ-Candy/actions/runs/51776967723) è stata eseguita il 25 dicembre 2026. In quella esecuzione i job Home Assistant 2026.12.3, Home Assistant stable e integration si sono conclusi con successo. Entrambi i report scaricabili documentano 390 test superati e copertura del 99,72%, in Linux x86_64 con Core 2026.12.3. Il job integration comprendeva Hassfest e runtime simulato.

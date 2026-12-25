@@ -1,21 +1,42 @@
 # Verifiche Docker e integrazione continua
 
-Il [workflow](../.github/workflows/test.yml) definisce due job di test indipendenti, con `fail-fast` disattivato, più un job per Hassfest e il runtime ufficiale. Gli eventi previsti sono push su main, pull request, avvio manuale e lunedì alle 05:27 UTC sul ramo predefinito. Il workflow richiede lettura dei contenuti. Ogni job della matrice salva il risultato delle verifiche e il rapporto di copertura come artefatto scaricabile della rispettiva esecuzione. Il fallimento delle verifiche rimane un errore del job.
+[English version](ci.en.md) · [Manuale utente](manuale.md) · [Registro del collaudo](collaudo.md)
 
-| Canale | Risoluzione | Verifiche |
-| --- | --- | --- |
-| `test` | Core **2026.12.3**, Python 3.14.10 per digest e [lock con hash](../docker/requirements-3.14.lock) | Dipendenze, Ruff, formato, ty e intera suite |
-| `test-stable` | [Ultima release stabile di Core](https://github.com/home-assistant/core/releases/latest) da GitHub a ogni esecuzione | Stessi controlli sulla versione esatta pubblicata e su `pytest-homeassistant` della stessa versione |
-| `hassfest` e `runtime` | Immagini ufficiali bloccate per digest, runtime sulla minima | Manifest e metadati, due avvii di Core e simulazione HTTP locale |
+Questa guida descrive i controlli automatizzati di VZ Candy, dedicata alla CBDO485TWME/1-S con interfaccia 3D_DUAL. Consente di ripetere localmente gli stessi comandi della CI e di interpretarne i rapporti. Le prove hardware sono documentate nel registro del collaudo.
 
-I due job restano separati anche quando la minima coincide con la stabile. In questo caso vengono eseguiti due ambienti per una sola versione di Core. L’immagine della stabile risolve le dipendenze in fase di build e può differire dalla minima. Le dipendenze della minima sono fissate nel lock. La prima build può richiedere Internet. I container di test non hanno rete esterna e montano solo i sorgenti in lettura. Non montare la configurazione reale di Home Assistant.
+## Pipeline GitHub Actions
 
-## Riproduzione
+Il [workflow `CBDO verification`](../.github/workflows/test.yml) utilizza due matrici con `fail-fast: false`, per un totale di quattro job indipendenti. Il permesso del token è limitato a `contents: read`. Le azioni di checkout e pubblicazione degli artefatti sono fissate per commit.
 
-Dalla radice del nuovo repository, con Docker Compose v2 e un motore Linux, esegui il blocco seguente in una shell POSIX. Per individuare la stabile si usa la libreria standard di Python sul computer di sviluppo.
+| Job | Ambiente | Controlli | Artefatto scaricabile |
+| --- | --- | --- | --- |
+| `Home Assistant 2026.12.3` | Core minimo, Python 3.14.10 per digest, [lock con hash](../docker/requirements-3.14.lock) | Dipendenze, Ruff, formato, ty, suite completa, benchmark del parser | `test-report-test` |
+| `Home Assistant stable` | Ultima release stabile di Core [risolta a ogni esecuzione](https://github.com/home-assistant/core/releases/latest) | Stessi controlli sulla versione esatta di Core e `pytest-homeassistant` corrispondente | `test-report-test-stable` |
+| `Integration hassfest` | Immagine ufficiale fissata per digest, Linux amd64 | Manifest e metadati dell’integrazione | `integration-report-hassfest` |
+| `Integration runtime` | Immagine ufficiale Core 2026.12.3 fissata per digest | Avvii di Core, configurazione, rilettura e servizi reali con dispositivo HTTP simulato | `integration-report-runtime` |
+
+Gli eventi di avvio sono push su `main`, pull request, `workflow_dispatch` e la pianificazione del lunedì alle 05:27 UTC sul ramo predefinito. Ogni job ha un rapporto distinto. Se uno dei comandi di verifica fallisce, il job termina con errore e gli altri job proseguono. Il rapporto della matrice pytest viene avviato prima della risoluzione di Core e della build dell’immagine, così da raccogliere sia i log di queste fasi sia l’output dello script di verifica. Gli artefatti vengono salvati anche quando queste fasi falliscono, purché il file del rapporto sia stato generato. L’errore mantiene il job rosso con codice di uscita 1. Per errori di checkout, interruzioni del runner o problemi di caricamento degli artefatti, consulta i log del job.
+
+I due ambienti pytest restano distinti anche quando la minima coincide con la stabile. L’immagine della minima installa le dipendenze fissate nel lock; quella della stabile le risolve in fase di build. Per i risultati storici registra data, versione effettivamente risolta e commit esaminato. I risultati GitHub del singolo commit vanno consultati nella relativa esecuzione.
+
+## Riprodurre la pipeline in locale
+
+### Prerequisiti
+
+- Copia Git della revisione da verificare, nella radice del repository.
+- Docker Compose v2 e un motore Linux, eventualmente con emulazione amd64 per Hassfest.
+- Python 3 sul computer di sviluppo per interrogare la versione stabile tramite la libreria standard.
+- Connessione Internet durante la risoluzione della stabile, il download delle immagini e la prima build.
+
+I container di verifica usano `network_mode: none` e montano i sorgenti in sola lettura. Usa una copia isolata del repository, senza montare la configurazione reale di Home Assistant o fornire chiavi e indirizzi della lavatrice.
+
+### Comandi
+
+Esegui questo blocco dalla radice del repository in una shell POSIX.
 
 ```sh
 set -eu
+
 docker compose build test
 docker compose run --rm -T test sh scripts/verify.sh 2026.12.3 3.14
 
@@ -28,41 +49,74 @@ docker compose run --rm -T hassfest
 docker compose run --rm -T runtime
 ```
 
-Il [risolutore](../scripts/stable_version.py) legge [l’API delle release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release), esclude bozze e prerelease e rifiuta versioni più vecchie della minima. Se GitHub non risponde, il pacchetto di test corrispondente manca o la stabile richiede una nuova serie di Python, il controllo fallisce. In tal caso verificare l’errore e aggiornare l’ambiente, senza sostituire la stabile con il minimo. Per riprodurre una verifica passata annotare la versione risolta e l’immagine utilizzata.
+Il [risolutore della stabile](../scripts/stable_version.py) legge [l’API delle release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release), rifiuta bozze, prerelease e versioni inferiori al minimo dichiarato. [Lo script di verifica](../scripts/verify.sh) controlla che Core, `pytest-homeassistant` e Python corrispondano alle versioni richieste; poi esegue nell’ordine `pip check`, Ruff, controllo del formato, ty, pytest e benchmark. Se Core richiede una nuova serie Python o manca il plugin della stessa versione, il job fallisce. Registra il risultato e verifica l’ambiente di conseguenza.
 
-[Lo script di verifica](../scripts/verify.sh) controlla le versioni di Core, del plugin e di Python, poi esegue `pip check`, Ruff, formattazione, ty sul componente e pytest. L’eccezione di ty sulle proprietà HA è documentata in `pyproject.toml`. [pytest.ini](../pytest.ini) mantiene la soglia del 99,50% sulle istruzioni di `custom_components.vz_candy`. Il precaricamento di Home Assistant evita conflitti fra plugin. Una selezione parziale può fallire per copertura insufficiente.
+L’eccezione di ty sulle proprietà di Home Assistant è documentata in [pyproject.toml](../pyproject.toml). Il precaricamento di Home Assistant in [pytest.ini](../pytest.ini) evita conflitti fra plugin. Lo stesso file impone il 99,50% di copertura delle istruzioni per la suite completa di `custom_components.vz_candy`.
 
-```sh
-docker compose run --rm -T test python -m pytest -p no:cacheprovider tests/test_combined_cycle.py
-```
+### Regressioni mirate e copertura delle diramazioni
 
-## Cosa viene provato
-
-| Prova | Evidenza | Limite |
-| --- | --- | --- |
-| [Configurazione](../tests/test_setup.py) | Inserimento, voce duplicata, modello, catalogo, blocco con Candy attiva, riconfigurazione | Configurazioni sintetiche |
-| [Ciclo combinato](../tests/test_combined_cycle.py) | Servizi HA, comando atteso, rilettura di durata e ritardo, annullamento | Risposta del firmware simulata |
-| [Scritture accodate](../tests/test_queued_writes.py) | Cambi di stato, scadenza, concorrenza e perdita della configurazione | Tempi controllati |
-| [Ripristino orario](../tests/test_schedule_reload.py) | Ricaricamento breve con lo stesso programma, variazioni e annullamento | Nessuna promessa di precisione al minuto dopo un lungo arresto |
-| [Telemetria](../tests/test_firmware.py) | Errori, timeout, contatori, valori mancanti, comandi rifiutati | Fixture e HTTP simulato |
-| [Controllo esclusivo](../tests/test_control_conflict.py) | Conflitti in configurazione, all’avvio e durante l’attesa di avvio e arresto | Voci HA di prova, indirizzi simulati |
-| [Regressioni audit](../tests/test_quality_regressions.py) | Registri malformati, limite risposta HTTP, recupero contatori, rifiuto di scritture accodate, riprogrammazione, setup fallito, programmi a valori fissi, opzioni incompatibili e riservatezza | Fixture sintetiche, nessun accesso all’hardware |
-| [Runtime](../docker/check_ha_runtime.py) | Due avvii del Core 2026.12.3, una configurazione temporanea, HTTP locale su loopback, servizi con attese reali, avvio ritardato, annullamento e recupero dopo risposte HTTP anomale simulati | Nessun hardware, nessun frontend |
-
-Il runtime ufficiale sulla minima parte con una configurazione vuota. Esegue il flusso di configurazione in sola lettura, poi usa un catalogo JSON sintetico in riconfigurazione e un server HTTP simulato. Il job mobile esegue la suite pytest con il Core selezionato. Hassfest richiede Linux amd64 o emulazione. Le verifiche remote di HACS e le esecuzioni su GitHub restano fuori dal collaudo Docker.
-
-## Ripetere le verifiche di regressione
-
-Per confrontare il comportamento prima e dopo una modifica, eseguire i test di regressione su copie isolate delle revisioni. Il comando seguente disabilita la misurazione della copertura esclusivamente per la selezione mirata.
+Per isolare un comportamento, ripeti lo stesso controllo su copie della revisione di partenza e della revisione candidata. I comandi seguenti eseguono una selezione mirata e disabilitano la copertura esclusivamente per quella selezione. Il controllo della suite completa mantiene il gate del 99,50%.
 
 ```sh
 docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider tests/test_quality_regressions.py
+docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider tests/test_parser_contract.py
 ```
 
-Per misurare anche le diramazioni, eseguire l’intera suite aggiungendo `--cov-branch`. La soglia configurata in pytest resta attiva e viene applicata alla metrica combinata. Il rapporto distingue la copertura delle istruzioni da quella che include le diramazioni.
+Per misurare anche le diramazioni, esegui l'intera suite con `--cov-branch`.
+
+```sh
+docker compose run --rm -T test python -m pytest -p no:cacheprovider --cov-branch
+```
+
+La soglia configurata si applica quindi alla metrica combinata. Il comando può restituire un errore per copertura insufficiente anche quando ogni test supera le proprie asserzioni. Riporta separatamente la copertura delle istruzioni e quella che include le diramazioni.
+
+### Confrontare il contratto del parser tra due revisioni
+
+[Lo script di confronto](../scripts/compare_parser_contract.py) genera un JSONL deterministico con 6.790 casi sintetici. Il file consente di confrontare le risposte decodificate e i rifiuti del parser sui medesimi input. La verifica riguarda il comportamento del codice, indipendentemente dal tempo di esecuzione.
+
+Prepara due checkout isolati, `baseline` e `candidate`, nella stessa directory. Usa la stessa immagine Docker minima e fixture equivalenti. Copia nella base lo script della candidata per assicurarti che entrambe le versioni eseguano lo stesso confronto. Esegui i seguenti comandi dalla directory che contiene i due checkout.
+
+```sh
+cp candidate/scripts/compare_parser_contract.py baseline/scripts/
+(cd baseline && docker compose run --rm -T test python -m scripts.compare_parser_contract) > parser-before.jsonl
+(cd candidate && docker compose run --rm -T test python -m scripts.compare_parser_contract) > parser-after.jsonl
+cmp parser-before.jsonl parser-after.jsonl
+```
+
+Il codice di uscita 0 di `cmp` conferma che i due file sono identici. Se compare una differenza, esamina l’input e il risultato corrispondenti prima di valutare la modifica. Conserva i due JSONL e gli identificativi delle revisioni. L’equivalenza dei casi sintetici costituisce un’evidenza di regressione del parser da integrare con la suite completa e il collaudo hardware.
+
+## Misurare le prestazioni del parser
+
+[Il benchmark](../scripts/benchmark_status.py), già incluso in `verify.sh`, misura tre operazioni su risposte sintetiche 3D_DUAL: decodifica dello stato, validazione e somma dei contatori, e l’esecuzione di entrambe. Per eseguirlo da solo usa il comando seguente.
+
+```sh
+docker compose run --rm -T test python -m scripts.benchmark_status
+```
+
+Per ciascuna operazione effettua un riscaldamento di 1.000 chiamate, sette serie temporizzate da 100.000 chiamate e un ulteriore passaggio di 1.000 chiamate con `tracemalloc`. Le asserzioni verificano anche i risultati del parser. Il rapporto JSON contiene i sette campioni temporali in microsecondi per operazione, la mediana e l’allocazione corrente e di picco rilevata da `tracemalloc`, in byte.
+
+Per un confronto prima/dopo usa lo stesso script, la stessa fixture, l’immagine Docker minima identica, la stessa macchina e lo stesso numero di ripetizioni. Se lo script non è presente nella revisione di partenza, copialo in `scripts/` della copia isolata prima di ripetere la misura. Registra le revisioni e identifica le condizioni di misura; alterna esecuzioni della base e della candidata per limitare l’influenza di carico e temperatura del sistema. Confronta le mediane riportando anche tutti i campioni.
+
+Il benchmark misura il costo del parser Python su dati sintetici e le allocazioni tracciate. Il tempo complessivo di polling, la memoria del processo e le prestazioni sulla macchina reale richiedono misure dedicate. Il tempo dipende dall’host. La CI registra i dati senza una soglia temporale assoluta.
+
+## Matrice delle evidenze
+
+| Ambito | Cosa viene provato | Limite |
+| --- | --- | --- |
+| [Configurazione](../tests/test_setup.py) | Inserimento, voce duplicata, modello, catalogo, blocco con Candy attiva, riconfigurazione | Configurazioni sintetiche |
+| [Ciclo combinato](../tests/test_combined_cycle.py) | Servizi HA, comando atteso, rilettura di durata e ritardo, annullamento | Risposta del firmware simulata |
+| [Scritture accodate](../tests/test_queued_writes.py) | Cambi di stato, scadenza, concorrenza, perdita della configurazione | Tempi controllati |
+| [Ripristino orario](../tests/test_schedule_reload.py) | Ricaricamento breve, variazioni e annullamento | L’orario dopo un lungo arresto rimane una stima |
+| [Telemetria](../tests/test_firmware.py) | Errori, timeout, contatori, valori mancanti, comandi rifiutati | Fixture e HTTP simulato |
+| [Controllo esclusivo](../tests/test_control_conflict.py) | Conflitti in configurazione, all’avvio e nell’attesa di avvio e arresto | Voci HA di prova, indirizzi simulati |
+| [Regressioni audit](../tests/test_quality_regressions.py) | Registri malformati, limite risposta HTTP, recupero contatori, rifiuto di scritture accodate, riprogrammazione, setup fallito, programmi a valori fissi, opzioni incompatibili, riservatezza | Fixture sintetiche |
+| [Contratto del parser](../tests/test_parser_contract.py) | Forme numeriche valide e malformate, fase sconosciuta, contatori indipendenti e validazione delle risposte | Fixture sintetiche |
+| [Runtime](../docker/check_ha_runtime.py) | Due avvii del Core minimo, configurazione temporanea, HTTP locale su loopback, servizi con attese reali, avvio ritardato e recupero dopo errori | Dispositivo simulato, frontend escluso |
+
+Il runtime ufficiale parte da una configurazione vuota. Esegue il flusso di configurazione in sola lettura, poi usa un catalogo JSON sintetico in riconfigurazione e un server HTTP simulato. Il job mobile esegue la suite pytest sul Core risolto. Il rapporto locale documenta l’esecuzione locale. Hassfest verifica metadati e manifest; una convalida HACS remota richiede un’esecuzione separata. Leggi il [registro del collaudo](collaudo.md) per i risultati della macchina reale.
 
 ## Controllo delle dipendenze
 
 Il lock dei backend di build fissa setuptools 84.1.0 e wheel 0.46.2, aggiornamenti che correggono gli avvisi [GHSA-h35f-9h28-mq5c](https://github.com/advisories/GHSA-h35f-9h28-mq5c), [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) e [GHSA-8rrh-rw8j-w5fx](https://github.com/advisories/GHSA-8rrh-rw8j-w5fx).
 
-Per il controllo degli avvisi pubblici si possono esportare i nomi e le versioni dei pacchetti dai container con `python -m pip list --format=json` e interrogare l’[API OSV](https://google.github.io/osv.dev/post-v1-querybatch/). La verifica del 25 dicembre 2026 ha segnalato anche orjson 3.13.0 e Pillow 13.0.0, entrambi fissati da Core 2026.12.3. La gestione di queste dipendenze compete a Home Assistant. La compatibilità del componente viene valutata con i pacchetti esatti del Core; gli avvisi non sono una dimostrazione di sfruttabilità attraverso VZ Candy.
+Per un controllo degli avvisi pubblici, esporta i nomi e le versioni dei pacchetti dai container con `python -m pip list --format=json` e interroga l’[API OSV](https://google.github.io/osv.dev/post-v1-querybatch/). La verifica del 25 dicembre 2026 ha segnalato anche orjson 3.13.0 e Pillow 13.0.0, entrambi fissati da Core 2026.12.3. La gestione di queste dipendenze compete a Home Assistant. La compatibilità viene valutata con i pacchetti esatti del Core. Gli avvisi identificano vulnerabilità delle versioni dei pacchetti e l’effettiva sfruttabilità attraverso VZ Candy richiede una verifica specifica. Conserva la data del controllo poiché gli avvisi possono cambiare nel tempo.

@@ -1,6 +1,6 @@
 # VZ Candy
 
-[English overview](README.en.md) · [Manuale italiano](docs/manuale.md)
+[English overview](README.en.md) · [English user manual](docs/manual.en.md) · [Manuale italiano](docs/manuale.md)
 
 Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasciuga **Candy CBDO485TWME/1-S** con interfaccia **3D_DUAL**. Il dominio è `vz_candy`. L’integrazione opera localmente sulla rete domestica.
 
@@ -30,14 +30,15 @@ La versione del componente è 0.1.0, in fase Alpha e di collaudo. La verifica Do
 
 ## Documentazione
 
-| Documento | Contenuto |
-| --- | --- |
-| [Manuale utente](docs/manuale.md) | Installazione, configurazione, plancia, programmi e risoluzione dei problemi |
-| [Catalogo JSON locale](docs/catalogo.md) | Formato, requisiti e gestione dei programmi |
-| [Collaudo](docs/collaudo.md) | Versione verificata, prove Docker e prove sulla macchina reale |
-| [CI e test Docker](docs/ci.md) | Riproduzione delle verifiche e controlli automatici |
+| Documento | Italiano | English |
+| --- | --- | --- |
+| Manuale utente | [Italiano](docs/manuale.md) | [English](docs/manual.en.md) |
+| Catalogo JSON locale | [Italiano](docs/catalogo.md) | [English](docs/catalog.en.md) |
+| Registro del collaudo hardware | [Italiano](docs/collaudo.md) | [English](docs/validation.en.md) |
+| CI e test Docker | [Italiano](docs/ci.md) | [English](docs/ci.en.md) |
+| Provenienza e licenza | [Italiano](docs/provenienza.md) | [English](docs/provenance.en.md) |
 
-Per configurare l’integrazione, parti dal manuale. Un’unica integrazione deve controllare la macchina sullo stesso endpoint.
+Per configurare l’integrazione, parti dal manuale. Un’unica integrazione deve controllare la macchina sullo stesso endpoint. Il registro del collaudo distingue le prove sulla macchina dalle verifiche software successive. La guida CI descrive i rapporti scaricabili e il benchmark riproducibile del parser.
 
 ## Provenienza e licenza
 

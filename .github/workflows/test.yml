@@ -36,15 +36,23 @@ jobs:
           PYTHON_SERIES: ${{ matrix.python }}
         run: |
           set -eu
-          if [ "$CHANNEL" = stable ]; then
-            HA_STABLE="$(python3 scripts/stable_version.py)"
-            export HA_STABLE
-            CHANNEL="$HA_STABLE"
-          fi
-          echo "Home Assistant $CHANNEL"
-          docker compose build "$SERVICE"
           report="test-report-${SERVICE}.txt"
-          if docker compose run --rm -T "$SERVICE" sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES" > "$report" 2>&1; then
+          : > "$report"
+          if [ "$CHANNEL" = stable ]; then
+            if HA_STABLE="$(python3 scripts/stable_version.py)" 2>> "$report"; then
+              export HA_STABLE
+              CHANNEL="$HA_STABLE"
+            else
+              cat "$report"
+              exit 1
+            fi
+          fi
+          echo "Home Assistant $CHANNEL" >> "$report"
+          if ! docker compose build "$SERVICE" >> "$report" 2>&1; then
+            cat "$report"
+            exit 1
+          fi
+          if docker compose run --rm -T "$SERVICE" sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES" >> "$report" 2>&1; then
             cat "$report"
           else
             cat "$report"
@@ -61,9 +69,31 @@ jobs:
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        service: [hassfest, runtime]
+    name: Integration ${{ matrix.service }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - run: docker compose run --rm -T hassfest
-      - run: docker compose run --rm -T runtime
+      - name: Run isolated integration verification
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          set -eu
+          report="integration-report-${SERVICE}.txt"
+          if docker compose run --rm -T "$SERVICE" > "$report" 2>&1; then
+            cat "$report"
+          else
+            cat "$report"
+            exit 1
+          fi
+      - name: Save integration verification report
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: integration-report-${{ matrix.service }}
+          path: integration-report-${{ matrix.service }}.txt
+          if-no-files-found: warn
