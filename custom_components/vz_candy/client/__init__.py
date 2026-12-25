@@ -158,7 +158,6 @@ class CandyClient:
             or (use_encryption and not encryption_key)
         ):
             raise ValueError("Invalid CBDO client profile")
-        self.cbdo = cbdo
         self._write_enabled = write_enabled
         self.remaining_time_in_minutes = remaining_time_in_minutes
         self.delay_in_hours = delay_in_hours
@@ -214,8 +213,7 @@ class CandyClient:
         """Fetch raw JSON telemetry payload from /http-read.json."""
         url = _status_url(self.device_ip, self.use_encryption)
         payload = await self._fetch_and_decode_endpoint(url)
-        if self.cbdo:
-            self._washer_start_diagnostics.observe(payload, monotonic)
+        self._washer_start_diagnostics.observe(payload, monotonic)
         return payload
 
     @property
@@ -264,15 +262,11 @@ class CandyClient:
         resp_json = await self.fetch_raw_status()
         _LOGGER.debug("Received appliance status response")
 
-        if self.cbdo and (
-            any(
-                field in resp_json
-                for field in ("statusTD", "statusDWash", "statusForno", "statusWCool")
-            )
-            or (
-                "statusLavatrice" not in resp_json
-                and resp_json.get("response") != "NO GET"
-            )
+        if any(
+            field in resp_json
+            for field in ("statusTD", "statusDWash", "statusForno", "statusWCool")
+        ) or (
+            "statusLavatrice" not in resp_json and resp_json.get("response") != "NO GET"
         ):
             raise ValueError("Unexpected status for a CBDO washer-dryer")
         if "statusLavatrice" in resp_json:

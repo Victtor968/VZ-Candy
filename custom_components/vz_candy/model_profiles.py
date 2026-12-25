@@ -21,10 +21,8 @@ class WasherModelProfile:
     remaining_time_in_minutes: bool = False
     delay_in_hours: bool = False
     idle_delay_sentinel: int | None = None
-    use_reported_delayed_duration: bool = False
     active_poll_interval: timedelta | None = None
     strict_legacy_statistics_prepare: bool = False
-    flag_unverified_phase: bool = False
     unverified_error_codes: frozenset[int] = frozenset()
     preserve_error_on_missing_read: bool = False
     combined_dry_targets: frozenset[int] = frozenset()
@@ -41,11 +39,8 @@ CBDO485TWME_PROFILE = WasherModelProfile(
     remaining_time_in_minutes=True,
     delay_in_hours=True,
     idle_delay_sentinel=HOURLY_DELAY_IDLE_SENTINEL,
-    use_reported_delayed_duration=True,
     active_poll_interval=timedelta(seconds=20),
     strict_legacy_statistics_prepare=True,
-    # The firmware phase disagreed with the observed phase on this appliance.
-    flag_unverified_phase=True,
     # Keep the error code visible while its vendor meaning is unverified.
     unverified_error_codes=frozenset({255}),
     preserve_error_on_missing_read=True,

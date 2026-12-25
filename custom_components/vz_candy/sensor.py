@@ -257,20 +257,11 @@ class CandyWashingMachineSensor(CandyBaseSensor):
             if status.machine_state in [MachineState.RUNNING, MachineState.PAUSED]
             else 0,
             "remote_control": status.remote_control,
+            "last_successful_read": last_read.isoformat() if last_read else None,
+            "telemetry_confirmed": getattr(self.coordinator, "status_fresh", False),
+            "statistics_pending": statistics_pending,
+            "command_pending": command_pending and not statistics_pending,
         }
-        if self._washer_profile.model:
-            attributes.update(
-                {
-                    "last_successful_read": last_read.isoformat()
-                    if last_read
-                    else None,
-                    "telemetry_confirmed": getattr(
-                        self.coordinator, "status_fresh", False
-                    ),
-                    "statistics_pending": statistics_pending,
-                    "command_pending": command_pending and not statistics_pending,
-                }
-            )
 
         if status.fill_percent is not None:
             attributes["fill_percent"] = status.fill_percent
@@ -399,8 +390,6 @@ class CandyWashCycleStatusSensor(CandyBaseSensor):
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:
-        if not self._washer_profile.flag_unverified_phase:
-            return {}
         status = cast(WashingMachineStatus | None, self.coordinator.data)
         if status is None:
             return {"physical_phase_reliable": False}
@@ -860,7 +849,7 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
 
     @property
     def available(self) -> bool:
-        if not super().available:
+        if not super().available or self.coordinator.data is None:
             return False
         status = cast(WashingMachineStatus, self.coordinator.data)
         return status.machine_state in (
@@ -871,12 +860,11 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
 
     @property
     def native_value(self) -> StateType:
-        if self._washer_profile.use_reported_delayed_duration:
-            status = cast(WashingMachineStatus, self.coordinator.data)
-            if status.machine_state == MachineState.DELAYED_START_PROGRAMMED:
-                return (
-                    status.remaining_minutes if status.remaining_minutes > 0 else None
-                )
+        status = cast(WashingMachineStatus | None, self.coordinator.data)
+        if status is None:
+            return None
+        if status.machine_state == MachineState.DELAYED_START_PROGRAMMED:
+            return status.remaining_minutes if status.remaining_minutes > 0 else None
 
         registry = er.async_get(self.hass)
 
@@ -902,8 +890,7 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
                 ),
                 None,
             )
-        elif self.coordinator.data is not None:
-            status = cast(WashingMachineStatus, self.coordinator.data)
+        else:
             if status.program_code is not None:
                 program = next(
                     (
@@ -943,14 +930,12 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
             if dry_state and dry_state.state not in ("unavailable", "unknown")
             else None
         )
-        if dry_target is None:
-            device_status = cast(WashingMachineStatus, self.coordinator.data)
-            if device_status.dry_target is not None:
-                target_label = dry_target_label_for_interface(
-                    device_status.dry_target.code, self._washer_interface
-                )
-                if target_label in DRY_TARGET_DURATIONS:
-                    dry_target = target_label
+        if dry_target is None and status.dry_target is not None:
+            target_label = dry_target_label_for_interface(
+                status.dry_target.code, self._washer_interface
+            )
+            if target_label in DRY_TARGET_DURATIONS:
+                dry_target = target_label
 
         if program.is_dry:
             dry_duration = DRY_TARGET_DURATIONS.get(dry_target, 0) if dry_target else 0
@@ -1066,7 +1051,7 @@ class CandyWashScheduledStartSensor(CandyBaseSensor):
 
     @property
     def available(self) -> bool:
-        if not super().available:
+        if not super().available or self.coordinator.data is None:
             return False
         status = cast(WashingMachineStatus, self.coordinator.data)
         if status.machine_state not in (
@@ -1079,10 +1064,11 @@ class CandyWashScheduledStartSensor(CandyBaseSensor):
 
     @property
     def native_value(self) -> dt.datetime | None:
-        if self._washer_profile.delay_in_hours:
-            coordinator = cast(CBDOCoordinator, self.coordinator)
-            if coordinator.data.machine_state == MachineState.DELAYED_START_PROGRAMMED:
-                return coordinator.wash_scheduled_start
+        coordinator = cast(CBDOCoordinator, self.coordinator)
+        if coordinator.data is None:
+            return None
+        if coordinator.data.machine_state == MachineState.DELAYED_START_PROGRAMMED:
+            return coordinator.wash_scheduled_start
 
         delay = _read_delay_minutes(self.hass, self.config_id)
         if delay <= 0:
@@ -1156,16 +1142,15 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
 
     @property
     def native_value(self) -> dt.datetime | None:
-        status = cast(WashingMachineStatus, self.coordinator.data)
+        status = cast(WashingMachineStatus | None, self.coordinator.data)
+        if status is None:
+            return None
         if status.machine_state in (MachineState.RUNNING, MachineState.PAUSED):
             remaining = status.remaining_minutes or 0
             if remaining <= 0:
                 return None
             return dt_util.now() + dt.timedelta(minutes=remaining)
-        if (
-            status.machine_state == MachineState.DELAYED_START_PROGRAMMED
-            and self._washer_profile.delay_in_hours
-        ):
+        if status.machine_state == MachineState.DELAYED_START_PROGRAMMED:
             coordinator = cast(CBDOCoordinator, self.coordinator)
             start = coordinator.wash_scheduled_start
             duration = status.remaining_minutes
@@ -1175,7 +1160,6 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
         if status.machine_state in (
             MachineState.IDLE,
             MachineState.DELAYED_START_SELECTION,
-            MachineState.DELAYED_START_PROGRAMMED,
         ):
             estimated = self._estimated_duration_minutes()
             if estimated is None:

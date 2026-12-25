@@ -86,38 +86,40 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
 
     def confirm_status_read(self, status: object) -> None:
         """Record a real, successfully decoded appliance status, never cache."""
+        if not isinstance(status, WashingMachineStatus):
+            self.status_confirmed = False
+            raise TypeError("Missing or invalid decoded CBDO status")
         self.last_successful_read = datetime.now(UTC)
         self._last_successful_read_monotonic = time.monotonic()
         self.status_confirmed = True
-        if isinstance(status, WashingMachineStatus):
-            self.start_interlock.observe(status)
-        if self.client.delay_in_hours and isinstance(status, WashingMachineStatus):
-            delay = status.delay_value or 0
-            identity = (
-                status.program,
-                status.program_code,
-                status.recipe_id,
-                status.temp,
-                status.spin_speed,
-                status.dry_target,
-            )
-            if status.machine_state != MachineState.DELAYED_START_PROGRAMMED:
-                self.wash_scheduled_start = None
-                self._schedule_identity = None
-                self._schedule_delay = 0
-            elif delay > 0:
-                if (
-                    self.wash_scheduled_start is None
-                    or identity != self._schedule_identity
-                    or delay > self._schedule_delay
-                ):
-                    self.wash_scheduled_start = self.last_successful_read + timedelta(
-                        minutes=delay
-                    )
-                self._schedule_identity = identity
-                self._schedule_delay = delay
-            elif identity != self._schedule_identity:
-                self.wash_scheduled_start = None
+        self.start_interlock.observe(status)
+        # The CBDO parser has already converted DelVal from hours to minutes.
+        delay = status.delay_value or 0
+        identity = (
+            status.program,
+            status.program_code,
+            status.recipe_id,
+            status.temp,
+            status.spin_speed,
+            status.dry_target,
+        )
+        if status.machine_state != MachineState.DELAYED_START_PROGRAMMED:
+            self.wash_scheduled_start = None
+            self._schedule_identity = None
+            self._schedule_delay = 0
+        elif delay > 0:
+            if (
+                self.wash_scheduled_start is None
+                or identity != self._schedule_identity
+                or delay > self._schedule_delay
+            ):
+                self.wash_scheduled_start = self.last_successful_read + timedelta(
+                    minutes=delay
+                )
+            self._schedule_identity = identity
+            self._schedule_delay = delay
+        elif identity != self._schedule_identity:
+            self.wash_scheduled_start = None
 
     @property
     def status_age(self) -> float | None:

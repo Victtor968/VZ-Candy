@@ -9,11 +9,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
 
-from .client.model import (
-    WashingMachineStatistics,
-    WashingMachineStatus,
-    WashingMachineWashProgram,
-)
+from .client.model import WashingMachineStatistics, WashingMachineStatus
 from .const import (
     CONF_KEY_DEVICE_MODEL,
     DEVICE_NAME_WASHER_DRYER,
@@ -24,7 +20,6 @@ from .const import (
     UNIQUE_ID_WASH_DRY_TOTAL_CYCLES,
     UNIQUE_ID_WASH_TOTAL_CYCLES,
 )
-from .model_profiles import uses_cbdo_profile
 from .statistics import last_counter_state as _last_counter_state
 
 _LOGGER = logging.getLogger(__name__)
@@ -65,12 +60,6 @@ def dry_target_label_for_interface(raw_code: int, interface_type: str | None) ->
 def command_settling_delay(interface_type: str | None) -> int:
     """Return the post-command settling delay in seconds for the interface type."""
     return 15
-
-
-def is_washer_dryer(
-    config_entry: ConfigEntry, programs: list[WashingMachineWashProgram] | None
-) -> bool:
-    return uses_cbdo_profile(config_entry.data)
 
 
 def wash_device_name(config_entry: ConfigEntry) -> str:

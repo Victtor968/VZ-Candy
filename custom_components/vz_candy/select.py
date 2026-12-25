@@ -55,7 +55,6 @@ from .const import (
 from .helpers import (
     dry_target_label_for_interface,
     is_dualtech,
-    is_washer_dryer,
     remote_control_enabled,
     wash_device_info,
 )
@@ -73,7 +72,9 @@ async def async_setup_entry(
         DATA_KEY_COORDINATOR
     ]
 
-    if config_entry.data.get(CONF_KEY_MODE) != MODE_FULL_CONTROL:
+    if config_entry.data.get(
+        CONF_KEY_MODE
+    ) != MODE_FULL_CONTROL or not uses_cbdo_profile(config_entry.data):
         return
 
     if not isinstance(coordinator.data, WashingMachineStatus):
@@ -86,20 +87,15 @@ async def async_setup_entry(
     nfc_entries = resolve_downloadable_programs(
         load_downloadable_programs(raw_dl),
         programs,
-        cbdo=uses_cbdo_profile(config_entry.data),
+        cbdo=True,
     )
 
-    is_wd = is_washer_dryer(config_entry, programs)
-
-    type_select: CandyWashProgramTypeSelect | None = None
-    dry_select: CandyWashDrySelect | None = None
-    if is_wd:
-        type_select = CandyWashProgramTypeSelect(
-            coordinator, config_entry, client, programs
-        )
-        dry_select = CandyWashDrySelect(
-            coordinator, config_entry, client, programs, type_select
-        )
+    type_select = CandyWashProgramTypeSelect(
+        coordinator, config_entry, client, programs
+    )
+    dry_select = CandyWashDrySelect(
+        coordinator, config_entry, client, programs, type_select
+    )
 
     temp_select = WashTempSelect(coordinator, config_entry, client, programs)
     spin_select = WashSpinSelect(coordinator, config_entry, client, programs)
@@ -119,22 +115,20 @@ async def async_setup_entry(
         dry_select,
     )
 
-    entities: list[SelectEntity | SensorEntity] = [
-        program_select,
-        temp_select,
-        spin_select,
-        soil_select,
-        description_sensor,
-    ]
-    if type_select is not None:
-        type_select.set_program_select(program_select)
-        type_select.set_dry_select(dry_select)
-        entities.insert(0, type_select)
-    if dry_select is not None:
-        dry_select.set_program_select(program_select)
-        entities.append(dry_select)
-
-    async_add_entities(entities)
+    type_select.set_program_select(program_select)
+    type_select.set_dry_select(dry_select)
+    dry_select.set_program_select(program_select)
+    async_add_entities(
+        [
+            type_select,
+            program_select,
+            temp_select,
+            spin_select,
+            soil_select,
+            description_sensor,
+            dry_select,
+        ]
+    )
 
 
 class CandyWashSelectBase(CoordinatorEntity, SelectEntity):
@@ -370,11 +364,10 @@ class CandyWashDrySelect(CandyWashSelectBase):
                 return target_label
 
         current_type = self._active_program_type()
-        if current_type == PROGRAM_TYPE_WASHING:
+        if current_type not in (PROGRAM_TYPE_WASH_AND_DRY, PROGRAM_TYPE_DRYING):
             return DRY_TARGET_NO_DRY
-        if current_type in (PROGRAM_TYPE_WASH_AND_DRY, PROGRAM_TYPE_DRYING):
-            if DRY_TARGET_CUPBOARD_DRY in opts:
-                return DRY_TARGET_CUPBOARD_DRY
+        if DRY_TARGET_CUPBOARD_DRY in opts:
+            return DRY_TARGET_CUPBOARD_DRY
         return opts[0] if opts else None
 
     async def async_select_option(self, option: str) -> None:
@@ -607,10 +600,9 @@ class WashProgramSelect(CandyWashSelectBase):
                 if self._dry_select is not None:
                     self._dry_select.update_for_program(selected)
             else:
-                if uses_cbdo_profile(self.config_entry.data):
-                    self._temp_select.update_for_program(None)
-                    self._spin_select.update_for_program(None)
-                    self._soil_select.update_for_program(None)
+                self._temp_select.update_for_program(None)
+                self._spin_select.update_for_program(None)
+                self._soil_select.update_for_program(None)
                 self._description_sensor.reset_for_standard_program(None)
                 if self._dry_select is not None:
                     self._dry_select.update_for_program(None)

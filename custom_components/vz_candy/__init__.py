@@ -427,58 +427,46 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     config_entry.async_on_unload(clean_failed_setup)
 
-    statistics = None
-    if isinstance(coordinator.data, WashingMachineStatus):
-        statistics = _StatisticsPoll(
-            hass, config_entry.entry_id, coordinator, cbdo=cbdo
-        )
-        stats_coordinator = statistics.coordinator
-        last_known_statistics = statistics.last_known_statistics
-        machine_is_off = (
-            getattr(coordinator.data, "machine_state", None) == MachineState.OFF
-        )
-        if last_known_statistics is not None:
-            # Seed the coordinator with the restored value so we skip the initial
-            # network fetch (which would retry 3× against an offline machine).
-            stats_coordinator.statistics_stale = True
-            stats_coordinator.async_set_updated_data(last_known_statistics)
-        elif machine_is_off:
-            # Device is off — total_cycles cannot have changed, skip the fetch.
-            # The hourly poll will retrieve it once the device is reachable.
-            pass
-        else:
-            await stats_coordinator.async_refresh()
-        hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_STATS_COORDINATOR] = (
-            stats_coordinator
-        )
-        unsub_stats_refresh = _register_stats_refresh_listener(
-            hass, config_entry, coordinator, stats_coordinator
-        )
-        hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_STATS_REFRESH_UNSUB] = (
-            unsub_stats_refresh
-        )
+    # First refresh has either provided a checked washer status (including
+    # a restored offline snapshot) or aborted setup. This domain has one model.
+    statistics = _StatisticsPoll(hass, config_entry.entry_id, coordinator, cbdo=cbdo)
+    stats_coordinator = statistics.coordinator
+    last_known_statistics = statistics.last_known_statistics
+    if last_known_statistics is not None:
+        # Seed the coordinator with the restored value so we skip the initial
+        # network fetch (which would retry 3× against an offline machine).
+        stats_coordinator.statistics_stale = True
+        stats_coordinator.async_set_updated_data(last_known_statistics)
+    elif coordinator.data.machine_state != MachineState.OFF:
+        await stats_coordinator.async_refresh()
+    hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_STATS_COORDINATOR] = (
+        stats_coordinator
+    )
+    unsub_stats_refresh = _register_stats_refresh_listener(
+        hass, config_entry, coordinator, stats_coordinator
+    )
+    hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_STATS_REFRESH_UNSUB] = (
+        unsub_stats_refresh
+    )
 
-        unsub_wash_error = _register_wash_error_listener(
-            hass, config_entry, coordinator
-        )
-        hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_WASH_ERROR_UNSUB] = (
-            unsub_wash_error
-        )
+    unsub_wash_error = _register_wash_error_listener(hass, config_entry, coordinator)
+    hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_WASH_ERROR_UNSUB] = (
+        unsub_wash_error
+    )
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
-    if statistics is not None and isinstance(coordinator.data, WashingMachineStatus):
-        stats_coord = (
-            hass.data.get(DOMAIN, {})
-            .get(config_entry.entry_id, {})
-            .get(DATA_KEY_STATS_COORDINATOR)
-        )
-        if stats_coord is not None and stats_coord.data is None:
-            restored = _restore_last_known_statistics(hass, config_entry.entry_id)
-            if restored is not None:
-                statistics.last_known_statistics = restored
-                stats_coord.statistics_stale = True
-                stats_coord.async_set_updated_data(restored)
+    stats_coord = (
+        hass.data.get(DOMAIN, {})
+        .get(config_entry.entry_id, {})
+        .get(DATA_KEY_STATS_COORDINATOR)
+    )
+    if stats_coord is not None and stats_coord.data is None:
+        restored = _restore_last_known_statistics(hass, config_entry.entry_id)
+        if restored is not None:
+            statistics.last_known_statistics = restored
+            stats_coord.statistics_stale = True
+            stats_coord.async_set_updated_data(restored)
 
     return True
 
