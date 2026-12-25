@@ -32,6 +32,7 @@
       "cannot_connect": "No valid telemetry. Check the network and key."
     },
     "abort": {
+      "unsupported_core": "VZ Candy requires Home Assistant {minimum} or later.",
       "already_configured": "Washer-dryer already configured",
       "wrong_device": "Use the same local address",
       "reconfigure_successful": "Configuration updated"

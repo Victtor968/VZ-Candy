@@ -4,9 +4,6 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Generator
-from importlib import import_module
-from importlib.util import find_spec
-import sys
 from typing import Any
 from unittest.mock import AsyncMock, patch
 
@@ -15,21 +12,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 import pytest
 
-# The fixture provider for HA 2025.10 exports the same helpers under its old name.
-if find_spec("pytest_homeassistant") is None:
-    for suffix in ("", ".common", ".test_util", ".test_util.aiohttp"):
-        sys.modules[f"pytest_homeassistant{suffix}"] = import_module(
-            f"pytest_homeassistant_custom_component{suffix}"
-        )
-
 
 @pytest.fixture
 def hass(hass: HomeAssistant) -> HomeAssistant:
     """Use the supported device/entity ID format expected by existing tests."""
-    if hasattr(er, "EntityNamePart"):
-        er.async_get(hass).async_update_settings(
-            entity_id_parts=[er.EntityNamePart.DEVICE, er.EntityNamePart.ENTITY]
-        )
+    er.async_get(hass).async_update_settings(
+        entity_id_parts=[er.EntityNamePart.DEVICE, er.EntityNamePart.ENTITY]
+    )
     return hass
 
 
@@ -40,11 +29,6 @@ def auto_enable_custom_integrations(
     enable_custom_integrations: Any,
 ) -> None:
     """Enable custom integrations."""
-
-
-# This fixture is used to prevent HomeAssistant from attempting to create and dismiss persistent
-# notifications. These calls would fail without this fixture since the persistent_notification
-# integration is never loaded during a test.
 
 
 @pytest.fixture(name="disable_api_rate_limiter", autouse=True)

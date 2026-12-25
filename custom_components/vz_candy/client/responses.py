@@ -43,7 +43,7 @@ def validate_write_response(
         return
     try:
         reply = decode(response)
-    except (ValueError, TypeError):
+    except ValueError, TypeError:
         # Legacy firmware can return a plain-text acknowledgement.
         pass
     else:

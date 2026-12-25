@@ -51,14 +51,7 @@ def last_counter_state(hass: HomeAssistant, entity_id: str) -> State | None:
     if state is not None and state.state.isdecimal():
         return state
 
-    restore_data = restore_state.async_get(hass)
-    if (
-        get_stored_state := getattr(restore_data, "async_get_stored_state", None)
-    ) is None:
-        # Older Core versions indexed stored states directly by entity ID.
-        stored = getattr(restore_data, "last_states", {}).get(entity_id)
-    else:
-        stored = get_stored_state(entity_id)
+    stored = restore_state.async_get(hass).async_get_stored_state(entity_id)
     if stored is not None and stored.state.state.isdecimal():
         return stored.state
     return None

@@ -32,6 +32,7 @@
       "cannot_connect": "Nessuna telemetria valida. Controlla rete e chiave."
     },
     "abort": {
+      "unsupported_core": "VZ Candy richiede Home Assistant {minimum} o successivo.",
       "already_configured": "Lavasciuga già configurata",
       "wrong_device": "Usa lo stesso indirizzo locale",
       "reconfigure_successful": "Configurazione aggiornata"

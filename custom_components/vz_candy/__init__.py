@@ -29,6 +29,7 @@ from .client.model import (
     WashingMachineStatus,
     WashProgramState,
 )
+from .compatibility import MINIMUM_HA, supported_core
 from .const import (
     CONF_KEY_INTERFACE_TYPE,
     CONF_KEY_MODE,
@@ -123,6 +124,10 @@ def _offline_washing_machine() -> WashingMachineStatus:
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     """Set up Candy from a config entry."""
+    if not supported_core():
+        raise ConfigEntryError(
+            f"VZ Candy requires Home Assistant {MINIMUM_HA} or later"
+        )
 
     try:
         validate_entry(hass, config_entry.data)

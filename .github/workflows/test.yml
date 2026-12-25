@@ -2,6 +2,8 @@ name: CBDO verification
 on:
   workflow_dispatch:
   pull_request:
+  schedule:
+    - cron: "27 5 * * 1"
 
 permissions:
   contents: read
@@ -14,19 +16,33 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - service: test-2025-10-4
-            ha: "2025.10.4"
-            python: "3.13"
           - service: test
             ha: "2026.12.3"
+            python: "3.14"
+          - service: test-stable
+            ha: stable
             python: "3.14"
     name: Home Assistant ${{ matrix.ha }}
     steps:
       - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
         with:
           persist-credentials: false
-      - run: docker compose build ${{ matrix.service }}
-      - run: docker compose run --rm -T ${{ matrix.service }} sh scripts/verify.sh ${{ matrix.ha }} ${{ matrix.python }}
+      - name: Resolve release and run isolated checks
+        env:
+          CHANNEL: ${{ matrix.ha }}
+          SERVICE: ${{ matrix.service }}
+          PYTHON_SERIES: ${{ matrix.python }}
+        run: |
+          set -eu
+          if [ "$CHANNEL" = stable ]; then
+            HA_STABLE="$(python3 scripts/stable_version.py)"
+            export HA_STABLE
+            CHANNEL="$HA_STABLE"
+          fi
+          echo "Home Assistant $CHANNEL"
+          docker compose build "$SERVICE"
+          docker compose run --rm -T "$SERVICE" sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES"
+
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 15

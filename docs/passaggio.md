@@ -4,7 +4,7 @@ Questa è una procedura per un futuro collaudo autorizzato. Il repository non in
 
 ## Prima del passaggio
 
-1. Attendi che la lavasciuga sia ferma e senza partenze programmate. Annota l’ora dell’ultima lettura, i contatori e i dati disponibili.
+1. Verifica che Core sia almeno alla versione 2026.12.3. Attendi che la lavasciuga sia ferma e senza partenze programmate. Annota l’ora dell’ultima lettura, i contatori e i dati disponibili.
 2. Esegui un backup completo e salva separatamente il vecchio componente e la plancia. Verifica checksum, leggibilità, chiave di ripristino e possibilità di ripristinare in un ambiente isolato. Se il recupero è incerto, fermati.
 3. Inventaria le entità effettive e le dipendenze di plancia, notifiche, automazioni, scene, script e statistiche. Il conteggio storico di 34 entità rappresenta il vecchio sistema. Le entità opzionali dipendono da catalogo, modalità e registri presenti.
 4. In una copia isolata disattiva la vecchia voce relativa alla stessa macchina, senza eliminarla. Il nuovo dominio rifiuta una voce `candy` attiva allo stesso IP durante la configurazione e prima dei comandi. L’indirizzo è un controllo locale e non riconosce alias di rete o comandi emessi da altre applicazioni. Mantieni un solo controllore.

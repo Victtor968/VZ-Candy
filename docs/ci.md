@@ -1,16 +1,36 @@
-# Verifica locale riproducibile
+# Verifiche Docker e integrazione continua
 
-Dalla radice del nuovo repository, con Docker Compose v2 e un motore Linux, esegui i seguenti comandi. Per la prima build servono le immagini e i pacchetti o una cache locale completa. I test avvengono in container senza rete esterna, con il progetto montato in sola lettura. Non montare mai la configurazione reale di Home Assistant.
+Il [workflow](../.github/workflows/test.yml) definisce due job di test indipendenti, con `fail-fast` disattivato, più un job per Hassfest e il runtime ufficiale. Gli eventi previsti sono pull request, avvio manuale e lunedì alle 05:27 UTC sul ramo predefinito. Il workflow richiede soltanto lettura dei contenuti e non pubblica artefatti. Finché rimane locale non viene eseguito su GitHub.
+
+| Canale | Risoluzione | Verifiche |
+| --- | --- | --- |
+| `test` | Core **2026.12.3**, Python 3.14.10 per digest e [lock con hash](../docker/requirements-3.14.lock) | Dipendenze, Ruff, formato, ty e intera suite |
+| `test-stable` | [Ultima release stabile di Core](https://github.com/home-assistant/core/releases/latest) da GitHub a ogni esecuzione | Stessi controlli sulla versione esatta pubblicata e su `pytest-homeassistant` della stessa versione |
+| `hassfest` e `runtime` | Immagini ufficiali bloccate per digest, runtime sulla minima | Manifest e metadati, due avvii di Core e simulazione HTTP locale |
+
+I due job restano separati anche quando la minima coincide con la stabile. In questo caso vengono eseguiti due ambienti per una sola versione di Core. L’immagine della stabile risolve le dipendenze in fase di build e può differire dalla minima. Le dipendenze della minima sono fissate nel lock. La prima build può richiedere Internet. I container di test non hanno rete esterna e montano solo i sorgenti in lettura. Non montare la configurazione reale di Home Assistant.
+
+## Riproduzione
+
+Dalla radice del nuovo repository, con Docker Compose v2 e un motore Linux, esegui il blocco seguente in una shell POSIX. Per individuare la stabile si usa la libreria standard di Python sul computer di sviluppo.
 
 ```sh
-docker compose build test test-2025-10-4
-docker compose run --rm -T test-2025-10-4 sh scripts/verify.sh 2025.10.4 3.13
+set -eu
+docker compose build test
 docker compose run --rm -T test sh scripts/verify.sh 2026.12.3 3.14
+
+HA_STABLE="$(python3 scripts/stable_version.py)"
+export HA_STABLE
+docker compose build test-stable
+docker compose run --rm -T test-stable sh scripts/verify.sh "$HA_STABLE" 3.14
+
 docker compose run --rm -T hassfest
 docker compose run --rm -T runtime
 ```
 
-Il [workflow locale](../.github/workflows/test.yml) definisce le due combinazioni su richiesta manuale o pull request. Non contiene operazioni di pubblicazione. [Lo script](../scripts/verify.sh) verifica le versioni installate, `pip check`, Ruff, la formattazione, ty sul componente e l’intera suite. La configurazione di ty documenta l’eccezione per le proprietà Home Assistant. [pytest.ini](../pytest.ini) impone il 99,50% delle istruzioni Python di `custom_components.vz_candy` nelle esecuzioni complete, incluso pytest lanciato a mano. Il risultato non misura i rami né il codice dei test. Il precaricamento di Home Assistant evita conflitti di importazione dei plugin. Per provare un solo scenario a scopo diagnostico si può eseguire il comando seguente. La soglia resta attiva e una selezione parziale può fallire per copertura insufficiente.
+Il [risolutore](../scripts/stable_version.py) legge [l’API delle release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release), esclude bozze e prerelease e rifiuta versioni più vecchie della minima. Se GitHub non risponde, il pacchetto di test corrispondente manca o la stabile richiede una nuova serie di Python, il controllo fallisce. In tal caso verificare l’errore e aggiornare l’ambiente, senza sostituire la stabile con il minimo. Per riprodurre una verifica passata annotare la versione risolta e l’immagine utilizzata.
+
+[Lo script di verifica](../scripts/verify.sh) controlla le versioni di Core, del plugin e di Python, poi esegue `pip check`, Ruff, formattazione, ty sul componente e pytest. L’eccezione di ty sulle proprietà HA è documentata in `pyproject.toml`. [pytest.ini](../pytest.ini) mantiene la soglia del 99,50% sulle istruzioni di `custom_components.vz_candy`. Il precaricamento di Home Assistant evita conflitti fra plugin. Una selezione parziale può fallire per copertura insufficiente.
 
 ```sh
 docker compose run --rm -T test python -m pytest -p no:cacheprovider tests/test_combined_cycle.py
@@ -28,4 +48,4 @@ docker compose run --rm -T test python -m pytest -p no:cacheprovider tests/test_
 | [Confronto entità](../tests/test_migration.py) | Inventari sintetici e registro HA di prova | Nessuna migrazione reale |
 | [Runtime](../docker/check_ha_runtime.py) | Due avvii del Core 2026.12.3, una configurazione temporanea, HTTP locale su loopback, servizi con attese reali, avvio ritardato e annullamento simulati | Nessun hardware, nessun frontend |
 
-Le dipendenze di test effettive sono nei lock di [Docker](../docker) con hash e immagini base fissate per digest. Gli intervalli nei file requirements verificano la compatibilità. Cambiando versione ricreare i lock per le architetture destinatarie e provare entrambe le versioni. Il runtime ufficiale usa un’immagine distinta dai container pytest. Hassfest richiede Linux amd64 o emulazione. I controlli di HACS e le esecuzioni su GitHub restano fuori dal collaudo locale.
+Il runtime ufficiale sulla minima usa un server HTTP simulato. Il job mobile esegue la suite pytest con il Core selezionato. Hassfest richiede Linux amd64 o emulazione. Le verifiche remote di HACS e le esecuzioni su GitHub restano fuori dal collaudo Docker.

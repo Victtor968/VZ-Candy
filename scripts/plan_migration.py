@@ -61,7 +61,7 @@ def compare(document: dict[str, Any]) -> dict[str, Any]:
 def main() -> int:
     try:
         result = compare(json.load(sys.stdin))
-    except (ValueError, TypeError, KeyError, AttributeError, RecursionError):
+    except ValueError, TypeError, KeyError, AttributeError, RecursionError:
         sys.stderr.write("Inventari non validi o ambigui. Nessuna modifica eseguita.\n")
         return 2
     json.dump(result, sys.stdout, indent=2)

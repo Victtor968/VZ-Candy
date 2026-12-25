@@ -12,9 +12,10 @@ from homeassistant.helpers.selector import (
     TextSelectorConfig,
     TextSelectorType,
 )
+import probatio as vol
 
-from . import validation as vol
 from .client import CandyClient, CandyStatusNotReady
+from .compatibility import MINIMUM_HA, supported_core
 from .const import DOMAIN
 from .model_profiles import CBDO485TWME_PROFILE as PROFILE
 from .provisioning import prepare_entry
@@ -51,11 +52,16 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     async def _validate(
         self, step: str, user_input: dict[str, Any] | None
     ) -> ConfigFlowResult:
+        if not supported_core():
+            return self.async_abort(
+                reason="unsupported_core",
+                description_placeholders={"minimum": MINIMUM_HA},
+            )
         errors: dict[str, str] = {}
         if user_input is not None:
             try:
                 data = prepare_entry(self.hass, user_input)
-            except (TypeError, ValueError, OverflowError):
+            except TypeError, ValueError, OverflowError:
                 errors["base"] = "invalid"
             else:
                 await self.async_set_unique_id(DOMAIN)

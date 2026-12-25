@@ -8,6 +8,7 @@ import tomllib
 import pytest
 import yaml
 
+from custom_components.vz_candy.compatibility import MINIMUM_HA
 from custom_components.vz_candy.const import DOMAIN, PLATFORMS
 from scripts.plan_migration import compare
 
@@ -44,6 +45,19 @@ def test_single_domain_and_license():
     assert (COMPONENT / "LICENSE.md").read_bytes() == (ROOT / "LICENSE.md").read_bytes()
     meta = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
     assert manifest["version"] == meta["version"]
+    hacs = json.loads((ROOT / "hacs.json").read_text())
+    assert hacs == {"name": manifest["name"], "homeassistant": MINIMUM_HA}
+    assert meta["requires-python"] == ">=3.14.2"
+    assert f"homeassistant>={MINIMUM_HA}" in meta["dependencies"]
+    assert (
+        f"homeassistant>={MINIMUM_HA}"
+        in (ROOT / "requirements.txt").read_text().splitlines()
+    )
+    assert (
+        f"pytest-homeassistant>={MINIMUM_HA}"
+        in (ROOT / "requirements.test.txt").read_text().splitlines()
+    )
+    assert all(not req.startswith("homeassistant") for req in manifest["requirements"])
     assert set(manifest["requirements"]) <= set(meta["dependencies"])
 
 
@@ -52,20 +66,35 @@ def test_ci_matrix_uses_offline_services():
     workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
     assert workflow["permissions"] == {"contents": "read"}
     services = config["services"]
-    assert set(services) == {"test", "test-2025-10-4", "runtime", "hassfest"}
+    assert set(services) == {"test", "test-stable", "runtime", "hassfest"}
     assert all(x["network_mode"] == "none" for x in services.values())
     assert all("@sha256:" in services[x]["image"] for x in ("runtime", "hassfest"))
     configs = workflow["jobs"]["test"]["strategy"]["matrix"]["include"]
     assert {(c["service"], c["ha"], c["python"]) for c in configs} == {
         ("test", "2026.12.3", "3.14"),
-        ("test-2025-10-4", "2025.10.4", "3.13"),
+        ("test-stable", "stable", "3.14"),
     }
-    for row in configs:
-        assert services[row["service"]]["image"].endswith(":ha-" + row["ha"])
-        lock = (
-            ROOT / "docker" / ("requirements-" + row["python"] + ".lock")
-        ).read_text()
-        assert "homeassistant==" + row["ha"] + " " in lock
+    assert MINIMUM_HA == "2026.12.3"
+    assert services["test"]["image"].endswith(":ha-" + MINIMUM_HA)
+    assert services["test"]["build"]["target"] == "minimum"
+    assert ":" + MINIMUM_HA + "@sha256:" in services["runtime"]["image"]
+    lock = (ROOT / "docker" / "requirements-3.14.lock").read_text()
+    for package in ("homeassistant", "pytest-homeassistant"):
+        assert f"{package}=={MINIMUM_HA} " in lock
+    assert services["test-stable"]["build"]["target"] == "stable"
+    assert services["test-stable"]["build"]["args"]["HA_VERSION"] == "${HA_STABLE:-}"
+    triggers = yaml.load(
+        (ROOT / ".github/workflows/test.yml").read_text(), Loader=yaml.BaseLoader
+    )["on"]
+    assert (
+        triggers["schedule"]
+        and "workflow_dispatch" in triggers
+        and "pull_request" in triggers
+    )
+    command = workflow["jobs"]["test"]["steps"][-1]["run"]
+    assert 'HA_STABLE="$(python3 scripts/stable_version.py)"' in command
+    assert 'sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES"' in command
+    assert workflow["jobs"]["test"]["strategy"]["fail-fast"] is False
     assert "--cov-fail-under=99.50" in (ROOT / "pytest.ini").read_text()
 
 

@@ -4,6 +4,12 @@ Integrazione locale per **una lavasciuga Candy CBDO485TWME/1-S con interfaccia 3
 
 La scelta di un solo modello limita le regole del firmware all’apparecchio di cui conosciamo il comportamento. Chi usa altri modelli può continuare a usare l’integrazione originale. I file e i registri del vecchio dominio restano separati.
 
+## Requisiti
+
+Serve **Home Assistant Core 2026.12.3 o successivo**. Per l’ambiente di sviluppo la versione minima di Python è **3.14.2**. La versione 0.1.0 identifica il componente. La soglia di Core è dichiarata nei metadati del progetto e in [hacs.json](hacs.json). Viene controllata anche all’apertura della configurazione e al caricamento della voce. Il file HACS non comporta alcuna pubblicazione.
+
+La [CI](docs/ci.md) prova la versione minima e risolve a ogni esecuzione la stabile ufficiale di Core. Le due verifiche possono usare la stessa versione. Una futura versione viene considerata verificata solo dopo l’esecuzione dei controlli su quella specifica versione.
+
 ## Prima di iniziare
 
 Per verificare il software senza collegare la macchina segui [i test Docker](docs/ci.md). Se hai già configurato Candy, leggi prima [la procedura per il passaggio e il ripristino](docs/passaggio.md). Il passaggio richiede una decisione esplicita, un backup verificato e un confronto delle entità.

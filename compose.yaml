@@ -25,16 +25,17 @@ services:
     build:
       context: .
       dockerfile: docker/Dockerfile
+      target: minimum
 
-  test-2025-10-4:
+  test-stable:
     <<: *test
-    image: ${VZ_TEST_IMAGE:-vz-cbdo-test}:ha-2025.10.4
+    image: ${VZ_TEST_IMAGE:-vz-cbdo-test}:stable-${HA_STABLE:-unresolved}
     build:
       context: .
       dockerfile: docker/Dockerfile
+      target: stable
       args:
-        PYTHON_IMAGE: python:3.13.11-trixie@sha256:0bdd3589686203ef2d3d7475237311070fb92ff9413c5f0c67cf280d1f166dc9
-        TEST_LOCK: requirements-3.13.lock
+        HA_VERSION: "${HA_STABLE:-}"
 
   hassfest:
     image: ghcr.io/home-assistant/hassfest@sha256:26397c976eabb4f614cb11359c84afab05eb17c53b633a0ef4a891e00c5fdc94

@@ -288,14 +288,14 @@ class WashingMachineWashProgram:
             val = params.get(key, "")
             try:
                 return int(val)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 return fallback
 
         def _int_or_none(key: str) -> int | None:
             val = params.get(key, "")
             try:
                 result = int(val)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 return None
             else:
                 return result if result > 0 else None
@@ -496,7 +496,7 @@ def load_downloadable_programs(
         position_str = entry.get("position", "")
         try:
             position = int(position_str)
-        except (ValueError, TypeError):
+        except ValueError, TypeError:
             continue
         name = entry.get("name", "")
         trans = _DOWNLOADABLE_PROGRAM_TRANSLATIONS.get(name)
@@ -509,7 +509,7 @@ def load_downloadable_programs(
         else:
             try:
                 spin = int(spin_raw)
-            except (ValueError, TypeError):
+            except ValueError, TypeError:
                 spin = None
         result.append(
             DownloadableProgram(

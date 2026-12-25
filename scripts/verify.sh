@@ -7,10 +7,10 @@ from importlib.metadata import version
 import platform
 import sys
 ha, py = sys.argv[1:]
-if ha != version("homeassistant") or py != ".".join(map(str, sys.version_info[:2])):
+if ha != version("homeassistant") or ha != version("pytest-homeassistant") or py != ".".join(map(str, sys.version_info[:2])):
     raise SystemExit("Home Assistant or Python version mismatch")
 print(f"Home Assistant {ha}, Python {platform.python_version()}, {platform.machine()}")
-for package in ("pytest", "pytest-cov", "coverage", "ruff", "ty"):
+for package in ("pytest-homeassistant", "pytest", "pytest-cov", "coverage", "ruff", "ty"):
     print(f"{package} {version(package)}")
 PY
 python -m pip check

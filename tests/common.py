@@ -1,31 +1,10 @@
 from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
-from homeassistant.helpers import device_registry as dr
 from pytest_homeassistant.common import MockConfigEntry
 
 from custom_components.vz_candy import CONF_KEY_USE_ENCRYPTION, DOMAIN
 
 TEST_IP = "192.168.0.66"
-
-
-def device_properties(info):
-    """Read the fields from either Home Assistant DeviceInfo representation."""
-    return info if isinstance(info, dict) else info.as_dict()
-
-
-def device_for_entry(
-    registry: dr.DeviceRegistry, entry_id: str
-) -> dr.DeviceEntry | None:
-    """Find the Candy device registered to the given config entry."""
-    identifier = (DOMAIN, entry_id)
-    get_by_identifier = getattr(registry, "async_get_device_by_identifier", None)
-    if get_by_identifier is not None:
-        return get_by_identifier(identifier, entry_id)
-
-    device = registry.async_get_device(identifiers={identifier})
-    if device is not None and entry_id in device.config_entries:
-        return device
-    return None
 
 
 async def init_integration(

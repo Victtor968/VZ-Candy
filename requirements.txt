@@ -1,5 +1,5 @@
 # Runtime dependencies for Candy Simply-Fi Home Assistant Integration
 
-homeassistant>=2025.10.4
+homeassistant>=2026.12.3
 backoff~=2.2.1
 aiolimiter~=1.2.1
