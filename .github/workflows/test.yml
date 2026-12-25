@@ -37,7 +37,7 @@ jobs:
         run: |
           set -eu
           report="test-report-${SERVICE}.txt"
-          : > "$report"
+          printf 'Git commit: %s\n' "${GITHUB_SHA:-unknown}" > "$report"
           if [ "$CHANNEL" = stable ]; then
             if HA_STABLE="$(python3 scripts/stable_version.py)" 2>> "$report"; then
               export HA_STABLE
@@ -52,12 +52,17 @@ jobs:
             cat "$report"
             exit 1
           fi
-          if docker compose run --rm -T "$SERVICE" sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES" >> "$report" 2>&1; then
-            cat "$report"
-          else
+          if ! docker compose run --rm -T "$SERVICE" sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES" >> "$report" 2>&1; then
             cat "$report"
             exit 1
           fi
+          if [ "$SERVICE" = test ]; then
+            if ! docker compose run --rm -T test sh scripts/check_wheel.sh >> "$report" 2>&1; then
+              cat "$report"
+              exit 1
+            fi
+          fi
+          cat "$report"
       - name: Save verification and coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -84,7 +89,8 @@ jobs:
         run: |
           set -eu
           report="integration-report-${SERVICE}.txt"
-          if docker compose run --rm -T "$SERVICE" > "$report" 2>&1; then
+          printf 'Git commit: %s\n' "${GITHUB_SHA:-unknown}" > "$report"
+          if docker compose run --rm -T "$SERVICE" >> "$report" 2>&1; then
             cat "$report"
           else
             cat "$report"

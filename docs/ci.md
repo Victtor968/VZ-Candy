@@ -115,6 +115,14 @@ Il benchmark misura il costo del parser Python su dati sintetici e le allocazion
 
 Il runtime ufficiale parte da una configurazione vuota. Esegue il flusso di configurazione in sola lettura, poi usa un catalogo JSON sintetico in riconfigurazione e un server HTTP simulato. Il job mobile esegue la suite pytest sul Core risolto. Il rapporto locale documenta l’esecuzione locale. Hassfest verifica metadati e manifest; una convalida HACS remota richiede un’esecuzione separata. Leggi il [registro del collaudo](collaudo.md) per i risultati della macchina reale.
 
+## Verifica del pacchetto
+
+Sulla minima la pipeline costruisce anche un wheel in una copia temporanea, con i backend già verificati e senza rete, quindi confronta il contenuto del componente con i file sorgente. Il pacchetto è una verifica tecnica locale e CI. La distribuzione Home Assistant resta documentata nel manuale.
+
+```sh
+docker compose run --rm -T test sh scripts/check_wheel.sh
+```
+
 ## Controllo delle dipendenze
 
 Il lock dei backend di build fissa setuptools 84.1.0 e wheel 0.46.2, aggiornamenti che correggono gli avvisi [GHSA-h35f-9h28-mq5c](https://github.com/advisories/GHSA-h35f-9h28-mq5c), [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) e [GHSA-8rrh-rw8j-w5fx](https://github.com/advisories/GHSA-8rrh-rw8j-w5fx).

@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import re
 import subprocess
+import tomllib
 
 import pytest
 import yaml
@@ -159,3 +160,24 @@ def test_pipeline_preserves_report_and_failure(tmp_path, failure, exit_code):
         assert "Home Assistant 2026.12.3" in report
         assert "build attempted" in report
         assert ("verification attempted" in report) == (failure != "build")
+
+
+def test_packaging_build_backend_matches_audited_lock():
+    meta = tomllib.loads((ROOT / "pyproject.toml").read_text())
+    lock = (ROOT / "docker/build-backends.lock").read_text().splitlines()
+    requirements = meta["build-system"]["requires"]
+    assert {requirement.split("==")[0] for requirement in requirements} == {
+        "setuptools",
+        "wheel",
+    }
+    for requirement in requirements:
+        assert any(line.startswith(requirement + " ") for line in lock)
+    assert meta["tool"]["setuptools"]["packages"]["find"]["include"] == [
+        "custom_components.vz_candy",
+        "custom_components.vz_candy.*",
+    ]
+    workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
+    command = next(
+        step["run"] for step in workflow["jobs"]["test"]["steps"] if "run" in step
+    )
+    assert "docker compose run --rm -T test sh scripts/check_wheel.sh" in command

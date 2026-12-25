@@ -14,6 +14,7 @@ for package in ("pytest-homeassistant", "pytest", "pytest-cov", "coverage", "ruf
     print(f"{package} {version(package)}")
 PY
 python -m pip check
+python -m pip list --format=json
 ruff check .
 ruff format --check .
 ty check --python /usr/local --python-version "$2"

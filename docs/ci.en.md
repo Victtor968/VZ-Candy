@@ -115,6 +115,14 @@ The benchmark measures Python parser cost on synthetic input and the tracked all
 
 The official runtime starts with an empty configuration. It runs the read-only configuration flow, then reconfigures with a synthetic JSON catalog and a simulated HTTP server. The stable job runs the pytest suite on the resolved Core release. The local report documents the local run. Hassfest verifies manifest and metadata; remote HACS validation requires a separate run. See the [validation record](validation.en.md) for the physical-appliance results.
 
+## Packaging verification
+
+On the minimum environment the pipeline also builds a wheel in a temporary copy with the audited build backends and no network, then compares component contents with the source files. This is a local and CI technical packaging check. Home Assistant installation remains documented in the manual.
+
+```sh
+docker compose run --rm -T test sh scripts/check_wheel.sh
+```
+
 ## Dependency checks
 
 The build backend lock pins setuptools 84.1.0 and wheel 0.46.2, updates that address the advisories [GHSA-h35f-9h28-mq5c](https://github.com/advisories/GHSA-h35f-9h28-mq5c), [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) and [GHSA-8rrh-rw8j-w5fx](https://github.com/advisories/GHSA-8rrh-rw8j-w5fx).

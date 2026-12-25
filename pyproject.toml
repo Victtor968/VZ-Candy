@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools==80.9.0", "wheel~=0.45.0"]
+requires = ["setuptools==84.1.0", "wheel==0.46.2"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -28,6 +28,13 @@ dependencies = [
     "aiolimiter~=1.2.1",
     "aiohttp>=3.9.0",
 ]
+
+[tool.setuptools.packages.find]
+include = ["custom_components.vz_candy", "custom_components.vz_candy.*"]
+
+[tool.setuptools.package-data]
+"custom_components.vz_candy" = ["LICENSE.md", "manifest.json", "strings.json", "translations/*.json"]
+"custom_components.vz_candy.client" = ["*.json"]
 
 [tool.ruff]
 required-version = ">=0.3.4"
