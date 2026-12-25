@@ -10,7 +10,7 @@ from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 
 from .client import load_downloadable_programs, parse_wash_programs
-from .client.model import WashingMachineWashProgram
+from .client.model import WashingMachineWashProgram, is_downloadable_program_name
 from .const import (
     CONF_KEY_BRAND,
     CONF_KEY_DEVICE_MODEL,
@@ -106,7 +106,20 @@ def _decimal(value: object) -> int:
     raise ValueError("Invalid catalog integer")
 
 
+_RECIPE_SETTINGS = ("temperature", "spin_speed", "soil_level")
+
+
 def _validate_recipe(row: Mapping[str, Any]) -> None:
+    # Excluded drying recipes use 255 for all three wash settings. Recheck
+    # membership on every load so a future allowlist change fails closed.
+    name = row.get("name")
+    inactive = (
+        isinstance(name, str)
+        and bool(name.strip())
+        and "position" in row
+        and not is_downloadable_program_name(name)
+        and all(str(row.get(field)) == "255" for field in _RECIPE_SETTINGS)
+    )
     for key, limit in (
         ("position", 255),
         ("parent", 255),
@@ -119,6 +132,8 @@ def _validate_recipe(row: Mapping[str, Any]) -> None:
         if key not in row or (key == "spin_speed" and str(row[key]).upper() == "MAX"):
             continue
         value = _decimal(row[key])
+        if inactive and key in _RECIPE_SETTINGS:
+            continue
         if not int(key == "position") <= value <= limit or (
             key == "spin_speed" and value % 100
         ):
@@ -130,6 +145,18 @@ def _valid_setting(default: int, maximum: int, bound: int, step: int) -> bool:
         value == 255 or (0 <= value <= bound and value % step == 0)
         for value in (default, maximum)
     ) and (maximum == 255 or default == 255 or default <= maximum)
+
+
+def _valid_soil_settings(program: WashingMachineWashProgram) -> bool:
+    low, high, default = (
+        program.min_soil_level,
+        program.max_soil_level,
+        program.default_soil_level,
+    )
+    # All three fields must agree before treating the control as absent.
+    return (low, high, default) == (255, 255, 255) or (
+        0 <= low <= high <= 3 and (default in (9, 255) or low <= default <= high)
+    )
 
 
 def validate_program(program: WashingMachineWashProgram) -> None:
@@ -148,13 +175,7 @@ def validate_program(program: WashingMachineWashProgram) -> None:
         and _valid_setting(
             program.default_spin_speed, program.max_spin_speed, 1400, 100
         )
-        and 0 <= program.min_soil_level <= program.max_soil_level <= 3
-        and (
-            program.default_soil_level in (9, 255)
-            or program.min_soil_level
-            <= program.default_soil_level
-            <= program.max_soil_level
-        )
+        and _valid_soil_settings(program)
     ):
         raise ValueError("Invalid program parameters")
 
@@ -232,6 +253,20 @@ def _program(row: dict[str, Any]) -> dict[str, Any]:
     if isinstance(args, list):
         params = [cp.get("command_parameter", cp) for cp in args]
         args = {cp["name"]: cp["validation"] for cp in params}
+    if not isinstance(args, dict):
+        raise TypeError("Invalid program parameters")
+    position = _decimal(obj["position"])
+    args = args.copy()
+    if args.get("selector_position_dry") == "":
+        del args["selector_position_dry"]
+    # Position zero is discarded by parse_wash_programs. Only a matching
+    # zero selector may carry the empty type of the physical dial placeholder.
+    if (
+        position == 0
+        and args.get("program_type") == ""
+        and _decimal(args.get("selector_position")) == 0
+    ):
+        del args["program_type"]
     allowed = {
         "selector_position",
         "selector_position_dry",
@@ -285,7 +320,7 @@ def _program(row: dict[str, Any]) -> dict[str, Any]:
         raise ValueError("No program name")
     return {
         "name": obj["name"],
-        "position": _decimal(obj["position"]),
+        "position": position,
         "command_parameters": {
             k: v for k, v in args.items() if k in allowed and type(v) in (str, int)
         },

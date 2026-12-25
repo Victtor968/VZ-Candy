@@ -504,6 +504,11 @@ def _safe_int(val: object, fallback: int) -> int:
     return fallback
 
 
+def is_downloadable_program_name(name: str) -> bool:
+    """Whether this recipe can enter the user-selectable catalog."""
+    return name in _DOWNLOADABLE_PROGRAM_TRANSLATIONS
+
+
 def load_downloadable_programs(
     cloud_raw: list[dict[str, Any]],
 ) -> list[DownloadableProgram]:
