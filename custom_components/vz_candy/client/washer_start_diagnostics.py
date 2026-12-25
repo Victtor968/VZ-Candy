@@ -8,7 +8,7 @@ from typing import Any
 from urllib.parse import parse_qsl
 from uuid import uuid4
 
-from .responses import CandyCommandHTTPError, CandyCommandRejected
+from .responses import CandyCommandHTTPError, CandyCommandRejected, WriteResult
 
 _LOGGER = logging.getLogger("custom_components.vz_candy.washer_start")
 _DIAGNOSTIC_WINDOW = 120
@@ -49,13 +49,12 @@ class WasherStartDiagnostics:
     async def send(
         self,
         query_string: str,
-        send_command: Callable[[str], Awaitable[None]],
+        send_command: Callable[[str], Awaitable[WriteResult]],
         clock: Callable[[], float],
-    ) -> None:
+    ) -> WriteResult:
         """Send a start command with optional, scoped diagnostic logging."""
         if not _LOGGER.isEnabledFor(logging.DEBUG):
-            await send_command(query_string)
-            return
+            return await send_command(query_string)
         if self.pending is not None:
             previous, _ = self.pending
             self.pending = None
@@ -65,7 +64,9 @@ class WasherStartDiagnostics:
         params = dict(parse_qsl(query_string))
         outcome = "http_200_without_rejection"
         try:
-            await send_command(query_string)
+            result = await send_command(query_string)
+            if result is WriteResult.UNCONFIRMED:
+                outcome = "unconfirmed"
         except CandyCommandRejected as err:
             outcome = f"firmware_rejected:{err.response}"
             raise
@@ -79,6 +80,8 @@ class WasherStartDiagnostics:
             # Exception messages can contain endpoint URLs or response bodies.
             outcome = f"error:{type(err).__name__}"
             raise
+        else:
+            return result
         finally:
             _LOGGER.debug(
                 "Washer start id=%s PrNm=%s Option=%s Dry=%s outcome=%s",

@@ -173,6 +173,7 @@ class WashingMachineStatus(_WasherRegisters):
     """Decode washer registers and apply the selected model profile."""
 
     unrecognized_phase: int | None = None
+    remote_disabled: bool = False
 
     @classmethod
     def from_json(
@@ -230,6 +231,7 @@ class WashingMachineStatus(_WasherRegisters):
             remaining_minutes=raw_remaining
             if remaining_time_in_minutes
             else round(raw_remaining / 60),
+            remote_disabled=json["WiFiStatus"] == "0",
             remote_control=json["WiFiStatus"] == "1"
             and program_state is not WashProgramState.UNKNOWN,
             fill_percent=int(json["FillR"]) if "FillR" in json else None,
@@ -613,19 +615,21 @@ class WashingMachineStatistics:
         # program sum in captures), so they're used instead. Programs that never
         # heat may not increment any temperature bucket, causing a small
         # under-count — an accepted trade-off versus the wraparound.
-        totals = [0, 0, 0]
+        totals: list[int | None] = [None, None, None]
         for key, value in json.items():
             group = _COUNTER_GROUP.get(key)
-            if (
-                group is not None
-                and str(value).isdecimal()
-                and not isinstance(value, bool)
-            ):
-                totals[group] += int(value)
+            if group is None:
+                continue
+            # Preserve the permissive parser contract for malformed values.
+            # The live client strictly validates every present register first.
+            previous = totals[group] or 0
+            totals[group] = previous + (int(value) if str(value).isdecimal() else 0)
         total, cotton_dry, synthetic_dry = totals
         return cls(
             total_cycles=total,
-            total_drying_cycles=cotton_dry + synthetic_dry,
+            total_drying_cycles=cotton_dry + synthetic_dry
+            if cotton_dry is not None and synthetic_dry is not None
+            else None,
             drying_cotton_cycles=cotton_dry,
             drying_synthetic_cycles=synthetic_dry,
         )

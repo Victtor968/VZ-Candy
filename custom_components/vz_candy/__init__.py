@@ -58,6 +58,7 @@ from .statistics import CandyWashingStatisticsCoordinator
 from .status_coordinator import (
     STATUS_CACHE_MAX_AGE,
     CandyStatusCoordinator as CBDOCoordinator,
+    StartInterlock,
 )
 
 _LOGGER = logging.getLogger(__name__)
@@ -297,6 +298,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         client=client,
     )
 
+    # Retain only the safety latch across entry reloads, never cached permission.
+    coordinator.start_interlock = hass.data.setdefault(
+        f"{DOMAIN}_start_interlock_{config_entry.entry_id}", StartInterlock()
+    )
     await coordinator.async_config_entry_first_refresh()
     if isinstance(coordinator, CBDOCoordinator):
         restore_start(hass, config_entry.entry_id, coordinator)
@@ -343,6 +348,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
             if isinstance(coordinator, CBDOCoordinator):
                 coordinator.statistics_pending = True
                 coordinator.async_update_listeners()
+            stats_coordinator.partial_read = False
             try:
                 async with asyncio.timeout(40):
                     stats = await client.statistics_with_retry()
@@ -352,7 +358,10 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
                         stats_coordinator.statistics_stale = True
                         return previous
                     stats_coordinator.statistics_prepare_rejected = False
-                    stats_coordinator.statistics_stale = False
+                    stats_coordinator.statistics_stale = (
+                        stats.total_drying_cycles is None
+                    )
+                    stats_coordinator.partial_read = stats.total_drying_cycles is None
                     last_known_statistics = stats
                     return stats
             except CandyStatisticsPrepareRejected:
@@ -582,3 +591,8 @@ def _remove_entry_runtime(hass: HomeAssistant, entry_id: str) -> None:
             unsub()
     if DOMAIN in hass.data and not hass.data[DOMAIN]:
         del hass.data[DOMAIN]
+
+
+async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
+    """Release the in-memory interlock when the entry itself is deleted."""
+    hass.data.pop(f"{DOMAIN}_start_interlock_{entry.entry_id}", None)

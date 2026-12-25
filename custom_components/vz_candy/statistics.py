@@ -22,6 +22,7 @@ class CandyWashingStatisticsCoordinator(
 
     statistics_prepare_rejected = False
     statistics_stale = False
+    partial_read = False
 
     def __init__(
         self,

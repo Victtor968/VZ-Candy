@@ -190,6 +190,14 @@ For combined cycles the write field `Dry` uses 1 for Extra Dry, 2 for Cupboard D
 
 Start commands require telemetry confirmed within the last 90 seconds. Stop commands can use a recent reading that is less than 360 seconds old when state, availability and remote control permit it. The integration checks a write again immediately before sending it. The client sends each write once. After a timeout, check the actual appliance state before another attempt. An HTTP 200 response may contain `ERROR` or `NO GET`. Always verify the subsequent telemetry, including when a request receives no explicit rejection.
 
+### If Start stays unavailable after a command
+
+An empty HTTP response leaves the outcome uncertain and produces a log warning. Even after a positive reply, VZ Candy blocks a second start if the washer continues to report Idle or Finished. This also covers delayed starts. Cached readings and connection failures cannot release this lock.
+
+Check the display and wait for fresh telemetry. When Candy reports a running, paused or scheduled cycle, the usual controls for that state remain available. If you have verified that the machine is idle with no scheduled cycle, disable remote control at the panel, wait for Home Assistant to show Idle with remote control off, then enable it again. A direct Off reading also clears the lock. The in-memory lock survives an integration reload but expires on a full Home Assistant restart. Always check the appliance after a restart.
+
+If the entire cotton or synthetic counter group is missing, the drying total stays unknown or retains its last confirmed value. A zero total requires explicit readings from both groups.
+
 ## Troubleshooting
 
 | Symptom | Check |

@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import asyncio
-from functools import partial
+import logging
 from typing import cast
 
 import aiohttp
@@ -18,7 +18,7 @@ from homeassistant.helpers.update_coordinator import (
 
 from .client import CandyClient, CandyCommandRejected
 from .client.model import WashingMachineStatus
-from .client.responses import CandyCommandHTTPError
+from .client.responses import CandyCommandHTTPError, WriteResult
 from .const import (
     CONF_KEY_INTERFACE_TYPE,
     CONF_KEY_MODE,
@@ -33,6 +33,8 @@ from .status_coordinator import (
     STATUS_CACHE_MAX_AGE,
     CandyStatusCoordinator as CBDOCoordinator,
 )
+
+_LOGGER = logging.getLogger(__name__)
 
 
 class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
@@ -125,7 +127,15 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
     ) -> None:
         self._require_available()
         snapshot = cast(WashingMachineStatus, self.coordinator.data)
-        validate = partial(self._validate_queued_command, snapshot, snapshot.program)
+        program = snapshot.program
+
+        def validate() -> None:
+            self._validate_queued_command(snapshot, program)
+            if start:
+                # The client calls this after its lock and limiter, immediately
+                # before HTTP. A timeout or cancellation can still mean delivery.
+                cast(CBDOCoordinator, self.coordinator).start_interlock.pending = True
+
         data = self.hass.data[DOMAIN][self.config_id]
         data[DATA_KEY_WRITE_PENDING] = data.get(DATA_KEY_WRITE_PENDING, 0) + 1
         self.coordinator.async_update_listeners()
@@ -134,14 +144,22 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
         try:
             with self._client.command_guard(validate):
                 if start:
-                    await self._client.send_washer_start(query_string)
+                    result = await self._client.send_washer_start(query_string)
                 else:
-                    await self._client.send_command(query_string)
+                    result = await self._client.send_command(query_string)
+            if result is WriteResult.UNCONFIRMED:
+                _LOGGER.warning(
+                    "Empty Candy write reply. Execution unconfirmed. Verify appliance status before any further command."
+                )
             await asyncio.sleep(settling_delay)
         except CandyCommandRejected as err:
+            if start:
+                cast(CBDOCoordinator, self.coordinator).start_interlock.pending = False
             await asyncio.sleep(settling_delay)
             raise HomeAssistantError(str(err)) from err
         except aiohttp.ClientConnectorError:
+            if start:
+                cast(CBDOCoordinator, self.coordinator).start_interlock.pending = False
             await asyncio.sleep(settling_delay)
             raise HomeAssistantError(
                 f"Cannot connect to {self._appliance_name}. "

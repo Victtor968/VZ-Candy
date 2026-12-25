@@ -30,6 +30,7 @@ from .responses import (
     CandyStatisticsNotReady as CandyStatisticsNotReady,
     CandyStatisticsPrepareRejected as CandyStatisticsPrepareRejected,
     CandyStatusNotReady as CandyStatusNotReady,
+    WriteResult,
     validate_write_response,
 )
 from .washer_start_diagnostics import WasherStartDiagnostics
@@ -292,9 +293,9 @@ class CandyClient:
 
         return status
 
-    async def send_washer_start(self, query_string: str) -> None:
+    async def send_washer_start(self, query_string: str) -> WriteResult:
         """Send a start command with optional, scoped diagnostic logging."""
-        await self._washer_start_diagnostics.send(
+        return await self._washer_start_diagnostics.send(
             query_string, self.send_command, monotonic
         )
 
@@ -307,7 +308,7 @@ class CandyClient:
         finally:
             self._command_guard.reset(token)
 
-    async def send_command(self, query_string: str) -> None:
+    async def send_command(self, query_string: str) -> WriteResult:
         """Send a write command to the device.
 
         query_string is a URL-encoded parameter string, e.g.
@@ -335,7 +336,7 @@ class CandyClient:
                     raise CandyCommandHTTPError(resp.status)
                 resp_bytes = await _read_limited_response(resp)
 
-            validate_write_response(
+            return validate_write_response(
                 resp_bytes.decode("utf-8", errors="replace"),
                 self._decode_response_payload,
                 require_ack=False,

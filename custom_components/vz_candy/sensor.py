@@ -725,7 +725,9 @@ class CandyWashTotalCyclesSensor(CandyBaseSensor, RestoreSensor):
                     else "firmware_rejected"
                 )
             }
-        if getattr(self.coordinator, "statistics_stale", False):
+        if getattr(self.coordinator, "statistics_stale", False) and not getattr(
+            self.coordinator, "partial_read", False
+        ):
             return {
                 "statistics_status": "cached"
                 if self.native_value is not None

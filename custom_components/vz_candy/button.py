@@ -53,7 +53,9 @@ from .const import (
 )
 from .helpers import dry_target_value_for_interface, wash_device_info
 from .model_profiles import uses_cbdo_profile, washer_model_profile
+from .provisioning import validate_program
 from .remote_button import CandyRemoteButton
+from .status_coordinator import CandyStatusCoordinator
 
 
 async def async_setup_entry(
@@ -86,6 +88,28 @@ async def async_setup_entry(
     async_add_entities(buttons)
 
 
+def _validate_recipe_settings(
+    nfc: DownloadableProgram, base: WashingMachineWashProgram
+) -> None:
+    if not (
+        1 <= nfc.position <= 255
+        and 0 <= nfc.options <= 255
+        and 0 <= nfc.temperature <= 90
+        and 0 <= nfc.soil_level <= 3
+        and (
+            nfc.spin_speed is None
+            or (0 <= nfc.spin_speed <= 1400 and not nfc.spin_speed % 100)
+        )
+        and (base.max_temperature == 255 or nfc.temperature <= base.max_temperature)
+        and (
+            base.max_spin_speed == 255
+            or nfc.spin_speed is None
+            or nfc.spin_speed <= base.max_spin_speed
+        )
+    ):
+        raise HomeAssistantError("Invalid additional recipe settings")
+
+
 def _build_dualtech_start_params(
     program: WashingMachineWashProgram,
     temp: int,
@@ -100,6 +124,10 @@ def _build_dualtech_start_params(
     use_combined_dry_parameter: bool = False,
 ) -> dict[str, str | int]:
     """Build URL parameters for starting a wash cycle on DualTech platforms."""
+    try:
+        validate_program(program)
+    except ValueError as err:
+        raise HomeAssistantError("Invalid catalog program") from err
     params: dict[str, str | int] = {
         "Write": 1,
         "Pa": 0,
@@ -196,7 +224,9 @@ class WashStartButton(CandyWashButtonBase):
             return False
         status = cast(WashingMachineStatus, self.coordinator.data)
         # Simply-Fi app allows cycle start in IDLE or FINISHED states (CandyWasher.updateWithStatus, credit: Cessibear)
-        return status.machine_state in {
+        return not cast(
+            CandyStatusCoordinator, self.coordinator
+        ).start_interlock.pending and status.machine_state in {
             MachineState.IDLE,
             MachineState.FINISHED1,
             MachineState.FINISHED2,
@@ -299,13 +329,7 @@ class WashStartButton(CandyWashButtonBase):
                 != 1
             ):
                 raise HomeAssistantError("Ambiguous recipe label in local catalog")
-            if not (
-                1 <= nfc.position <= 255
-                and 0 <= nfc.options <= 255
-                and 0 <= nfc.temperature <= 90
-                and (nfc.spin_speed is None or 0 <= nfc.spin_speed <= 1400)
-            ):
-                raise HomeAssistantError("Invalid additional recipe settings")
+            _validate_recipe_settings(nfc, base)
             delay = int(_get_number(UNIQUE_ID_WASH_DELAY_NUMBER))
             opt_mask = 0
             for bitmask, _translation_key, uid_suffix, _name in WASH_OPTIONS:

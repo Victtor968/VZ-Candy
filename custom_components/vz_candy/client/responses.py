@@ -1,6 +1,7 @@
 """Typed firmware and HTTP failures and write acknowledgement validation."""
 
 from collections.abc import Callable
+from enum import Enum
 from typing import Any
 
 import aiohttp
@@ -34,13 +35,20 @@ class CandyStatisticsPrepareRejected(Exception):
     """The statistics preparation request was explicitly rejected."""
 
 
+class WriteResult(Enum):
+    """Transport outcome only. Neither result proves physical execution."""
+
+    ACKNOWLEDGED = "acknowledged"
+    UNCONFIRMED = "unconfirmed"
+
+
 def validate_write_response(
     text: str, decode: Callable[[str], dict[str, Any]], *, require_ack: bool = False
-) -> None:
+) -> WriteResult:
     """Reject explicit firmware errors while accepting legacy acknowledgements."""
     response = text.strip().strip("\x00").strip()
     if not response and not require_ack:
-        return
+        return WriteResult.UNCONFIRMED
     try:
         reply = decode(response)
     except ValueError, TypeError:
@@ -54,3 +62,4 @@ def validate_write_response(
         raise CandyCommandRejected(response)
     if response not in ("SUCCESS", "OK"):
         raise aiohttp.ClientError("Missing firmware confirmation")
+    return WriteResult.ACKNOWLEDGED

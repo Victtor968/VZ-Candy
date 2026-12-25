@@ -10,6 +10,7 @@ from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 
 from .client import load_downloadable_programs, parse_wash_programs
+from .client.model import WashingMachineWashProgram
 from .const import (
     CONF_KEY_BRAND,
     CONF_KEY_DEVICE_MODEL,
@@ -82,28 +83,80 @@ def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
         catalog = data.get(CONF_KEY_PROGRAMS, [])
         if not isinstance(catalog, list):
             raise TypeError("Invalid program catalog")
-        programs = parse_wash_programs(catalog)
-        if mode == MODE_FULL_CONTROL and (
-            not programs
-            or any(
-                not 1 <= p.selector_position <= 255
-                or p.program_type not in ("W", "D", "WD")
-                or not 0 <= p.available_options <= 255
-                or (
-                    p.default_temperature != 255
-                    and not 0 <= p.default_temperature <= 90
-                )
-                or (
-                    p.default_spin_speed != 255
-                    and not 0 <= p.default_spin_speed <= 1400
-                )
-                for p in programs
-            )
-        ):
-            raise ValueError("No valid program")
-        load_downloadable_programs(data.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, []))
+        recipes = data.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
+        programs = parse_wash_programs([_program(row) for row in catalog])
+        if mode == MODE_FULL_CONTROL:
+            if not programs:
+                raise ValueError("No valid program")
+            for program in programs:
+                validate_program(program)
+            for recipe in recipes:
+                _validate_recipe(recipe)
+        load_downloadable_programs(recipes)
     except (AttributeError, KeyError, TypeError, IndexError) as exc:
         raise ValueError("Malformed program catalog") from exc
+
+
+def _decimal(value: object) -> int:
+    """Reject booleans, fractions and malformed fields before legacy defaults apply."""
+    if type(value) is int:
+        return value
+    if isinstance(value, str) and value.isascii() and value.isdecimal():
+        return int(value)
+    raise ValueError("Invalid catalog integer")
+
+
+def _validate_recipe(row: Mapping[str, Any]) -> None:
+    for key, limit in (
+        ("position", 255),
+        ("parent", 255),
+        ("temperature", 90),
+        ("spin_speed", 1400),
+        ("soil_level", 3),
+        ("options", 255),
+        ("steam", 255),
+    ):
+        if key not in row or (key == "spin_speed" and str(row[key]).upper() == "MAX"):
+            continue
+        value = _decimal(row[key])
+        if not int(key == "position") <= value <= limit or (
+            key == "spin_speed" and value % 100
+        ):
+            raise ValueError("Invalid recipe parameter")
+
+
+def _valid_setting(default: int, maximum: int, bound: int, step: int) -> bool:
+    return all(
+        value == 255 or (0 <= value <= bound and value % step == 0)
+        for value in (default, maximum)
+    ) and (maximum == 255 or default == 255 or default <= maximum)
+
+
+def validate_program(program: WashingMachineWashProgram) -> None:
+    """Check normalized fields both at provisioning and before constructing a write."""
+    if not (
+        1 <= program.selector_position <= 255
+        and program.program_type in ("W", "D", "WD")
+        and 0 <= program.available_options <= 255
+        and 0 <= program.pr_code <= 255
+        and 0 <= program.dry <= 255
+        and (
+            program.selector_position_dry is None
+            or 1 <= program.selector_position_dry <= 255
+        )
+        and _valid_setting(program.default_temperature, program.max_temperature, 90, 1)
+        and _valid_setting(
+            program.default_spin_speed, program.max_spin_speed, 1400, 100
+        )
+        and 0 <= program.min_soil_level <= program.max_soil_level <= 3
+        and (
+            program.default_soil_level in (9, 255)
+            or program.min_soil_level
+            <= program.default_soil_level
+            <= program.max_soil_level
+        )
+    ):
+        raise ValueError("Invalid program parameters")
 
 
 def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any]:
@@ -131,6 +184,10 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
             data[CONF_KEY_PROGRAMS] = [
                 _program(row) for row in origin.get(CONF_KEY_PROGRAMS, [])
             ]
+            recipes = origin.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
+            if control:
+                for recipe in recipes:
+                    _validate_recipe(recipe)
             data[CONF_KEY_DOWNLOADABLE_PROGRAMS] = [
                 {
                     k: v
@@ -148,7 +205,7 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
                     }
                     and type(v) in (str, int)
                 }
-                for row in origin.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
+                for row in recipes
             ]
         except (KeyError, AttributeError, TypeError) as exc:
             raise ValueError("Invalid program metadata") from exc
@@ -199,11 +256,36 @@ def _program(row: dict[str, Any]) -> dict[str, Any]:
         "max_cycle_capacity",
         "available_options",
     }
+    for key in (
+        "selector_position",
+        "selector_position_dry",
+        "pr_code",
+        "dry",
+        "maximum_temperature",
+        "default_temperature",
+        "maximum_spin_speed",
+        "default_spin_speed",
+        "minimum_soil_level",
+        "maximum_soil_level",
+        "default_soil_level",
+        "available_options",
+        "steam",
+    ):
+        if key in args and not 0 <= _decimal(args[key]) <= (
+            1400 if key.endswith("spin_speed") else 255
+        ):
+            raise ValueError("Invalid numeric program parameter")
+    if "program_type" in args and str(args["program_type"]).upper() not in (
+        "W",
+        "D",
+        "WD",
+    ):
+        raise ValueError("Invalid program type")
     if not isinstance(obj["name"], str) or not obj["name"]:
         raise ValueError("No program name")
     return {
         "name": obj["name"],
-        "position": int(obj["position"]),
+        "position": _decimal(obj["position"]),
         "command_parameters": {
             k: v for k, v in args.items() if k in allowed and type(v) in (str, int)
         },

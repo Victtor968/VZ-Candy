@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import logging
 import time
@@ -16,6 +17,23 @@ from .client.model import MachineState, WashingMachineStatus
 
 COMMAND_STATUS_MAX_AGE = 90
 STATUS_CACHE_MAX_AGE = 360
+
+
+@dataclass(slots=True)
+class StartInterlock:
+    """Hold an attempted START until the washer leaves standby or is disarmed."""
+
+    pending: bool = False
+
+    def observe(self, status: WashingMachineStatus) -> None:
+        """Only direct telemetry can rearm START. Never use inferred offline data."""
+        if status.machine_state in {
+            MachineState.RUNNING,
+            MachineState.PAUSED,
+            MachineState.DELAYED_START_PROGRAMMED,
+            MachineState.OFF,
+        } or (status.machine_state == MachineState.IDLE and status.remote_disabled):
+            self.pending = False
 
 
 class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
@@ -38,6 +56,7 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
             update_method=update_method,
         )
         self.client = client
+        self.start_interlock = StartInterlock()
         # Only a successful read confirms reachability for remote commands.
         self._status_confirmed = False
         self._deferred_status: object | None = None
@@ -70,6 +89,8 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         self.last_successful_read = datetime.now(UTC)
         self._last_successful_read_monotonic = time.monotonic()
         self.status_confirmed = True
+        if isinstance(status, WashingMachineStatus):
+            self.start_interlock.observe(status)
         if self.client.delay_in_hours and isinstance(status, WashingMachineStatus):
             delay = status.delay_value or 0
             identity = (

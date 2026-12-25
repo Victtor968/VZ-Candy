@@ -188,6 +188,14 @@ Per il ciclo combinato il campo di scrittura `Dry` usa 1 per Extra asciutto, 2 p
 
 L’avvio richiede un dato confermato da al massimo 90 secondi. L’arresto può utilizzare una lettura recente, di età inferiore a 360 secondi, se lo stato, la disponibilità e il remoto lo consentono. Una scrittura viene ricontrollata prima dell’invio. Il client non la ripete automaticamente. Dopo un timeout verifica lo stato effettivo prima di un nuovo tentativo. Un HTTP 200 può comunque contenere `ERROR` o `NO GET`. Anche in assenza di un rifiuto occorre verificare la telemetria successiva.
 
+### Se Avvia resta indisponibile dopo un invio
+
+Una risposta HTTP vuota lascia l’esito incerto e genera un avviso nel registro. Anche con una risposta positiva, se la macchina continua a indicare attesa o fine ciclo, VZ Candy blocca un secondo avvio. Il blocco riguarda anche la partenza ritardata. Le letture da cache e le disconnessioni non lo rimuovono.
+
+Verifica il display e attendi una nuova lettura. Se Candy conferma un ciclo, una pausa o una partenza programmata, restano disponibili i normali controlli previsti per quello stato. Se hai verificato che la macchina è ferma e senza programmazioni, puoi disattivare il remoto dal pannello, attendere che Home Assistant rilevi la macchina in attesa con remoto disattivato e poi riattivarlo. Anche una lettura diretta di macchina spenta rimuove il blocco. Il blocco in memoria sopravvive al ricaricamento dell’integrazione e si perde al riavvio completo di Home Assistant. Dopo un riavvio ricontrolla sempre lo stato fisico.
+
+Se manca l’intero gruppo di contatori del cotone o dei sintetici, il totale di asciugatura resta sconosciuto o conserva il valore già confermato. Un totale pari a zero richiede valori espliciti in entrambi i gruppi.
+
 ## Risoluzione dei problemi
 
 | Sintomo | Verifica |
