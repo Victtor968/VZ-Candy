@@ -31,7 +31,7 @@ Before applying for the public catalog:
 3. Publish a full GitHub release after maintainer approval and test installation from the link in an isolated Home Assistant instance.
 4. Submit the catalog application through `hacs/default` with links to successful validation runs and the release.
 
-The candidate is not yet listed in the public catalog. See the [official Marketplace catalog guide](https://contributors.home-assistant.io/marketplace/guides/catalog/) and [validation checks](https://contributors.home-assistant.io/marketplace/reference/validation/). The Marketplace retains the technical names `hacs.json`, `hacs/default` and `hacs/action`.
+The project can be distributed as a custom repository. Admission to the public catalog is separate. See the [official Marketplace catalog guide](https://contributors.home-assistant.io/marketplace/guides/catalog/) and [validation checks](https://contributors.home-assistant.io/marketplace/reference/validation/). The Marketplace retains the technical names `hacs.json`, `hacs/default` and `hacs/action`.
 
 ## Reproducing the pipeline locally
 

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name        = "vz-candy-cbdo"
-version     = "0.1.0"
+version     = "1.0.0"
 license     = "MIT"
 license-files = ["LICENSE.md"]
 description = "Candy CBDO485TWME/1-S integration for Home Assistant"
@@ -14,7 +14,7 @@ authors     = [
 ]
 keywords    = ["home", "automation", "candy"]
 classifiers = [
-    "Development Status :: 3 - Alpha",
+    "Development Status :: 5 - Production/Stable",
     "Intended Audience :: End Users/Desktop",
     "Intended Audience :: Developers",
     "Operating System :: OS Independent",

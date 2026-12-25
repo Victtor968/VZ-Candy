@@ -31,7 +31,7 @@ Prima di richiedere l'inserimento nel catalogo pubblico:
 3. Pubblica una release GitHub completa dopo l'approvazione del maintainer e prova l'installazione da link in un'istanza isolata di Home Assistant.
 4. Invia la candidatura al catalogo tramite `hacs/default` con collegamenti alle verifiche riuscite e alla release.
 
-Il progetto candidato non è ancora nel catalogo pubblico. Per i requisiti e il flusso di revisione consulta la [guida ufficiale del Marketplace](https://contributors.home-assistant.io/marketplace/guides/catalog/) e i [controlli di convalida](https://contributors.home-assistant.io/marketplace/reference/validation/). I nomi `hacs.json`, `hacs/default` e `hacs/action` restano quelli previsti dal Marketplace.
+Il progetto è distribuibile come repository personalizzato. L’ammissione al catalogo pubblico è separata. Per i requisiti e il flusso di revisione consulta la [guida ufficiale del Marketplace](https://contributors.home-assistant.io/marketplace/guides/catalog/) e i [controlli di convalida](https://contributors.home-assistant.io/marketplace/reference/validation/). I nomi `hacs.json`, `hacs/default` e `hacs/action` restano quelli previsti dal Marketplace.
 
 ## Riprodurre la pipeline in locale
 

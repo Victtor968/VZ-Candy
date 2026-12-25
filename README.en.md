@@ -26,11 +26,15 @@ The supported scope is this specific hardware model. Compatibility with other ap
 | Control mode | Valid local JSON program catalog for this model |
 | Development Python | 3.14.2 or newer in the 3.14 series |
 
-Component version 0.1.0 is Alpha. The minimum Core version and the current stable release are tested independently in Docker. Hardware results are documented separately.
+Version 1.0.0 is the first stable release for the CBDO485TWME/1-S. The minimum Core version and the current stable release are tested independently in Docker. Hardware results are documented separately.
+
+<!-- ha-marketplace:exclude-start -->
 
 ## Marketplace installation
 
-Home Assistant 2026.11 introduced the built-in Marketplace. Once the candidate has been published on the default branch or as a release, an administrator can use **Settings → Marketplace → Add from link**, enter `https://github.com/Victtor968/VZ-Candy` and choose Integration. Custom repositories require a GitHub connection. Listing in the public catalog requires separate admission. Manual installation is also available.
+Home Assistant 2026.11 introduced the built-in Marketplace. An administrator can use **Settings → Marketplace → Add from link**, enter `https://github.com/Victtor968/VZ-Candy` and choose Integration. Custom repositories require a GitHub connection. Listing in the public catalog requires separate admission. Manual installation is also available.
+
+[Open VZ Candy in your Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Victtor968&repository=VZ-Candy&category=integration).
 
 [Official Marketplace requirements](https://contributors.home-assistant.io/marketplace/guides/catalog/).
 
@@ -43,6 +47,8 @@ Home Assistant 2026.11 introduced the built-in Marketplace. Once the candidate h
 5. Check the first confirmed telemetry. To enable controls, supply the matching [local JSON catalog](docs/catalog.en.md) through the configuration flow.
 
 Keep the appliance on a trusted local network. The local protocol uses HTTP. An enabled Candy entry at the same address must be disabled and unloaded before VZ Candy can be configured. Each install creates its own entities and device registration.
+
+<!-- ha-marketplace:exclude-end -->
 
 ## Documentation
 

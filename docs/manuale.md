@@ -14,7 +14,7 @@ VZ Candy integra questa lavasciuga in Home Assistant per consultare lo stato, sc
 | Credenziale | Chiave locale esistente di 16 caratteri ASCII stampabili |
 | Programmazione e comandi | Catalogo JSON specifico del modello |
 
-La versione del componente è 0.1.0. Il requisito di Core è dichiarato in [hacs.json](../hacs.json) e nei metadati del progetto, ed è controllato durante configurazione e caricamento della voce. Il Marketplace integrato in Home Assistant usa il file `hacs.json` per i metadati di compatibilità.
+La versione del componente è 1.0.0. Il requisito di Core è dichiarato in [hacs.json](../hacs.json) e nei metadati del progetto, ed è controllato durante configurazione e caricamento della voce. Il Marketplace integrato in Home Assistant usa il file `hacs.json` per i metadati di compatibilità.
 
 L’ambiente di sviluppo richiede Python 3.14.2 o successivo nella serie 3.14. La [CI](ci.md) prova la versione minima e risolve la stabile ufficiale di Core a ogni esecuzione. Le due verifiche possono usare la stessa versione. Una versione futura si considera verificata dopo l'esecuzione delle prove su quella specifica versione.
 
@@ -26,7 +26,7 @@ Per verificare il software senza collegare la macchina segui [i test Docker](ci.
 
 ### Installazione da Marketplace
 
-Quando la versione candidata sarà pubblicata, accedi come amministratore a **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub quando richiesto, inserisci l'URL `https://github.com/Victtor968/VZ-Candy` e seleziona la categoria Integrazione. Scegli la versione e conferma l'installazione. La configurazione avviene dal menu Dispositivi e servizi. Per aggiornamenti di integrazioni già caricate, segui la richiesta di riavvio di Home Assistant.
+Accedi come amministratore a **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub quando richiesto, inserisci l'URL `https://github.com/Victtor968/VZ-Candy` e seleziona la categoria Integrazione. Scegli la versione e conferma l'installazione. La configurazione avviene dal menu Dispositivi e servizi. Per aggiornamenti di integrazioni già caricate, segui la richiesta di riavvio di Home Assistant.
 
 Il progetto può essere aggiunto come repository personalizzato anche prima dell'ammissione al catalogo pubblico. Vedi la [guida ufficiale](https://www.home-assistant.io/integrations/marketplace/).
 
