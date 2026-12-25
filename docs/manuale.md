@@ -61,7 +61,7 @@ Il pulsante di arresto serve anche ad annullare una partenza programmata. Dopo l
 
 ## Asciugatura
 
-Per i cicli combinati sono disponibili i livelli Extra asciutto, Pronto armadio, Pronto stiro e le durate di 30, 60, 90 e 120 minuti se ammessi dal catalogo. Il sensore Target asciugatura mostra la conferma ricevuta dalla macchina. Durante il ciclo, il sensore Tempo rimanente ciclo comprende la stima complessiva fornita dal firmware.
+Per i cicli combinati sono disponibili i livelli Extra asciutto, Pronto armadio, Pronto stiro e le durate di 30, 60, 90 e 120 minuti se ammessi dal catalogo. Il sensore Target asciugatura mostra la conferma ricevuta dalla macchina. Quando il valore passa a `cooldown`, la plancia indica il raffreddamento segnalato da Candy. Durante il ciclo, il sensore Tempo rimanente ciclo comprende la stima complessiva fornita dal firmware. Durante il raffreddamento, l’ultimo minuto può restare visualizzato per diversi aggiornamenti. La fine ciclo viene confermata dallo stato Finished.
 
 | Impostazione | Significato |
 | --- | --- |
