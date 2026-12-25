@@ -90,8 +90,19 @@ def test_ci_matrix_uses_offline_services():
         triggers["schedule"]
         and "workflow_dispatch" in triggers
         and "pull_request" in triggers
+        and triggers["push"]["branches"] == ["main"]
     )
-    command = workflow["jobs"]["test"]["steps"][-1]["run"]
+    steps = workflow["jobs"]["test"]["steps"]
+    command = next(step["run"] for step in steps if "run" in step)
+    artifact = steps[-1]
+    assert (
+        artifact["uses"]
+        == "actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9"
+    )
+    assert artifact["if"] == "always()"
+    assert artifact["with"]["name"] == "test-report-${{ matrix.service }}"
+    assert artifact["with"]["path"] == "test-report-${{ matrix.service }}.txt"
+    assert "exit 1" in command
     assert 'HA_STABLE="$(python3 scripts/stable_version.py)"' in command
     assert 'sh scripts/verify.sh "$CHANNEL" "$PYTHON_SERIES"' in command
     assert workflow["jobs"]["test"]["strategy"]["fail-fast"] is False

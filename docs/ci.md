@@ -1,6 +1,6 @@
 # Verifiche Docker e integrazione continua
 
-Il [workflow](../.github/workflows/test.yml) definisce due job di test indipendenti, con `fail-fast` disattivato, più un job per Hassfest e il runtime ufficiale. Gli eventi previsti sono pull request, avvio manuale e lunedì alle 05:27 UTC sul ramo predefinito. Il workflow richiede soltanto lettura dei contenuti e non pubblica artefatti. Finché rimane locale non viene eseguito su GitHub.
+Il [workflow](../.github/workflows/test.yml) definisce due job di test indipendenti, con `fail-fast` disattivato, più un job per Hassfest e il runtime ufficiale. Gli eventi previsti sono push su main, pull request, avvio manuale e lunedì alle 05:27 UTC sul ramo predefinito. Il workflow richiede lettura dei contenuti. Ogni job della matrice salva il risultato delle verifiche e il rapporto di copertura come artefatto scaricabile della rispettiva esecuzione. Il fallimento delle verifiche rimane un errore del job.
 
 | Canale | Risoluzione | Verifiche |
 | --- | --- | --- |

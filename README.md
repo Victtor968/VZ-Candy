@@ -1,5 +1,7 @@
 # VZ Candy
 
+[English overview](README.en.md) · [Manuale italiano](docs/manuale.md)
+
 Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasciuga **Candy CBDO485TWME/1-S** con interfaccia **3D_DUAL**. Il dominio è `vz_candy`. L’integrazione opera localmente sulla rete domestica.
 
 Il progetto ha un perimetro preciso, definito dal modello disponibile per le prove hardware. Le funzionalità e gli aggiornamenti sono sviluppati e verificati per questo apparecchio. Altri modelli Candy e Hoover richiedono un progetto che li supporti esplicitamente.

@@ -17,6 +17,7 @@
 | Ruff, formato, ty e pip check | Superati |
 | Hassfest | Superato |
 | Runtime ufficiale e configurazione indipendente | Superati con dispositivo simulato |
+| Linux amd64, minima e stabile | 390 test per servizio, copertura 99,72% |
 
 La minima e la stabile coincidevano in questa data. Le verifiche aggiuntive sulla protezione contro il doppio controllo hanno rilevato le mutazioni intenzionali del codice in una copia temporanea. La guida alla riproduzione è in [CI e test Docker](ci.md).
 
@@ -39,5 +40,7 @@ Il dispositivo è tornato in attesa. L’utente ha eseguito entrambe le operazio
 Il ciclo Rapido 30 con asciugatura temporizzata è iniziato alle 11:07 CET del 25 dicembre 2026. Impostazioni confermate dall’utente: 30 °C, 1.400 giri/min, asciugatura di 90 minuti e ritardo zero. La prima lettura confermata ha restituito 120 minuti complessivi, fase Wash e target `90_minutes`.
 
 Il sensore programma ha visualizzato Rapid 14 con codice firmware 4 durante il ciclo. La selezione pre-avvio era Rapido 30. La discrepanza resta nella documentazione del firmware.
+
+La fase Drying è stata rilevata alle 11:43 CET, con 90 minuti residui. Durante l’asciugatura i registri di temperatura e centrifuga sono tornati a zero. La plancia di prova è stata aggiornata durante il ciclo per omettere questi valori e presentare il programma con il codice firmware ambiguo. Il rendering è stato verificato a 65 minuti residui e l’utente ha inviato una [schermata della plancia corretta](images/plancia-asciugatura.jpg) a 60 minuti. I pulsanti e le altre schede sono rimasti intatti.
 
 L’osservazione prosegue. La conclusione del ciclo sarà riportata dopo la verifica della telemetria e dell’automazione di notifica.

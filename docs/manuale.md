@@ -28,6 +28,12 @@ Home Assistant registra nuove entità per il dominio `vz_candy`. Il componente f
 
 La vista Lavatrice collaudata comprende lo stato della macchina, il programma selezionato o in corso, i comandi e le impostazioni del ciclo. La sezione Consumi reali proviene da una presa con misura dell'assorbimento, configurata separatamente. La notifica di fine ciclo e il recupero automatico sono automazioni locali. Per una nuova configurazione, seleziona il sensore principale di `vz_candy` come origine della transizione da Running o Paused a Finished. Associa il servizio di notifica del tuo telefono.
 
+### Esempio durante l’asciugatura
+
+![Plancia Lavatrice durante l’asciugatura temporizzata, 60 minuti residui](images/plancia-asciugatura.jpg)
+
+Schermata reale del 25 dicembre 2026. La fase Asciugatura è riportata dalla Candy, il target è di 90 minuti e il tempo residuo è di 60 minuti. La visualizzazione del codice 4 evita di attribuire con certezza il nome Rapid 14 alla selezione Rapido 30. I pulsanti restano associati allo stato effettivo del dispositivo.
+
 ### Avviare un ciclo
 
 1. Accendi la lavasciuga, chiudi l’oblò e attiva il controllo remoto dal pannello fisico.
@@ -47,7 +53,7 @@ Per annullare una partenza programmata usa **Annulla partenza**. Il sensore del 
 | Avvio programmato | Stima ancorata alla prima lettura del ritardo confermato. Può cambiare dopo un riavvio completo o una lunga assenza di dati. |
 | Durata | `RemTime` è in minuti e il ritardo è separato. Per esempio, 129 minuti equivalgono a 2 h 09 min di ciclo. |
 | Asciugatura | `DryT` è il livello segnalato dalla Candy. Da solo non dimostra l’esecuzione della fase. |
-| Fase | `PrPh` è il valore del firmware. Può indicare lavaggio anche durante scarico o centrifuga. |
+| Fase | `PrPh` è il valore del firmware. Può indicare lavaggio anche durante scarico o centrifuga. Durante l’asciugatura la plancia omette temperatura e centrifuga di lavaggio, perché i registri possono tornare a zero. |
 | Codice di errore | `Err=255` resta visibile con significato sconosciuto. La regola di `DelVal` vale solo per il ritardo. |
 | Statistiche | Se la preparazione viene rifiutata, i valori già confermati vengono conservati e contrassegnati come precedenti. |
 
@@ -76,7 +82,7 @@ L’avvio richiede un dato confermato da al massimo 90 secondi. L’arresto può
 | --- | --- |
 | Avvio indisponibile | Controlla oblò, controllo remoto, macchina in attesa e ora dell’ultima lettura. |
 | Ultimo stato non confermato | Attendi il prossimo aggiornamento della telemetria. Se persiste usa Aggiorna dati una volta. |
-| Programma visualizzato diverso dalla selezione | Confronta codice firmware, durata e display prima di attribuire un nome al ciclo. Durante il collaudo la selezione Rapido 30 ha prodotto il codice firmware 4, interpretato come Rapid 14 dal sensore. |
+| Programma visualizzato diverso dalla selezione | Confronta codice firmware, durata e display prima di attribuire un nome al ciclo. Durante il collaudo la selezione Rapido 30 ha prodotto il codice firmware 4, interpretato come Rapid 14 dal sensore. La plancia di prova mostra “Rapido · codice 4” con una nota sulla discrepanza. |
 | Statistiche sconosciute | Il firmware può rifiutare la richiesta. I contatori già confermati dalla voce vengono conservati quando disponibili. |
 | Asciugatura assente sul display | Controlla la tipologia combinata, la selezione dell’asciugatura e il target restituito. |
 | Avvio ritardato dopo un annullamento | Controlla l’anteprima del ritardo e impostala a 0 per avviare subito. |
