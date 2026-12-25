@@ -1,0 +1,17 @@
+Revisione base: 19c0728eea6ba36a6239d7d51d34699a72adb1bc
+Revisione candidata: ccccb5556b778d2f68518774eefca1f83fdd53c9
+Runtime/Hassfest: codice identico alla revisione 0506b551485270f8fe44e4f537d1e59270879bf2; ccccb55 aggiunge esclusivamente due test.
+Data: 2026-12-25
+Base: 390 superati, 0 falliti, 0 saltati; copertura istruzioni 99,72%.
+Minima: 419 superati, 0 falliti, 0 saltati; copertura istruzioni 99,82%; exit 0.
+Stabile: 419 superati, 0 falliti, 0 saltati; copertura istruzioni 99,82%; exit 0.
+La minima e la stabile coincidono con HA 2026.12.3, immagini distinte.
+Coverage istruzioni + diramazioni: 98,61% (base 98,35%); tutti i 419 test passano, exit 1 causata dal gate 99,50% della metrica combinata.
+Regressioni mirate: base 27 falliti e 2 superati, candidata 29 superati; --no-cov solo per le selezioni mirate.
+Mutazioni: 5/5 intercettate dai test; ogni esperimento ha exit 1 per asserzioni fallite.
+Hassfest: 1 integrazione, 0 invalide, exit 0.
+Core ufficiale con trasporto HTTP loopback: exit 0.
+pip check, Ruff, formato, ty: exit 0 in entrambi i job.
+Documentazione: 7 documenti, 43 collegamenti locali e 3 riferimenti a immagini verificati.
+OSV: 153 coppie nome/versione pubbliche; 4 segnalate prima, 2 dopo. Core fissa orjson e Pillow.
+Nessuna operazione su Home Assistant in produzione o su GitHub.

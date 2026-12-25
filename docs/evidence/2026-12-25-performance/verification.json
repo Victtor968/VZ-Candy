@@ -1,0 +1,79 @@
+{
+  "code_commit": "302992197806afbd425988f478122fda9381a491",
+  "home_assistant": "2026.12.3",
+  "original_tests": 419,
+  "added_tests": 32,
+  "local": {
+    "minimum": {
+      "passed": 451,
+      "failed": 0,
+      "skipped": 0,
+      "coverage": 99.82
+    },
+    "stable": {
+      "passed": 451,
+      "failed": 0,
+      "skipped": 0,
+      "coverage": 99.82
+    },
+    "hassfest": "success",
+    "runtime": "success",
+    "wheel_files": 32
+  },
+  "remote": {
+    "run_id": 51822029539,
+    "architecture": "x86_64",
+    "jobs": [
+      {
+        "name": "Home Assistant 2026.12.3",
+        "passed": 451,
+        "failures": 0,
+        "coverage": 99.82
+      },
+      {
+        "name": "Home Assistant stable",
+        "passed": 451,
+        "failures": 0,
+        "coverage": 99.82
+      },
+      {
+        "name": "Integration hassfest",
+        "conclusion": "success"
+      },
+      {
+        "name": "Integration runtime",
+        "conclusion": "success"
+      }
+    ],
+    "artifacts": [
+      "test-report-test",
+      "test-report-test-stable",
+      "integration-report-hassfest",
+      "integration-report-runtime"
+    ],
+    "run_url": "https://github.com/Victtor968/VZ-Candy/actions/runs/51822029539"
+  },
+  "supplemental_branch_coverage": {
+    "revision": "3029921",
+    "passed": 451,
+    "coverage": 98.63,
+    "gate_exit": 1,
+    "threshold": 99.5
+  },
+  "mutations": {
+    "total": 6,
+    "detected": 6,
+    "notes": "One fractional MachMd probe was also rejected by the independent enum check; the integer mutation was intercepted by the Pr=1.8 and direct integer contract tests."
+  },
+  "pipeline_independent_review": {
+    "initial_commit": "3029921",
+    "initial_passed": 11,
+    "initial_total": 12,
+    "initial_limitation": "One POSIX shell redirection failed to retain resolution stderr although exit 1 was correct.",
+    "corrected_workflow_sha256": "b3d6b8a08e8d1b1b03e9a5322bb9051bb44e7dc958bd5f38b38a869c95e4a534",
+    "corrected_passed": 12,
+    "corrected_total": 12,
+    "all_eight_injected_failures_exit": 1,
+    "all_four_successes_exit": 0
+  }
+}

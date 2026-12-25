@@ -1,0 +1,20 @@
+Source: commit 302992197806afbd425988f478122fda9381a491
+Workflow SHA-256: 409aaf5eeb2b1bcb5faebd4447bccdfc71d1193ff3bc984536c2770fa73f3a90
+Shell syntax block 1: PASS (exit 0)
+Shell syntax block 2: PASS (exit 0)
+2026.12.3 / test / injected=build: PASS; expected=1; actual=1; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,build-err
+2026.12.3 / test / injected=verify: PASS; expected=1; actual=1; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,verify-err
+2026.12.3 / test / injected=wheel: PASS; expected=1; actual=1; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,wheel-ok,wheel-err
+2026.12.3 / test / injected=none: PASS; expected=0; actual=0; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,wheel-ok
+stable / test-stable / injected=resolve: FAIL; expected=1; actual=1; report=test-report-test-stable.txt; stages=
+  unexpected stderr: 'resolve-err\n'
+  report mismatch: 'Git commit: 302992197806afbd425988f478122fda9381a491\n' (expected 'Git commit: 302992197806afbd425988f478122fda9381a491\nresolve-err\n')
+  stdout mismatch: 'Git commit: 302992197806afbd425988f478122fda9381a491\n'
+stable / test-stable / injected=build: PASS; expected=1; actual=1; report=test-report-test-stable.txt; stages=Home Assistant 2026.12.3,build-ok,build-err
+stable / test-stable / injected=verify: PASS; expected=1; actual=1; report=test-report-test-stable.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,verify-err
+stable / test-stable / injected=none: PASS; expected=0; actual=0; report=test-report-test-stable.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok
+integration / hassfest / injected=verify: PASS; expected=1; actual=1; report=integration-report-hassfest.txt; stages=verify-ok,verify-err
+integration / hassfest / injected=none: PASS; expected=0; actual=0; report=integration-report-hassfest.txt; stages=verify-ok
+integration / runtime / injected=verify: PASS; expected=1; actual=1; report=integration-report-runtime.txt; stages=verify-ok,verify-err
+integration / runtime / injected=none: PASS; expected=0; actual=0; report=integration-report-runtime.txt; stages=verify-ok
+Summary: 11 of 12 cases passed.

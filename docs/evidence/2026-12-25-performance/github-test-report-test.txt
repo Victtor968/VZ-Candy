@@ -1,0 +1,44 @@
+Original public GitHub artifact SHA256: d854c1e2f7ae029b545164d47ebbb9730d470b1092907352e0f12389162e190c
+Git commit: 302992197806afbd425988f478122fda9381a491
+Home Assistant 2026.12.3
+Home Assistant 2026.12.3, Python 3.14.10, x86_64
+pytest-homeassistant 2026.12.3
+pytest 9.2.0
+pytest-cov 7.1.0
+coverage 7.18.0
+ruff 0.17.8
+ty 1.1.0
+No broken requirements found.
+All checks passed!
+63 files already formatted
+All checks passed!
+custom_components/vz_candy/__init__.py                            281      4    99%   184, 466, 491, 532
+custom_components/vz_candy/binary_sensor.py                        36      0   100%
+custom_components/vz_candy/button.py                              236      0   100%
+custom_components/vz_candy/client/__init__.py                     188      0   100%
+custom_components/vz_candy/client/codec.py                         11      0   100%
+custom_components/vz_candy/client/model.py                        335      0   100%
+custom_components/vz_candy/client/responses.py                     29      0   100%
+custom_components/vz_candy/client/washer_start_diagnostics.py      61      0   100%
+custom_components/vz_candy/compatibility.py                         8      0   100%
+custom_components/vz_candy/config_flow.py                          49      0   100%
+custom_components/vz_candy/const.py                                90      0   100%
+custom_components/vz_candy/diagnostics.py                          13      0   100%
+custom_components/vz_candy/helpers.py                              77      0   100%
+custom_components/vz_candy/model_profiles.py                       34      0   100%
+custom_components/vz_candy/number.py                               58      0   100%
+custom_components/vz_candy/provisioning.py                         81      1    99%   165
+custom_components/vz_candy/remote_button.py                        88      0   100%
+custom_components/vz_candy/schedule.py                             40      0   100%
+custom_components/vz_candy/select.py                              561      0   100%
+custom_components/vz_candy/sensor.py                              716      1    99%   403
+custom_components/vz_candy/statistics.py                           27      0   100%
+custom_components/vz_candy/status_coordinator.py                   66      0   100%
+custom_components/vz_candy/switch.py                              168      0   100%
+TOTAL                                                            3253      6    99%
+Required test coverage of 99.5% reached. Total coverage: 99.82%
+====================== 451 passed, 25 warnings in 26.24s =======================
+{"operation": "status", "microseconds": [4.840503879999858, 4.833455529999924, 5.025897499999985, 4.695096659999933, 4.701162230000193, 4.746201289999874, 4.714370480000127], "median_us": 4.746201289999874, "traced_current": 0, "traced_peak": 1704}
+{"operation": "statistics", "microseconds": [1.6637905799998975, 1.6788405399998396, 1.6991389500000764, 1.6755263300001388, 1.674245939999821, 1.666456519999997, 1.6615256299999714], "median_us": 1.674245939999821, "traced_current": 0, "traced_peak": 184}
+{"operation": "combined", "microseconds": [6.74072523999996, 6.730607689999886, 6.718647090000047, 6.7102064099998415, 6.713191620000032, 6.708608049999896, 6.727645010000174], "median_us": 6.718647090000047, "traced_current": 0, "traced_peak": 1704}
+Verified wheel contents: 32 component files

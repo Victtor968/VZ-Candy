@@ -1,0 +1,14 @@
+mashumaro: orjson; extra == "orjson"
+pillow: setuptools; extra == "tests"
+setuptools: wheel>=0.44.0; extra == "test"
+setuptools: wheel>=0.43.0; extra == "core"
+psutil: setuptools ; extra == 'dev'
+psutil: wheel ; extra == 'dev'
+psutil: wheel ; (os_name == "nt" and implementation_name != "pypy") and extra == 'dev'
+psutil: setuptools ; extra == 'test'
+psutil: wheel ; (os_name == "nt" and implementation_name != "pypy") and extra == 'test'
+pytest: setuptools; extra == "dev"
+homeassistant: Pillow==13.0.0
+homeassistant: orjson==3.13.0
+wheel: setuptools >= 65 ; extra == "test"
+webrtc-models: orjson>=3.10.7

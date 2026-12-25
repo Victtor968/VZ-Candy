@@ -1,0 +1,30 @@
+custom_components/vz_candy/helpers.py:150: in restore_last_known_statistics
+custom_components/vz_candy/button.py:375: in async_press
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[MachMd-1.5]
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[PrPh-False]
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[Pr-1.8]
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[Temp--1]
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[SpinSp--1]
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[RemTime-0.9]
+FAILED tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[DelVal-2.5]
+FAILED tests/test_quality_regressions.py::test_invalid_or_regressive_statistics_keep_confirmed_components[replacement0]
+FAILED tests/test_quality_regressions.py::test_invalid_or_regressive_statistics_keep_confirmed_components[replacement1]
+FAILED tests/test_quality_regressions.py::test_invalid_or_regressive_statistics_keep_confirmed_components[replacement2]
+FAILED tests/test_quality_regressions.py::test_reprogrammed_delay_has_new_anchor
+FAILED tests/test_quality_regressions.py::test_queued_stop_rejects_changed_program
+FAILED tests/test_quality_regressions.py::test_start_diagnostic_does_not_log_untrusted_query_values
+FAILED tests/test_quality_regressions.py::test_failed_platform_setup_does_not_leave_runtime
+FAILED tests/test_quality_regressions.py::test_oversized_status_cannot_be_confirmed
+FAILED tests/test_quality_regressions.py::test_oversized_write_ack_never_reports_success
+FAILED tests/test_quality_regressions.py::test_restored_partial_counters_are_not_fabricated[117-unknown-attributes0-expected0]
+FAILED tests/test_quality_regressions.py::test_restored_partial_counters_are_not_fabricated[unknown-5-attributes1-expected1]
+FAILED tests/test_quality_regressions.py::test_restored_partial_counters_are_not_fabricated[117-5-attributes2-expected2]
+FAILED tests/test_quality_regressions.py::test_restored_partial_counters_are_not_fabricated[117-5-attributes3-expected3]
+FAILED tests/test_quality_regressions.py::test_late_restore_keeps_counters_on_firmware_rejection
+FAILED tests/test_quality_regressions.py::test_transport_error_does_not_expose_underlying_url
+FAILED tests/test_quality_regressions.py::test_stale_options_cannot_start_unsupported_program[steam]
+FAILED tests/test_quality_regressions.py::test_stale_options_cannot_start_unsupported_program[prewash]
+FAILED tests/test_quality_regressions.py::test_fixed_rapid_program_uses_catalog_defaults
+FAILED tests/test_quality_regressions.py::test_fixed_rapid_options_reject_stale_overrides[{0}-wash_temp_select-40-Invalid temperature]
+FAILED tests/test_quality_regressions.py::test_downloaded_recipe_checks_manual_options[False]
+================== 27 failed, 2 passed, 25 warnings in 1.39s ===================

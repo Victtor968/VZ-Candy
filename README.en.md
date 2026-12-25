@@ -49,6 +49,7 @@ The user and technical documentation is available in both languages.
 | Hardware validation record | [English](docs/validation.en.md) | [Italiano](docs/collaudo.md) |
 | Docker tests and CI | [English](docs/ci.en.md) | [Italiano](docs/ci.md) |
 | Code provenance and attribution | [English](docs/provenance.en.md) | [Italiano](docs/provenienza.md) |
+| Technical audits and reproducible evidence | [English](docs/audit.en.md) | [Italiano](docs/audit.md) |
 
 The validation record distinguishes the earlier real-appliance tests from every subsequently audited software revision. The CI guide describes the downloadable reports and reproducible parser benchmark.
 

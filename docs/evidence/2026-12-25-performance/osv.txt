@@ -1,0 +1,4 @@
+Distinct PyPI name/version pairs queried: 153
+orjson 3.13.0 GHSA-8w9h-qcf8-jg86, GHSA-gxwc-9pfr-x84p, GHSA-x24x-6cph-g679, GHSA-xx49-6mph-j9xm, PYSEC-2026-4403, PYSEC-2026-4404, PYSEC-2026-4405, PYSEC-2026-4406
+pillow 13.0.0 GHSA-rr9w-vmjp-9cg9
+Affected package/version pairs: 2

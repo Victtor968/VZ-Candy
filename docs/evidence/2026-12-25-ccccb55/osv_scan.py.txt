@@ -1,0 +1,29 @@
+"""Public PyPI name/version-only dependency vulnerability query."""
+import json
+from pathlib import Path
+from urllib.request import Request, urlopen
+
+packages = sorted({(x["name"].lower(), x["version"]) for name in ("minimum", "stable")
+                   for x in json.loads(Path(f"{name}-packages.json").read_text())})
+queries = [{"package": {"ecosystem": "PyPI", "name": name}, "version": version}
+           for name, version in packages]
+hits = {}
+pending = list(enumerate(queries))
+while pending:
+    batch = pending[:100]
+    pending = pending[100:]
+    request = Request("https://api.osv.dev/v1/querybatch",
+                      data=json.dumps({"queries": [q for _, q in batch]}).encode(),
+                      headers={"Content-Type": "application/json"}, method="POST")
+    with urlopen(request, timeout=30) as response:
+        rows = json.load(response)["results"]
+    assert len(rows) == len(batch)
+    for (index, query), row in zip(batch, rows, strict=True):
+        if row.get("vulns"):
+            hits.setdefault(index, set()).update(v["id"] for v in row["vulns"])
+        if row.get("next_page_token"):
+            pending.append((index, dict(query, page_token=row["next_page_token"])))
+print(f"Distinct PyPI name/version pairs queried: {len(packages)}")
+for index, ids in sorted(hits.items()):
+    print(*packages[index], ", ".join(sorted(ids)))
+print(f"Affected package/version pairs: {len(hits)}")

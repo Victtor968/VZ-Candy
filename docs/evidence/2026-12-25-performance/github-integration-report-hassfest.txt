@@ -1,0 +1,4 @@
+Original public GitHub artifact SHA256: b48d5bda28b422ba42a4d7d2e28df3c44f9de60328df12277cc43334005c10ae
+Git commit: 302992197806afbd425988f478122fda9381a491
+Integrations: 1
+Invalid integrations: 0

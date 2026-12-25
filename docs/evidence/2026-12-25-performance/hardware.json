@@ -1,0 +1,193 @@
+{
+  "candidate": "302992197806afbd425988f478122fda9381a491",
+  "date": "2026-12-25",
+  "model": "CBDO485TWME/1-S",
+  "home_assistant": "2026.12.3",
+  "installation": {
+    "backup_verified": true,
+    "replaced_component_files": 8,
+    "verified_component_files": 32,
+    "registered_entities_before": 32,
+    "registered_entities_after": 32,
+    "identifiers_preserved": true,
+    "device_preserved": true,
+    "integrity_check": "all installed source SHA256 match",
+    "configuration_check": "success",
+    "initial_integration_error_count": 0,
+    "home_assistant_setup_seconds_excluding_waits": 3.85,
+    "config_entry_setup_seconds_including_waits": 16.85,
+    "wait_import_platforms_seconds": 13,
+    "enabled_entries_not_loaded": 0
+  },
+  "delayed_programming": {
+    "program": "Special 49'",
+    "mode": "wash and dry",
+    "temperature_c": 30,
+    "spin_rpm": 1200,
+    "dry_target": "iron_dry",
+    "delay_minutes": 120,
+    "estimated_duration_minutes": 129,
+    "fixed_scheduled_start_in_confirmed_reads": true,
+    "confirmed_read_count": 2,
+    "physical_display_user_confirmed": "02 and Iron Dry icon"
+  },
+  "cancellation": {
+    "final_state": "Idle",
+    "confirmed_delay_minutes": 0,
+    "scheduled_start_available": false,
+    "remaining_minutes": 0,
+    "remote_control_after": "off",
+    "preview_after": "unavailable"
+  },
+  "rapid14": {
+    "program": "Rapid 14",
+    "mode": "washing",
+    "temperature_c": 30,
+    "spin_rpm": 800,
+    "dry_target": "no_dry",
+    "delay_minutes": 0,
+    "initial_estimated_minutes": 14,
+    "first_confirmed_running_local": "2026-12-25T18:38:25.310042+01:00",
+    "first_confirmed_finished_local": "2026-12-25T18:59:46.189811+01:00",
+    "elapsed_seconds": 1280.879,
+    "observations_overall": 76,
+    "cycle_observations": 64,
+    "distinct_confirmed_cycle_reads": 61,
+    "sampled_read_interval_median_seconds": 21.001,
+    "sampled_read_interval_max_seconds": 41.884,
+    "api_errors": 0,
+    "cycle_unconfirmed_observations": 0,
+    "reported_changes": [
+      {
+        "seconds": 0,
+        "phase": "Wash",
+        "remaining": "14",
+        "state": "Running"
+      },
+      {
+        "seconds": 42,
+        "phase": "Wash",
+        "remaining": "13",
+        "state": "Running"
+      },
+      {
+        "seconds": 105,
+        "phase": "Wash",
+        "remaining": "12",
+        "state": "Running"
+      },
+      {
+        "seconds": 168,
+        "phase": "Wash",
+        "remaining": "11",
+        "state": "Running"
+      },
+      {
+        "seconds": 231,
+        "phase": "Wash",
+        "remaining": "10",
+        "state": "Running"
+      },
+      {
+        "seconds": 315,
+        "phase": "Rinse",
+        "remaining": "9",
+        "state": "Running"
+      },
+      {
+        "seconds": 378,
+        "phase": "Rinse",
+        "remaining": "8",
+        "state": "Running"
+      },
+      {
+        "seconds": 441,
+        "phase": "Rinse",
+        "remaining": "7",
+        "state": "Running"
+      },
+      {
+        "seconds": 504,
+        "phase": "Rinse",
+        "remaining": "6",
+        "state": "Running"
+      },
+      {
+        "seconds": 546,
+        "phase": "Last rinse",
+        "remaining": "6",
+        "state": "Running"
+      },
+      {
+        "seconds": 630,
+        "phase": "Last rinse",
+        "remaining": "5",
+        "state": "Running"
+      },
+      {
+        "seconds": 693,
+        "phase": "Last rinse",
+        "remaining": "4",
+        "state": "Running"
+      },
+      {
+        "seconds": 714,
+        "phase": "Wash",
+        "remaining": "4",
+        "state": "Running"
+      },
+      {
+        "seconds": 756,
+        "phase": "Wash",
+        "remaining": "6",
+        "state": "Running"
+      },
+      {
+        "seconds": 819,
+        "phase": "Wash",
+        "remaining": "5",
+        "state": "Running"
+      },
+      {
+        "seconds": 903,
+        "phase": "Wash",
+        "remaining": "4",
+        "state": "Running"
+      },
+      {
+        "seconds": 966,
+        "phase": "Wash",
+        "remaining": "3",
+        "state": "Running"
+      },
+      {
+        "seconds": 1029,
+        "phase": "Wash",
+        "remaining": "2",
+        "state": "Running"
+      },
+      {
+        "seconds": 1092,
+        "phase": "Wash",
+        "remaining": "1",
+        "state": "Running"
+      },
+      {
+        "seconds": 1281,
+        "phase": "End",
+        "remaining": "0",
+        "state": "Finished"
+      }
+    ],
+    "physical_user_observation": "Draining and load distribution while Candy reported Wash after Last rinse",
+    "remaining_recalculated_from_4_to_6": true,
+    "final_remaining_minutes": 0,
+    "finished": true,
+    "notification_automation_trigger_local": "2026-12-25T18:59:46.191990+01:00",
+    "receipt_user_confirmed": true,
+    "statistics_status_at_end": "firmware_rejected",
+    "wash_and_dry_counters": "unknown",
+    "integration_errors_after_cycle": 0,
+    "public_samples_sha256": "c4d2fe0cbb5f4bc5b8158c8c272d83a1da461629f9a1fc024adc2e903544ba5a"
+  }
+}

@@ -1,0 +1,9 @@
+{
+  "baseline": "ccccb55",
+  "candidate": "3029921",
+  "cases": 6790,
+  "before_sha256": "6d9b6fceffdcc0a0af555d5c284b82aafd8431ee4010c578e2f7f24b97b99bba",
+  "after_sha256": "6d9b6fceffdcc0a0af555d5c284b82aafd8431ee4010c578e2f7f24b97b99bba",
+  "identical": true,
+  "script": "scripts/compare_parser_contract.py"
+}

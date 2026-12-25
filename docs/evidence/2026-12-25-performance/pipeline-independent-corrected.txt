@@ -1,0 +1,17 @@
+Source: working tree based on 302992197806afbd425988f478122fda9381a491
+Workflow SHA-256: b3d6b8a08e8d1b1b03e9a5322bb9051bb44e7dc958bd5f38b38a869c95e4a534
+Shell syntax block 1: PASS (exit 0)
+Shell syntax block 2: PASS (exit 0)
+2026.12.3 / test / injected=build: PASS; expected=1; actual=1; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,build-err
+2026.12.3 / test / injected=verify: PASS; expected=1; actual=1; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,verify-err
+2026.12.3 / test / injected=wheel: PASS; expected=1; actual=1; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,wheel-ok,wheel-err
+2026.12.3 / test / injected=none: PASS; expected=0; actual=0; report=test-report-test.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,wheel-ok
+stable / test-stable / injected=resolve: PASS; expected=1; actual=1; report=test-report-test-stable.txt; stages=resolve-err
+stable / test-stable / injected=build: PASS; expected=1; actual=1; report=test-report-test-stable.txt; stages=Home Assistant 2026.12.3,build-ok,build-err
+stable / test-stable / injected=verify: PASS; expected=1; actual=1; report=test-report-test-stable.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok,verify-err
+stable / test-stable / injected=none: PASS; expected=0; actual=0; report=test-report-test-stable.txt; stages=Home Assistant 2026.12.3,build-ok,verify-ok
+integration / hassfest / injected=verify: PASS; expected=1; actual=1; report=integration-report-hassfest.txt; stages=verify-ok,verify-err
+integration / hassfest / injected=none: PASS; expected=0; actual=0; report=integration-report-hassfest.txt; stages=verify-ok
+integration / runtime / injected=verify: PASS; expected=1; actual=1; report=integration-report-runtime.txt; stages=verify-ok,verify-err
+integration / runtime / injected=none: PASS; expected=0; actual=0; report=integration-report-runtime.txt; stages=verify-ok
+Summary: 12 of 12 cases passed.

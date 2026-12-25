@@ -1,0 +1,3 @@
+Local validation of code 3029921; runtime code identical to baa0f55.
+Integrations: 1
+Invalid integrations: 0

@@ -1,0 +1,9 @@
+Local validation of code 3029921; runtime code identical to baa0f55.
+INFO:__main__:Home Assistant 2026.12.3
+INFO:__main__:Setup, device, 15 registered entities, counters, 14→0, phase, code 255 and NO GET recovery: PASS
+INFO:__main__:Restart, entity identity, confirmed statistics and rejected preparation: PASS
+INFO:__main__:Unload, setup again and preserved counter: PASS
+INFO:__main__:Reconfigure, local reload and retain existing IDs: PASS
+INFO:__main__:Simulated Special 49, DryT=3, RemTime=129, delay 120 and fixed start: PASS
+INFO:__main__:Simulated cancellation, zero confirmed delay, preview remains 120: PASS
+INFO:__main__:Oversized and malformed real HTTP status, recovery without writes: PASS

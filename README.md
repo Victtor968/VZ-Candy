@@ -37,6 +37,7 @@ La versione del componente è 0.1.0, in fase Alpha e di collaudo. La verifica Do
 | Registro del collaudo hardware | [Italiano](docs/collaudo.md) | [English](docs/validation.en.md) |
 | CI e test Docker | [Italiano](docs/ci.md) | [English](docs/ci.en.md) |
 | Provenienza e licenza | [Italiano](docs/provenienza.md) | [English](docs/provenance.en.md) |
+| Audit e prove riproducibili | [Italiano](docs/audit.md) | [English](docs/audit.en.md) |
 
 Per configurare l’integrazione, parti dal manuale. Un’unica integrazione deve controllare la macchina sullo stesso endpoint. Il registro del collaudo distingue le prove sulla macchina dalle verifiche software successive. La guida CI descrive i rapporti scaricabili e il benchmark riproducibile del parser.
 

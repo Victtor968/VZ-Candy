@@ -1,0 +1,11 @@
+{
+  "architecture": 9.5,
+  "code_quality": 9.5,
+  "functionality": 9.6,
+  "reliability": 9.6,
+  "security": 9.2,
+  "test_quality": 9.8,
+  "ha_compliance": 9.5,
+  "performance": 9.1,
+  "documentation": 9.6
+}

@@ -39,7 +39,7 @@ jobs:
           report="test-report-${SERVICE}.txt"
           printf 'Git commit: %s\n' "${GITHUB_SHA:-unknown}" > "$report"
           if [ "$CHANNEL" = stable ]; then
-            if HA_STABLE="$(python3 scripts/stable_version.py)" 2>> "$report"; then
+            if { HA_STABLE="$(python3 scripts/stable_version.py)"; } 2>> "$report"; then
               export HA_STABLE
               CHANNEL="$HA_STABLE"
             else

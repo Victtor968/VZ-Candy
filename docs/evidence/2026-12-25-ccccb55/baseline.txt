@@ -1,0 +1,37 @@
+Home Assistant 2026.12.3, Python 3.14.10, aarch64
+pytest-homeassistant 2026.12.3
+pytest 9.2.0
+pytest-cov 7.1.0
+coverage 7.18.0
+ruff 0.17.8
+ty 1.1.0
+No broken requirements found.
+All checks passed!
+54 files already formatted
+All checks passed!
+custom_components/vz_candy/__init__.py                            272      5    98%   184, 438, 461, 486, 527
+custom_components/vz_candy/binary_sensor.py                        36      0   100%
+custom_components/vz_candy/button.py                              226      2    99%   319, 390
+custom_components/vz_candy/client/__init__.py                     181      0   100%
+custom_components/vz_candy/client/codec.py                         11      0   100%
+custom_components/vz_candy/client/model.py                        310      0   100%
+custom_components/vz_candy/client/responses.py                     29      0   100%
+custom_components/vz_candy/client/washer_start_diagnostics.py      58      0   100%
+custom_components/vz_candy/compatibility.py                         8      0   100%
+custom_components/vz_candy/config_flow.py                          49      0   100%
+custom_components/vz_candy/const.py                                90      0   100%
+custom_components/vz_candy/diagnostics.py                          13      0   100%
+custom_components/vz_candy/helpers.py                              74      0   100%
+custom_components/vz_candy/model_profiles.py                       34      0   100%
+custom_components/vz_candy/number.py                               58      0   100%
+custom_components/vz_candy/provisioning.py                         81      1    99%   165
+custom_components/vz_candy/remote_button.py                        82      0   100%
+custom_components/vz_candy/schedule.py                             40      0   100%
+custom_components/vz_candy/select.py                              561      0   100%
+custom_components/vz_candy/sensor.py                              716      1    99%   403
+custom_components/vz_candy/statistics.py                           27      0   100%
+custom_components/vz_candy/status_coordinator.py                   56      0   100%
+custom_components/vz_candy/switch.py                              168      0   100%
+TOTAL                                                            3180      9    99%
+Required test coverage of 99.5% reached. Total coverage: 99.72%
+======================= 390 passed, 25 warnings in 9.04s =======================

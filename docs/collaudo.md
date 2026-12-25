@@ -99,3 +99,17 @@ Il ciclo combinato, il conto alla rovescia, la transizione in asciugatura, il ra
 ## 3. Prima verifica pubblica su GitHub Actions
 
 La [pipeline pubblica del commit `3660731`](https://github.com/Victtor968/VZ-Candy/actions/runs/51776967723) è stata eseguita il 25 dicembre 2026. In quella esecuzione i job Home Assistant 2026.12.3, Home Assistant stable e integration si sono conclusi con successo. Entrambi i report scaricabili documentano 390 test superati e copertura del 99,72%, in Linux x86_64 con Core 2026.12.3. Il job integration comprendeva Hassfest e runtime simulato.
+
+## 4. Validazione hardware della revisione ottimizzata
+
+Il 25 dicembre è stata installata la revisione ottimizzata 3029921 con backup verificato e conservazione delle 32 entità. La prova Special 49′ con Pronto stiro e due ore di ritardo ha confermato 129 minuti, l'orario fisso e l'annullamento.
+
+### Ciclo reale Rapido 14
+
+L'utente ha avviato dalla plancia Rapido 14, solo lavaggio, 30 °C e 800 giri/min, ritardo 0 e target `no_dry`. La prima lettura Running confermata risale alle 18:38:25 CET; la lettura Finished, fase End, tempo residuo 0 e attivazione dell'automazione alle 18:59:46 CET. La durata fra le letture è **21 min 20,9 s** rispetto ai 14 minuti iniziali stimati. L'utente ha confermato la ricezione della notifica.
+
+Sono stati acquisiti 76 campioni complessivi, 64 durante il ciclo e 61 letture confermate distinte, senza errori API né campioni del ciclo non confermati. L'intervallo mediano fra le letture distinte campionate è stato circa 21 s (massimo 41,9 s). La sequenza riportata dal firmware è stata Wash, Rinse, Last rinse, Wash ed End. L'utente ha confermato che la fase nuovamente chiamata Wash corrispondeva fisicamente a scarico e distribuzione del carico. Il residuo è stato ricalcolato da 4 a 6 minuti e l'ultimo minuto è durato circa 3 min 09 s. La telemetria riporta fedelmente l'andamento della Candy. Il codice 255 è rimasto disponibile come valore di significato non confermato. I contatori erano ancora sconosciuti con stato `firmware_rejected`. Non risultano errori dell'integrazione al termine.
+
+Il [campionamento della telemetria](evidence/2026-12-25-performance/hardware-samples.jsonl) riporta i tempi relativi alla prima lettura Running e i valori del dispositivo, senza identificativi delle entità o altre informazioni domestiche. I tempi di setup dell'integrazione sul Pi, esclusa l'attesa per le importazioni, sono stati 3,85 s (16,85 s compresa l'attesa di 13 s). La nota informativa del codice 4 della plancia spiega una discrepanza firmware già documentata; l'effettiva selezione del ciclo era Rapido 14 e `DryT` indicava assenza di asciugatura.
+
+[Audit completo della candidata 3029921](audit.md).

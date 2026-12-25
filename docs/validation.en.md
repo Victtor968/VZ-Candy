@@ -99,3 +99,17 @@ The combined cycle, countdown, transition to drying, cooldown, end of cycle, aut
 ## 3. First public GitHub Actions verification
 
 The [public workflow run for commit `3660731`](https://github.com/Victtor968/VZ-Candy/actions/runs/51776967723) ran on 25 December 2026. The Home Assistant 2026.12.3, Home Assistant stable and integration jobs all succeeded in that run. Both downloadable test reports show 390 tests passed with 99.72% coverage on Linux x86_64 with Core 2026.12.3. The integration job included Hassfest and the simulated runtime.
+
+## 4. Hardware validation of the optimized revision
+
+On 25 December, the optimized candidate 3029921 was installed with a verified backup and 32 preserved entities. The Special 49′ test with Iron Dry and a two-hour delay confirmed 129 minutes, a fixed start time and cancellation.
+
+### Physical Rapid 14 cycle
+
+The user started Rapid 14 from the dashboard, wash only, 30 °C, 800 rpm, delay zero and drying target `no_dry`. The first confirmed Running read occurred at 18:38:25 CET; the Finished read, End phase, zero remaining time and notification automation trigger occurred at 18:59:46 CET. The measured interval was **21 min 20.9 s** compared with the firmware's initial estimate of 14 minutes. The user confirmed receipt of the notification.
+
+There were 76 observations overall, 64 during the cycle and 61 distinct confirmed reads, with no API failures or unconfirmed cycle observations. The median sampled interval between distinct reads was about 21 s (maximum 41.9 s). The reported sequence was Wash, Rinse, Last rinse, Wash and End. The user confirmed that the phase subsequently labelled Wash physically corresponded to draining and load distribution. Remaining time recalculated from 4 to 6 minutes, and the last minute lasted approximately 3 min 09 s. Telemetry accurately reflects the Candy firmware. Code 255 remained available as a code of unverified meaning. Both counters remained unknown with `firmware_rejected` status. No integration errors were reported after the cycle.
+
+The [telemetry sample record](evidence/2026-12-25-performance/hardware-samples.jsonl) gives times relative to the first Running read and appliance values without entity identifiers or other household information. Integration setup on the Pi took 3.85 s excluding import waits (16.85 s including 13 s of waits). The dashboard's code 4 informational note explains the previously documented firmware discrepancy; the actual selection was Rapid 14 and `DryT` indicated no drying.
+
+[Full audit of candidate 3029921](audit.en.md).

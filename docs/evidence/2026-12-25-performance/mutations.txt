@@ -1,0 +1,39 @@
+Mutation verification — 3029921 component code (identical to baa0f55)
+Each probe used an isolated copy of the exact source, the minimum Docker image and
+python -m pytest -q --no-cov -p no:cacheprovider --show-capture=no --tb=short <test>
+Coverage is disabled only for these focused mutation probes. The unmutated repository
+passes the entire suite with its configured coverage gate. Do not retain mutated code.
+
+1. Combined drying (button.py): substitute params["Option"] for the conditional
+   Dry/Option key in the start-parameter builder.
+   tests/test_combined_cycle.py
+   Result: 3 failed assertions, exit 1.
+
+2. Queued stop (remote_button.py): replace "or current.program != program" with "or False".
+   tests/test_quality_regressions.py::test_queued_stop_rejects_changed_program
+   Result: 1 failed assertion, exit 1.
+
+3. Counter regression (__init__.py): replace
+   "if previous is not None and stats.regresses(previous):" with "if False:".
+   tests/test_quality_regressions.py::test_invalid_or_regressive_statistics_keep_confirmed_components[replacement1]
+   Result: 1 failed assertion, exit 1.
+
+4. Response size (client/__init__.py): replace "_MAX_RESPONSE_BYTES = 64 * 1024"
+   with "_MAX_RESPONSE_BYTES = 1024 * 1024".
+   tests/test_quality_regressions.py::test_oversized_write_ack_never_reports_success
+   Result: 1 failed assertion, exit 1.
+
+5. Numeric type (client/model.py): replace "if type(value) is int:" with
+   "if isinstance(value, (int, float)):".
+   The original fractional MachMd probe still rejected the input through the
+   independent enum decoder. The following probes detect the weakened type check:
+   tests/test_quality_regressions.py::test_malformed_register_does_not_confirm_status[Pr-1.8]
+   tests/test_parser_contract.py::test_wire_integer_still_rejects_malformed_forms
+   Result: 5 failed, 8 passed, exit 1.
+
+6. Statistics validation (client/model.py): replace
+   "if not (text.isascii() and text.isdecimal()):" with "if False:".
+   tests/test_parser_contract.py::test_counter_optimization_keeps_strict_validation
+   Result: 6 failed assertions, exit 1.
+
+All six mutations detected; repository code remains unmodified by the probes.

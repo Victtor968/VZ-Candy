@@ -1,0 +1,190 @@
+#!/usr/bin/env python3
+"""Independently exercise the committed GitHub Actions shell offline.
+
+Usage: python3 pipeline_independent_check.py --repo ../source --commit 3029921
+No Docker, network, production configuration or credentials are accessed. Child
+shells run with an explicit minimal environment and disposable shell stubs.
+"""
+
+import argparse
+import hashlib
+import os
+from pathlib import Path
+import subprocess
+import tempfile
+
+
+PYTHON_STUB = '''#!/bin/sh
+[ "$#" = 1 ] && [ "$1" = scripts/stable_version.py ] && [ "$CHANNEL" = stable ] || exit 91
+[ "$FAILURE" != resolve ] || { echo resolve-err >&2; exit 92; }
+echo 2026.12.3
+'''
+
+DOCKER_STUB = '''#!/bin/sh
+[ "$1" = compose ] || exit 91
+case "$2" in
+build)
+    [ "$#" = 3 ] && [ "$3" = "$SERVICE" ] || exit 92
+    [ "$SERVICE" != test-stable ] || [ "${HA_STABLE:-}" = 2026.12.3 ] || exit 93
+    echo build-ok
+    [ "$FAILURE" != build ] || { echo build-err >&2; exit 94; }
+    ;;
+run)
+    [ "$3" = --rm ] && [ "$4" = -T ] && [ "$5" = "$SERVICE" ] || exit 95
+    if [ "$CHANNEL" = integration ]; then
+        [ "$#" = 5 ] || exit 96
+        echo verify-ok
+        [ "$FAILURE" != verify ] || { echo verify-err >&2; exit 97; }
+    else
+        [ "$6" = sh ] || exit 98
+        [ "$SERVICE" != test-stable ] || [ "${HA_STABLE:-}" = 2026.12.3 ] || exit 99
+        case "$7" in
+        scripts/verify.sh)
+            [ "$#" = 9 ] && [ "$8" = 2026.12.3 ] && [ "$9" = 3.14 ] || exit 100
+            echo verify-ok
+            [ "$FAILURE" != verify ] || { echo verify-err >&2; exit 101; }
+            ;;
+        scripts/check_wheel.sh)
+            [ "$#" = 7 ] && [ "$SERVICE" = test ] && [ "$CHANNEL" = 2026.12.3 ] || exit 102
+            echo wheel-ok
+            [ "$FAILURE" != wheel ] || { echo wheel-err >&2; exit 103; }
+            ;;
+        *) exit 104;;
+        esac
+    fi
+    ;;
+*) exit 105;;
+esac
+exit 0
+'''
+
+
+def run_blocks(workflow: str) -> list[str]:
+    """Extract the two committed YAML literal shell blocks without dependencies."""
+    lines = workflow.splitlines()
+    blocks = []
+    for i, line in enumerate(lines):
+        if line.strip() != "run: |":
+            continue
+        indentation = len(line) - len(line.lstrip()) + 2
+        body = []
+        for candidate in lines[i + 1 :]:
+            if candidate and len(candidate) - len(candidate.lstrip()) < indentation:
+                break
+            body.append(candidate[indentation:])
+        blocks.append("\n".join(body))
+    assert len(blocks) == 2, f"Expected 2 literal run blocks, found {len(blocks)}"
+    return blocks
+
+
+def git(repo: Path, *args: str) -> str:
+    return subprocess.check_output(
+        ["git", "--no-optional-locks", "-C", str(repo), *args], text=True
+    ).strip()
+
+
+def expected_report(sha: str, channel: str, service: str, failure: str) -> str:
+    lines = [f"Git commit: {sha}"]
+    if channel != "integration":
+        if failure == "resolve":
+            return "\n".join([*lines, "resolve-err"]) + "\n"
+        lines.extend(["Home Assistant 2026.12.3", "build-ok"])
+        if failure == "build":
+            return "\n".join([*lines, "build-err"]) + "\n"
+    lines.append("verify-ok")
+    if failure == "verify":
+        return "\n".join([*lines, "verify-err"]) + "\n"
+    if service == "test":
+        lines.append("wheel-ok")
+        if failure == "wheel":
+            lines.append("wheel-err")
+    return "\n".join(lines) + "\n"
+
+
+def main() -> None:
+    args = argparse.ArgumentParser(description=__doc__)
+    args.add_argument("--repo", required=True, type=Path)
+    args.add_argument("--commit", required=True)
+    args.add_argument("--working-tree", action="store_true", help="Test the local workflow file rather than the committed file")
+    opts = args.parse_args()
+    sha = git(opts.repo, "rev-parse", "--verify", f"{opts.commit}^{{commit}}")
+    if opts.working_tree:
+        workflow = (opts.repo / ".github/workflows/test.yml").read_text(encoding="utf-8")
+        source = f"working tree based on {sha}"
+    else:
+        workflow = subprocess.check_output(
+            ["git", "--no-optional-locks", "-C", str(opts.repo), "show", f"{sha}:.github/workflows/test.yml"],
+            text=True,
+        )
+        source = f"commit {sha}"
+    blocks = run_blocks(workflow)
+    print(f"Source: {source}")
+    print(f"Workflow SHA-256: {hashlib.sha256(workflow.encode()).hexdigest()}")
+    for idx, script in enumerate(blocks):
+        result = subprocess.run(["/bin/sh", "-n", "-c", script], capture_output=True, check=False)
+        assert result.returncode == 0, (idx, result.stderr)
+        print(f"Shell syntax block {idx + 1}: PASS (exit {result.returncode})")
+    cases = (
+        ("2026.12.3", "test", ("build", "verify", "wheel", "none")),
+        ("stable", "test-stable", ("resolve", "build", "verify", "none")),
+        ("integration", "hassfest", ("verify", "none")),
+        ("integration", "runtime", ("verify", "none")),
+    )
+    count = 0
+    passed = 0
+    path_prefix = Path(__file__).resolve().parent
+    for channel, service, failures in cases:
+        for failure in failures:
+            with tempfile.TemporaryDirectory(prefix="pipeline-stubs-", dir=path_prefix) as td:
+                sandbox = Path(td)
+                for name, body in (("python3", PYTHON_STUB), ("docker", DOCKER_STUB)):
+                    file = sandbox / name
+                    file.write_text(body, encoding="utf-8")
+                    file.chmod(0o700)
+                env = {
+                    "PATH": str(sandbox) + os.pathsep + os.defpath,
+                    "LANG": "C",
+                    "CHANNEL": channel,
+                    "SERVICE": service,
+                    "PYTHON_SERIES": "3.14",
+                    "FAILURE": failure,
+                    "GITHUB_SHA": sha,
+                }
+                is_integration = channel == "integration"
+                result = subprocess.run(
+                    ["/bin/sh", "-eu", "-c", blocks[int(is_integration)]],
+                    cwd=sandbox,
+                    env=env,
+                    capture_output=True,
+                    text=True,
+                    check=False,
+                )
+                prefix = "integration-report-" if is_integration else "test-report-"
+                report = sandbox / f"{prefix}{service}.txt"
+                expected_code = int(failure != "none")
+                expected_output = expected_report(sha, channel, service, failure)
+                actual_report = report.read_text(encoding="utf-8") if report.exists() else None
+                problems = []
+                if result.returncode != expected_code:
+                    problems.append("exit code mismatch")
+                if result.stderr:
+                    problems.append(f"unexpected stderr: {result.stderr!r}")
+                if actual_report != expected_output:
+                    problems.append(f"report mismatch: {actual_report!r} (expected {expected_output!r})")
+                if result.stdout != expected_output:
+                    problems.append(f"stdout mismatch: {result.stdout!r}")
+                count += 1
+                verdict = "FAIL" if problems else "PASS"
+                if not problems:
+                    passed += 1
+                executed = ",".join((actual_report or "").splitlines()[1:])
+                print(f"{channel} / {service} / injected={failure}: {verdict}; expected={expected_code}; actual={result.returncode}; report={report.name}; stages={executed}")
+                for problem in problems:
+                    print(f"  {problem}")
+    print(f"Summary: {passed} of {count} cases passed.")
+    if passed != count:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()

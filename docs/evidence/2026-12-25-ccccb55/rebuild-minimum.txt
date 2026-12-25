@@ -1,0 +1,4 @@
+#12 exporting manifest sha256:e3a0bd5e68df009999cf97b4e01ee32bd1638bdb98ecd0cf351beed4fdedfcbf done
+#12 exporting manifest list sha256:83467f710dd14c3fc6e5cd30a9aa70078840cf0d4ee072acc53b15061e40271a done
+#12 naming to docker.io/library/vz-cbdo-quality-local:ha-2026.12.3 done
+ Image vz-cbdo-quality-local:ha-2026.12.3 Built 

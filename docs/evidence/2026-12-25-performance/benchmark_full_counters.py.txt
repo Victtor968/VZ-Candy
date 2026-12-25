@@ -1,0 +1,30 @@
+"""Measure validation and parsing of a complete synthetic statistics register set."""
+import json
+from statistics import median
+from timeit import repeat
+import tracemalloc
+
+from custom_components.vz_candy.client.model import WashingMachineStatistics
+
+counters = {"Temp0to30": "11", "Temp40": "15", "Temp60to90": "4"}
+for group in ("DryCotton", "DrySynt"):
+    counters.update({group + suffix: "2" for suffix in ("30", "60", "90", "120", "Extra", "PA", "PS")})
+counters.update({f"Program{i}": str(i % 256) for i in range(1, 22)})
+
+
+def operation():
+    WashingMachineStatistics.validate_counters(counters)
+    result = WashingMachineStatistics.from_json(counters)
+    assert (result.total_cycles, result.total_drying_cycles, result.drying_cotton_cycles, result.drying_synthetic_cycles) == (30, 28, 14, 14)
+
+
+for _ in range(1000):
+    operation()
+samples = [t * 1_000_000 / 100_000 for t in repeat(operation, number=100_000, repeat=7)]
+tracemalloc.start()
+for _ in range(1000):
+    operation()
+current, peak = tracemalloc.get_traced_memory()
+tracemalloc.stop()
+print(json.dumps({"registers": len(counters), "microseconds": samples,
+                  "median_us": median(samples), "traced_current": current, "traced_peak": peak}))

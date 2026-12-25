@@ -1,0 +1,38 @@
+"""Measure decoding of one synthetic 3D_DUAL status and statistics response."""
+import json
+from pathlib import Path
+from statistics import median
+from timeit import repeat
+import tracemalloc
+
+from custom_components.vz_candy.client.model import (
+    WashingMachineStatistics,
+    WashingMachineStatus,
+)
+
+payload = json.loads(Path("tests/fixtures/washing_machine/idle.json").read_text())["statusLavatrice"]
+payload.update(DelVal="2", MachMd="5", DryT="3", RemTime="129")
+stats = {"Temp0to30": "1200", "DryCotton60": "4", "DrySynt60": "8"}
+
+
+def operation():
+    status = WashingMachineStatus.from_json(
+        payload, remaining_time_in_minutes=True, delay_in_hours=True
+    )
+    if hasattr(WashingMachineStatistics, "validate_counters"):
+        WashingMachineStatistics.validate_counters(stats)
+    counter = WashingMachineStatistics.from_json(stats)
+    assert status.remaining_minutes == 129 and status.delay_value == 120
+    assert counter.total_cycles == 1200 and counter.total_drying_cycles == 12
+
+
+for _ in range(1000):
+    operation()
+measurements = repeat(operation, number=20_000, repeat=5)
+print(f"median_us_per_status_plus_statistics={median(measurements) / 20_000 * 1_000_000:.2f}")
+tracemalloc.start()
+for _ in range(1000):
+    operation()
+current, peak = tracemalloc.get_traced_memory()
+tracemalloc.stop()
+print(f"tracemalloc_current_bytes={current}, peak_bytes={peak}")
