@@ -18,7 +18,7 @@ from .client import CandyClient, CandyStatusNotReady
 from .compatibility import MINIMUM_HA, supported_core
 from .const import DOMAIN
 from .model_profiles import CBDO485TWME_PROFILE as PROFILE
-from .provisioning import prepare_entry
+from .provisioning import ControlConflict, check_conflict, prepare_entry
 
 _SCHEMA = vol.Schema(
     {
@@ -28,7 +28,6 @@ _SCHEMA = vol.Schema(
         ),
         vol.Required("model", default=False): bool,
         vol.Required("control", default=False): bool,
-        vol.Required("reuse", default=False): bool,
         vol.Optional("catalog"): TextSelector(TextSelectorConfig(multiline=True)),
     }
 )
@@ -61,6 +60,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
         if user_input is not None:
             try:
                 data = prepare_entry(self.hass, user_input)
+            except ControlConflict:
+                errors["base"] = "control_conflict"
             except TypeError, ValueError, OverflowError:
                 errors["base"] = "invalid"
             else:
@@ -84,6 +85,10 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
                 )
                 try:
                     await client.status()
+                    # The other integration could have become active during the read.
+                    check_conflict(self.hass, data[CONF_IP_ADDRESS])
+                except ControlConflict:
+                    errors["base"] = "control_conflict"
                 except (
                     TimeoutError,
                     aiohttp.ClientError,

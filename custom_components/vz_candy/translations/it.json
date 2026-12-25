@@ -4,31 +4,30 @@
     "step": {
       "user": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Verifica la targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per riusare i programmi disabilita prima Candy per questa macchina. I comandi richiedono un catalogo di questo modello.",
+        "description": "Verifica il modello sulla targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per abilitare i comandi serve il catalogo JSON della lavasciuga.",
         "data": {
           "ip_address": "Indirizzo IPv4 privato",
           "password": "Chiave locale",
           "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
           "control": "Abilita i comandi locali",
-          "reuse": "Copia il catalogo dalla voce Candy disabilitata",
-          "catalog": "Catalogo JSON locale alternativo"
+          "catalog": "Catalogo JSON locale"
         }
       },
       "reconfigure": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Verifica la targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per riusare i programmi disabilita prima Candy per questa macchina. I comandi richiedono un catalogo di questo modello.",
+        "description": "Verifica il modello sulla targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per abilitare i comandi serve il catalogo JSON della lavasciuga.",
         "data": {
           "ip_address": "Indirizzo IPv4 privato",
           "password": "Chiave locale",
           "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
           "control": "Abilita i comandi locali",
-          "reuse": "Copia il catalogo dalla voce Candy disabilitata",
-          "catalog": "Catalogo JSON locale alternativo"
+          "catalog": "Catalogo JSON locale"
         }
       }
     },
     "error": {
-      "invalid": "Controlla modello, indirizzo, chiave e disponibilità del catalogo. Non lasciare attiva la voce precedente.",
+      "invalid": "Controlla modello, indirizzo e chiave. Per i comandi inserisci un catalogo JSON valido.",
+      "control_conflict": "Candy è attiva allo stesso indirizzo. Disabilitala per questa lavasciuga prima di continuare.",
       "cannot_connect": "Nessuna telemetria valida. Controlla rete e chiave."
     },
     "abort": {

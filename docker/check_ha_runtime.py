@@ -27,12 +27,7 @@ from homeassistant.helpers import device_registry as dr, entity_registry as er
 from custom_components.vz_candy import client, const as c
 from custom_components.vz_candy.client.codec import _xor_encrypt
 from custom_components.vz_candy.const import (
-    CONF_KEY_DEVICE_MODEL,
-    CONF_KEY_INTERFACE_TYPE,
-    CONF_KEY_IS_WASHER_DRYER,
-    CONF_KEY_IS_WASHING_MACHINE,
     CONF_KEY_MODE,
-    CONF_KEY_USE_ENCRYPTION,
     DATA_KEY_COORDINATOR,
     DATA_KEY_STATS_COORDINATOR,
     DOMAIN,
@@ -153,27 +148,25 @@ def sensor_state(hass: HomeAssistant, entry_id: str, unique_id: str):
 async def first_boot(config_dir: str, address: str, washer: Washer):
     hass = await boot(config_dir)
     try:
-        entry = ConfigEntry(
-            data={
+        assert not hass.config_entries.async_entries("candy")
+        assert not hass.config_entries.async_entries(DOMAIN)
+        flow = hass.config_entries.flow
+        result = await flow.async_init(DOMAIN, context={"source": "user"})
+        assert result["type"] is data_entry_flow.FlowResultType.FORM
+        result = await flow.async_configure(
+            result["flow_id"],
+            user_input={
                 CONF_IP_ADDRESS: address,
                 CONF_PASSWORD: "test-only-123456",
-                CONF_KEY_USE_ENCRYPTION: True,
-                CONF_KEY_DEVICE_MODEL: "CBDO485TWME/1-S",
-                CONF_KEY_INTERFACE_TYPE: "3D_DUAL",
-                CONF_KEY_IS_WASHER_DRYER: True,
-                CONF_KEY_IS_WASHING_MACHINE: True,
+                "model": True,
+                "control": False,
             },
-            domain=DOMAIN,
-            title="Simulated Candy",
-            source="user",
-            version=1,
-            minor_version=1,
-            unique_id=DOMAIN,
-            options={},
-            discovery_keys={},
-            subentries_data=(),
         )
-        await hass.config_entries.async_add(entry)
+        assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY, (
+            result.get("errors")
+        )
+        entry = result["result"]
+        assert entry.data[CONF_KEY_MODE] == "read_only"
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.LOADED, entry.state
         entries = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
@@ -261,7 +254,6 @@ async def reconfigure(
             "model": True,
             "control": control,
             **({"catalog": json.dumps(catalog)} if control else {}),
-            "reuse": False,
         },
     )
     assert result["type"] is data_entry_flow.FlowResultType.ABORT, result.get("errors")

@@ -45,7 +45,7 @@ docker compose run --rm -T test python -m pytest -p no:cacheprovider tests/test_
 | [Scritture accodate](../tests/test_queued_writes.py) | Cambi di stato, scadenza, concorrenza e perdita della configurazione | Tempi controllati |
 | [Ripristino orario](../tests/test_schedule_reload.py) | Ricaricamento breve con lo stesso programma, variazioni e annullamento | Nessuna promessa di precisione al minuto dopo un lungo arresto |
 | [Telemetria](../tests/test_firmware.py) | Errori, timeout, contatori, valori mancanti, comandi rifiutati | Fixture e HTTP simulato |
-| [Confronto entità](../tests/test_migration.py) | Inventari sintetici e registro HA di prova | Nessuna migrazione reale |
+| [Controllo esclusivo](../tests/test_control_conflict.py) | Conflitti in configurazione, all’avvio e durante l’attesa di avvio e arresto | Voci HA di prova, indirizzi simulati |
 | [Runtime](../docker/check_ha_runtime.py) | Due avvii del Core 2026.12.3, una configurazione temporanea, HTTP locale su loopback, servizi con attese reali, avvio ritardato e annullamento simulati | Nessun hardware, nessun frontend |
 
-Il runtime ufficiale sulla minima usa un server HTTP simulato. Il job mobile esegue la suite pytest con il Core selezionato. Hassfest richiede Linux amd64 o emulazione. Le verifiche remote di HACS e le esecuzioni su GitHub restano fuori dal collaudo Docker.
+Il runtime ufficiale sulla minima parte con una configurazione vuota. Esegue il flusso di configurazione in sola lettura, poi usa un catalogo JSON sintetico in riconfigurazione e un server HTTP simulato. Il job mobile esegue la suite pytest con il Core selezionato. Hassfest richiede Linux amd64 o emulazione. Le verifiche remote di HACS e le esecuzioni su GitHub restano fuori dal collaudo Docker.

@@ -10,7 +10,7 @@ import yaml
 
 from custom_components.vz_candy.compatibility import MINIMUM_HA
 from custom_components.vz_candy.const import DOMAIN, PLATFORMS
-from scripts.plan_migration import compare
+from custom_components.vz_candy.provisioning import prepare_entry
 
 ROOT = Path(__file__).resolve().parents[1]
 COMPONENT = ROOT / "custom_components" / DOMAIN
@@ -98,21 +98,39 @@ def test_ci_matrix_uses_offline_services():
     assert "--cov-fail-under=99.50" in (ROOT / "pytest.ini").read_text()
 
 
-def test_manual_examples_and_local_links():
+def test_manual_and_local_links():
     for path in (ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))):
         text = path.read_text()
         for link in re.findall(r"\]\(([^)]+)\)", text):
             if not link.startswith("https://"):
                 target = (path.parent / link.split("#")[0]).resolve()
                 assert target.is_relative_to(ROOT) and target.exists(), link
-    from_example = (
-        (ROOT / "docs" / "passaggio.md")
+
+
+def test_catalog_documentation_and_translated_form(hass):
+    example = (
+        (ROOT / "docs" / "catalogo.md")
         .read_text()
         .split("```json\n")[1]
         .split("```")[0]
     )
-    assert compare(json.loads(from_example)) == {
-        "candidates": {"sensor.ritardo": "sensor.ritardo_2"},
-        "unmatched_old": [],
-        "unmatched_new": [],
+    form = {
+        "model": True,
+        "ip_address": "192.168.10.70",
+        "password": "test-only-123456",
+        "catalog": example,
     }
+    assert prepare_entry(hass, form)["mode"] == "read_only"
+    with pytest.raises(ValueError, match="No valid program"):
+        prepare_entry(hass, dict(form, control=True))
+    for filename in ("strings.json", "translations/en.json", "translations/it.json"):
+        config = read(filename)["config"]
+        for step in ("user", "reconfigure"):
+            assert set(config["step"][step]["data"]) == {
+                "ip_address",
+                "password",
+                "model",
+                "control",
+                "catalog",
+            }
+        assert config["error"]["control_conflict"]

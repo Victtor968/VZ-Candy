@@ -26,7 +26,7 @@ from .const import (
     MODE_FULL_CONTROL,
 )
 from .helpers import command_settling_delay, remote_control_enabled
-from .provisioning import check_conflict
+from .provisioning import ControlConflict, check_conflict
 from .status_coordinator import (
     STATUS_CACHE_MAX_AGE,
     CandyStatusCoordinator as CBDOCoordinator,
@@ -87,8 +87,8 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
     def _require_available(self) -> None:
         try:
             check_conflict(self.hass, self.config_entry.data[CONF_IP_ADDRESS])
-        except ValueError as exc:
-            raise HomeAssistantError("Legacy Candy is active") from exc
+        except ControlConflict as exc:
+            raise HomeAssistantError("Candy is active at this address") from exc
         if (
             self.config_entry.data.get(CONF_KEY_MODE) != MODE_FULL_CONTROL
             or self.hass.data.get(DOMAIN, {})

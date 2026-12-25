@@ -1,10 +1,11 @@
-"""Local setup. The legacy registry is consulted but never changed."""
+"""Validate the local catalog and prevent concurrent control of the washer."""
 
 from collections.abc import Mapping
 from ipaddress import IPv4Address, IPv4Network
 import json
 from typing import Any
 
+from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
 from homeassistant.core import HomeAssistant
 
@@ -29,12 +30,8 @@ _RANGES = tuple(
 )
 
 
-def _legacy(hass: HomeAssistant, address: str):
-    return [
-        entry
-        for entry in hass.config_entries.async_entries("candy")
-        if entry.data.get(CONF_IP_ADDRESS) == address
-    ]
+class ControlConflict(ValueError):
+    """Another integration may already control this washer."""
 
 
 def _check_model(data: Mapping[str, Any]) -> None:
@@ -47,11 +44,15 @@ def _check_model(data: Mapping[str, Any]) -> None:
 
 
 def check_conflict(hass: HomeAssistant, address: str) -> None:
-    if any(
-        entry.disabled_by is None or entry.state.value == "loaded"
-        for entry in _legacy(hass, address)
-    ):
-        raise ValueError("Another integration controls this endpoint")
+    """Check only the endpoint and activity of Candy entries."""
+    for entry in hass.config_entries.async_entries("candy"):
+        endpoint = entry.data.get(CONF_IP_ADDRESS)
+        if (
+            isinstance(endpoint, str)
+            and endpoint.strip() == address
+            and (entry.disabled_by is None or entry.state is ConfigEntryState.LOADED)
+        ):
+            raise ControlConflict("Another integration controls this endpoint")
 
 
 def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
@@ -106,7 +107,7 @@ def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
 
 
 def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any]:
-    """Never import an old password, serial, MAC, device ID or mutable entry."""
+    """Build an independent entry from the form and optional local JSON."""
     if form.get("model") is not True:
         raise ValueError("Model not confirmed")
     address = form[CONF_IP_ADDRESS].strip()
@@ -123,10 +124,8 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
         CONF_KEY_PROGRAM_LANGUAGE: hass.config.language,
     }
     raw = form.get("catalog", "").strip()
-    if raw and form.get("reuse"):
-        raise ValueError("Select one source")
-    if raw or form.get("reuse"):
-        origin = _source(hass, address, raw)
+    if raw:
+        origin = _read_catalog(raw)
         _check_model(origin)
         try:
             data[CONF_KEY_PROGRAMS] = [
@@ -157,12 +156,7 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
     return data
 
 
-def _source(hass: HomeAssistant, address: str, raw: str) -> Mapping[str, Any]:
-    if not raw:
-        sources = _legacy(hass, address)
-        if len(sources) != 1 or sources[0].disabled_by is None:
-            raise ValueError("Select exactly one disabled source")
-        return sources[0].data
+def _read_catalog(raw: str) -> Mapping[str, Any]:
     if len(raw) > 1_000_000:
         raise ValueError("Catalog too large")
     try:

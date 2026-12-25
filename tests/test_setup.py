@@ -1,4 +1,4 @@
-"""Onboarding, local catalog portability, fresh installs and identity boundaries."""
+"""Fresh installs, local catalogs, entry lifecycle and identity boundaries."""
 
 from copy import deepcopy
 import json
@@ -31,7 +31,6 @@ _FORM = {
     CONF_IP_ADDRESS: TEST_IP,
     CONF_PASSWORD: _KEY,
     "control": False,
-    "reuse": False,
     "model": True,
 }
 _CATALOG = {
@@ -42,7 +41,7 @@ _CATALOG = {
 _URL = "http://" + TEST_IP
 
 
-def legacy(hass, *, active=False, extra=None):
+def candy_entry(hass, *, active=False, extra=None):
     entry = MockConfigEntry(
         domain="candy",
         unique_id="old",
@@ -97,15 +96,15 @@ async def configure(hass, form, entry=None):
     return await flow.async_configure(result["flow_id"], user_input=form)
 
 
-@pytest.mark.parametrize("source", ["old", "json", "monitor"])
+@pytest.mark.parametrize("source", ["independent", "json", "monitor"])
 async def test_onboard_and_reload(hass, aioclient_mock, source, caplog):
     stub(aioclient_mock)
-    form = dict(_FORM, control=source != "monitor", reuse=source == "old")
+    form = dict(_FORM, control=source != "monitor")
     old = None
-    if source == "old":
-        old = legacy(hass)
+    if source == "independent":
+        old = candy_entry(hass, extra={CONF_KEY_PROGRAMS: []})
         before = deepcopy(dict(old.data))
-    if source == "json":
+    if source != "monitor":
         form["catalog"] = json.dumps(_CATALOG)
     result = await configure(hass, form)
     assert result["type"] == "create_entry", result.get("errors")
@@ -192,8 +191,8 @@ async def test_onboard_and_reload(hass, aioclient_mock, source, caplog):
     [
         {"model": False},
         {"control": True},
-        {"reuse": True},
-        {"reuse": True, "catalog": "{}"},
+        {"control": True, "catalog": "  "},
+        {"control": True, "catalog": "{}"},
         {"password": "short"},
         {"password": "é" * 16},
         {"password": "\t" * 16},
@@ -260,7 +259,7 @@ async def test_single_owner_before_setup_and_during_writes(hass, aioclient_mock)
     )
     await hass.async_block_till_done()
     entry = result["result"]
-    old = legacy(hass, active=True)
+    old = candy_entry(hass, active=True)
     count = len(aioclient_mock.mock_calls)
     button = _get_state(hass, "button", UNIQUE_ID_WASH_START_BUTTON, entry.entry_id)
     with pytest.raises(HomeAssistantError):

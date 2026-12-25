@@ -2,7 +2,7 @@
 
 Integrazione locale per **una lavasciuga Candy CBDO485TWME/1-S con interfaccia 3D_DUAL**. Il dominio Home Assistant è `vz_candy`. Questa versione 0.1.0 è sperimentale. Le verifiche di questo progetto usano una macchina simulata. I precedenti collaudi fisici di VZ-Candy riguardano il dominio `candy`.
 
-La scelta di un solo modello limita le regole del firmware all’apparecchio di cui conosciamo il comportamento. Chi usa altri modelli può continuare a usare l’integrazione originale. I file e i registri del vecchio dominio restano separati.
+La scelta di un solo modello limita le regole del firmware all’apparecchio di cui conosciamo il comportamento. Chi usa altri modelli può continuare a usare l’integrazione originale. Ogni installazione crea la propria voce di configurazione e le proprie entità.
 
 ## Requisiti
 
@@ -12,15 +12,19 @@ La [CI](docs/ci.md) prova la versione minima e risolve a ogni esecuzione la stab
 
 ## Prima di iniziare
 
-Per verificare il software senza collegare la macchina segui [i test Docker](docs/ci.md). Se hai già configurato Candy, leggi prima [la procedura per il passaggio e il ripristino](docs/passaggio.md). Il passaggio richiede una decisione esplicita, un backup verificato e un confronto delle entità.
+Per verificare il software senza collegare la macchina segui [i test Docker](docs/ci.md). Per configurare `vz_candy` servono l’indirizzo della macchina e la sua chiave locale. Solo per i comandi serve anche il [catalogo JSON locale](docs/catalogo.md).
 
 Per una futura installazione manuale su un’istanza di laboratorio, copia solo [la cartella del componente](custom_components/vz_candy) nella directory `custom_components` dell’istanza di prova. Dopo aver riavviato l’istanza di laboratorio, cerca **VZ Candy CBDO485TWME/1-S** in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**.
 
 1. Verifica modello e interfaccia. La risposta locale descrive una lavasciuga e da sola non identifica la sigla commerciale. La conferma del modello è necessaria.
 2. Inserisci un IPv4 privato stabile e la chiave locale già disponibile, composta da 16 caratteri ASCII stampabili. La chiave viene conservata nella voce di Home Assistant. Proteggi configurazione e backup. Il componente usa il protocollo LAN del dispositivo su HTTP. Tieni il dispositivo su una rete fidata e non esporlo a Internet.
 3. Per iniziare lascia **Abilita i comandi locali** disattivato. In questa modalità si leggono stato e contatori, inclusa la richiesta di preparazione delle statistiche. I comandi di avvio e arresto sono bloccati anche nel client.
-4. Per usare i comandi serve il catalogo esatto della lavasciuga. Dalla riconfigurazione scegli una delle [due sorgenti locali](docs/passaggio.md#catalogo). Reinserisci la chiave e lo stesso indirizzo. La nuova configurazione sostituisce le opzioni precedenti. Il progetto non effettua accessi cloud.
+4. Per usare i comandi serve il catalogo esatto della lavasciuga. In configurazione o riconfigurazione abilita i comandi e incolla il JSON nel campo **Catalogo JSON locale**. In riconfigurazione reinserisci la chiave e lo stesso indirizzo. La nuova configurazione sostituisce le opzioni precedenti. Il progetto non effettua accessi cloud.
 5. Con macchina in attesa, verifica controllo remoto, stato e ora dell’ultima lettura. Se il remoto è disattivato controlla anche l’oblò. Il dato sul remoto da solo non attesta che l’oblò sia aperto.
+
+## Un solo controllore
+
+Se `candy` è abilitata o ancora caricata allo stesso IPv4, `vz_candy` blocca la configurazione e il caricamento. Il controllo si ripete prima dell’invio dei comandi, anche dopo un’attesa. Per risolvere il conflitto verifica che la macchina sia ferma e senza avvii programmati, poi mantieni attiva una sola integrazione per la lavasciuga. La verifica riguarda lo stesso indirizzo in questa istanza di Home Assistant. Non rileva altri indirizzi, app esterne o altri server.
 
 ## Come leggere la plancia
 
@@ -35,7 +39,7 @@ Per una futura installazione manuale su un’istanza di laboratorio, copia solo 
 | Codice di errore | `Err=255` resta visibile con significato sconosciuto. La regola di `DelVal` vale solo per il ritardo. |
 | Statistiche | Se la preparazione viene rifiutata, i valori già confermati vengono conservati e contrassegnati come precedenti. |
 
-Il pulsante di arresto serve anche ad annullare una partenza programmata. Dopo l’annullamento controlla lo stato di attesa e il sensore a 0. Il campo modificabile può conservare 120 minuti per il tentativo successivo. La scheda Lovelace personalizzata del vecchio dominio resta indipendente.
+Il pulsante di arresto serve anche ad annullare una partenza programmata. Dopo l’annullamento controlla lo stato di attesa e il sensore a 0. Il campo modificabile può conservare 120 minuti per il tentativo successivo. Per configurare una plancia o un’automazione seleziona le entità create da `vz_candy`. Il loro numero dipende dal catalogo, dalla modalità e dai dati comunicati dalla macchina.
 
 ## Comandi e limiti
 

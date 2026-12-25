@@ -4,31 +4,30 @@
     "step": {
       "user": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Check the rating plate. Enter the local IPv4 address and 16-character key. Disable the existing Candy entry before reusing its programs. Controls require a catalog for this model.",
+        "description": "Check the model on the rating plate. Enter the local IPv4 address and 16-character key. Local controls require the washer-dryer’s JSON catalog.",
         "data": {
           "ip_address": "Private IPv4 address",
           "password": "Local key",
           "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
           "control": "Enable local controls",
-          "reuse": "Copy the catalog from the disabled Candy entry",
-          "catalog": "Alternative local JSON catalog"
+          "catalog": "Local JSON catalog"
         }
       },
       "reconfigure": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Check the rating plate. Enter the local IPv4 address and 16-character key. Disable the existing Candy entry before reusing its programs. Controls require a catalog for this model.",
+        "description": "Check the model on the rating plate. Enter the local IPv4 address and 16-character key. Local controls require the washer-dryer’s JSON catalog.",
         "data": {
           "ip_address": "Private IPv4 address",
           "password": "Local key",
           "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
           "control": "Enable local controls",
-          "reuse": "Copy the catalog from the disabled Candy entry",
-          "catalog": "Alternative local JSON catalog"
+          "catalog": "Local JSON catalog"
         }
       }
     },
     "error": {
-      "invalid": "Check model, address, key and catalog availability. Disable the previous entry.",
+      "invalid": "Check the model, address and key. To enable controls, supply a valid JSON catalog.",
+      "control_conflict": "Candy is active at the same address. Disable it for this washer-dryer before continuing.",
       "cannot_connect": "No valid telemetry. Check the network and key."
     },
     "abort": {
