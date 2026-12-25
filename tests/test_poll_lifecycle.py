@@ -148,6 +148,7 @@ async def test_failed_unload_keeps_schedule_and_callbacks(hass, aioclient_mock):
         hass.config_entries, "async_unload_platforms", return_value=False
     ):
         assert not await vz.async_unload_entry(hass, entry)
+    assert entry.entry_id in hass.data.get(c.DOMAIN, {})
     assert hass.data[c.DOMAIN][entry.entry_id] is data
     assert coord.wash_scheduled_start == start
     assert (
