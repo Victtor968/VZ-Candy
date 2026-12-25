@@ -232,6 +232,9 @@ async def reconfigure(
             "default_spin_speed": 800,
             "maximum_spin_speed": 1400,
             "dry": 255,
+            "remaining_time_soil_min": "49",
+            "remaining_time_soil_medium": "49",
+            "remaining_time_soil_max": "49",
         },
     }
     catalog = {
@@ -297,6 +300,8 @@ async def delayed_test(hass, entry, washer):
         await call("select", "select_option", uid, option=option)
     await call("number", "set_value", c.UNIQUE_ID_WASH_DELAY_NUMBER, value=120)
     assert not washer.calls["/http-write.json"]
+    assert lookup("sensor", c.UNIQUE_ID_WASH_ESTIMATED_DURATION).state == "129"
+    LOGGER.info("Simulated Special 49 preview, Iron Dry, 129 min, zero writes: PASS")
     await call("button", "press", c.UNIQUE_ID_WASH_START_BUTTON)
     await coordinator.async_refresh()
     start = coordinator.wash_scheduled_start
@@ -306,6 +311,7 @@ async def delayed_test(hass, entry, washer):
     assert lookup("sensor", c.UNIQUE_ID_WASH_DELAY).state == "120"
     assert lookup("sensor", c.UNIQUE_ID_WASH_DRY_TARGET).state == "iron_dry"
     assert coordinator.data.remaining_minutes == 129
+    assert lookup("sensor", c.UNIQUE_ID_WASH_ESTIMATED_DURATION).state == "129"
     await coordinator.async_refresh()
     assert coordinator.wash_scheduled_start == start
     LOGGER.info(
@@ -316,6 +322,7 @@ async def delayed_test(hass, entry, washer):
     assert coordinator.wash_scheduled_start is None
     assert lookup("sensor", c.UNIQUE_ID_WASH_DELAY).state == "0"
     assert float(lookup("number", c.UNIQUE_ID_WASH_DELAY_NUMBER).state) == 120
+    assert lookup("sensor", c.UNIQUE_ID_WASH_ESTIMATED_DURATION).state == "129"
     assert washer.calls["/http-write.json"] == 2
     LOGGER.info(
         "Simulated cancellation, zero confirmed delay, preview remains 120: PASS"

@@ -144,6 +144,8 @@ The following illustrative layout uses data from the [actual hardware test on 25
 | Confirmed schedule | Start at 13:02 | 2 h 09 min (129 min) | 120 min / local setting 120 min |
 | After cancellation | Idle, start time shown as preview | Selection-based estimate | 0 / 120 min |
 
+Before starting, the estimated duration sensor uses the local catalog and initial estimates observed on the CBDO485TWME/1-S. For Special 49′ with Iron Dry, the initial **129 minutes** cover both washing and drying. The delay is added only when estimating the finish time. With a 120-minute delay, the cycle is expected to finish in 4 h 09 min. Once Candy confirms the schedule, the sensor uses the appliance’s `RemTime` reading. The duration can change during the cycle.
+
 After cancellation, verify that the machine is idle and that the delay sensor returns to zero. The editable field keeps **120 minutes as a preview**. Before requesting a new immediate start, set it back to **0 minutes**.
 
 ## Telemetry, timing and drying

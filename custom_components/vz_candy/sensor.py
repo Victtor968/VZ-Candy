@@ -48,6 +48,7 @@ from .const import (
     DRY_TARGET_DURATIONS,
     SOIL_LABELS,
     SOIL_LABELS_REVERSE,
+    SPECIAL_49_COMBINED_MINUTES,
     STEAM_DURATION_OFFSETS,
     SUGGESTED_AREA_BATHROOM,
     UNIQUE_ID_WASH_CYCLE_CAPACITY,
@@ -83,7 +84,11 @@ from .const import (
     WASH_OPTIONS,
 )
 from .helpers import device_info_for, dry_target_label_for_interface, wash_device_name
-from .model_profiles import WasherModelProfile, washer_model_profile
+from .model_profiles import (
+    CBDO485TWME_PROFILE,
+    WasherModelProfile,
+    washer_model_profile,
+)
 from .status_coordinator import CandyStatusCoordinator as CBDOCoordinator
 
 
@@ -792,6 +797,21 @@ class CandyWashTotalDryingCyclesSensor(CandyBaseSensor, RestoreSensor):
         return attrs
 
 
+def _fixed_wash_minutes(program: WashingMachineWashProgram) -> int:
+    """Use a consensus time when a fixed wash has no explicit default."""
+    if program.default_duration:
+        return program.default_duration
+    # The CBDO repeats fixed times across all three soil slots. Some unused
+    # catalog rows instead repeat 255, which is not an estimate.
+    minutes = program.duration_soil_min
+    if (
+        0 < minutes < 255
+        and minutes == program.duration_soil_medium == program.duration_soil_max
+    ):
+        return minutes
+    return 0
+
+
 class CandyWashEstimatedDurationSensor(CandyBaseSensor):
     """Estimated cycle duration based on the selected program and soil level."""
 
@@ -847,6 +867,26 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
         state = self.hass.states.get(eid) if eid else None
         return state is not None and state.state == "on"
 
+    def _cycle_minutes(
+        self,
+        program: WashingMachineWashProgram,
+        wash_minutes: int,
+        dry_target: str | None,
+    ) -> int:
+        """Estimate the whole cycle before any selected option offsets."""
+        if not dry_target:
+            return wash_minutes
+        if (
+            self._washer_profile is CBDO485TWME_PROFILE
+            and program.name == "SPECIAL_49"
+            and program.selector_position == 1
+            and program.selector_position_dry == 7
+            and wash_minutes == 49
+            and dry_target in SPECIAL_49_COMBINED_MINUTES
+        ):
+            return SPECIAL_49_COMBINED_MINUTES[dry_target]
+        return wash_minutes + DRY_TARGET_DURATIONS.get(dry_target, 0)
+
     @property
     def available(self) -> bool:
         if not super().available or self.coordinator.data is None:
@@ -872,45 +912,28 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
             "select", DOMAIN, UNIQUE_ID_WASH_PROGRAM_SELECT.format(self.config_id)
         )
         prog_state = self.hass.states.get(prog_eid) if prog_eid else None
-        program: WashingMachineWashProgram | None = None
         if prog_state is not None and prog_state.state not in (
             "unavailable",
             "unknown",
         ):
-            program = next(
-                (
-                    p
-                    for p in self._programs
-                    if p.localized_name(
-                        self.config_entry.data.get(
-                            CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
-                        )
-                    )
-                    == prog_state.state
-                ),
-                None,
+            lang = self.config_entry.data.get(
+                CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
             )
+            matches = [
+                p for p in self._programs if p.localized_name(lang) == prog_state.state
+            ]
         else:
+            matches = [
+                p for p in self._programs if p.selector_position == status.program
+            ]
             if status.program_code is not None:
-                program = next(
-                    (
-                        p
-                        for p in self._programs
-                        if p.selector_position == status.program
-                        and p.pr_code == status.program_code
-                    ),
-                    None,
-                )
-            if program is None:
-                program = next(
-                    (
-                        p
-                        for p in self._programs
-                        if p.selector_position == status.program
-                    ),
-                    None,
-                )
+                exact = [p for p in matches if p.pr_code == status.program_code]
+                matches = exact or matches
 
+        # Different programs can share a translated name or a selector position.
+        if len(matches) > 1:
+            return None
+        program = matches[0] if matches else None
         if program is None:
             if prog_state is not None and prog_state.state not in (
                 "unavailable",
@@ -974,38 +997,36 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
                 else:
                     soil = program.default_soil_level
 
-            minutes = program.duration_for_soil(soil)
+            wash_minutes = program.duration_for_soil(soil)
         else:
-            minutes = program.default_duration
+            wash_minutes = _fixed_wash_minutes(program)
 
-        if (
-            minutes > 0
-            and program.steam_type in STEAM_DURATION_OFFSETS
-            and self._steam_selected(registry)
+        # A drying-only estimate would understate the finish of a combined cycle.
+        if wash_minutes <= 0:
+            return None
+        minutes = self._cycle_minutes(program, wash_minutes, dry_target)
+        if program.steam_type in STEAM_DURATION_OFFSETS and self._steam_selected(
+            registry
         ):
             minutes += STEAM_DURATION_OFFSETS[program.steam_type]
 
-        if dry_target:
-            minutes += DRY_TARGET_DURATIONS.get(dry_target, 0)
+        is_reduced = (
+            program.steam_type in ("S", "R")
+            or getattr(program, "dry_type", "") in ("S", "W")
+            or program.pr_code == 4
+        )
+        deltas = (
+            WASH_OPTION_DURATION_DELTAS_REDUCED
+            if is_reduced
+            else WASH_OPTION_DURATION_DELTAS_STANDARD
+        )
+        for bitmask, _, uid_suffix, _ in WASH_OPTIONS:
+            if (program.available_options & bitmask) and self._is_option_selected(
+                registry, uid_suffix
+            ):
+                minutes += deltas.get(uid_suffix, 0)
 
-        if minutes > 0 and not program.is_dry:
-            is_reduced = (
-                program.steam_type in ("S", "R")
-                or getattr(program, "dry_type", "") in ("S", "W")
-                or program.pr_code == 4
-            )
-            deltas = (
-                WASH_OPTION_DURATION_DELTAS_REDUCED
-                if is_reduced
-                else WASH_OPTION_DURATION_DELTAS_STANDARD
-            )
-            for bitmask, _, uid_suffix, _ in WASH_OPTIONS:
-                if (program.available_options & bitmask) and self._is_option_selected(
-                    registry, uid_suffix
-                ):
-                    minutes += deltas.get(uid_suffix, 0)
-
-        return minutes if minutes > 0 else None
+        return minutes
 
     @property
     def native_unit_of_measurement(self) -> str:

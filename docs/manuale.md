@@ -142,6 +142,8 @@ Lo schema seguente illustra i riquadri con dati della prova Special 49′, lavag
 | Programmazione confermata | Partenza alle 13:02 | 2 h 09 min (129 min) | 120 min / impostazione locale 120 min |
 | Dopo l'annullamento | In attesa, orario mostrato come anteprima | Stima basata sulla selezione | 0 / 120 min |
 
+Prima dell’avvio il sensore **Durata stimata lavaggio** usa il catalogo locale e le stime iniziali osservate sulla CBDO485TWME/1-S. Per Special 49′ con Pronto stiro, la stima iniziale di **129 minuti** comprende lavaggio e asciugatura. Il ritardo si aggiunge solo per calcolare l’ora di fine. Con 120 minuti di ritardo, la fine prevista è quindi fra 4 h 09 min. Quando la Candy conferma la programmazione, il sensore usa il valore `RemTime` comunicato dalla macchina. La durata può cambiare durante il ciclo.
+
 Dopo l’annullamento controlla lo stato di attesa e il sensore del ritardo a 0. Il campo modificabile conserva **120 minuti di anteprima**: prima di avviare subito un nuovo ciclo, riportalo a **0 minuti**.
 
 ## Telemetria, tempi e asciugatura

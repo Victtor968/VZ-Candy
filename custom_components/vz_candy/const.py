@@ -120,6 +120,13 @@ DUALTECH_VALUE_TO_DRY_TARGET: dict[int, str] = {
 FLANGIA_PROGRAMS_TO_HIDE: frozenset[str] = frozenset(
     {"MAINTENANCE", "SMART_FI_PLUS", "ONE_FI_EXTRA", "TUMBLING"}
 )
+# Initial whole-cycle RemTime readings on the CBDO, excluding start delay.
+# These are estimates for Special 49, not standalone drying durations.
+SPECIAL_49_COMBINED_MINUTES: dict[str, int] = {
+    DRY_TARGET_IRON_DRY: 129,
+    DRY_TARGET_CUPBOARD_DRY: 199,
+    DRY_TARGET_EXTRA_DRY: 219,
+}
 DRY_TARGET_DURATIONS: dict[str, int] = {
     DRY_TARGET_NO_DRY: 0,
     DRY_TARGET_IRON_DRY: 90,
