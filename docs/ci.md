@@ -67,7 +67,7 @@ Il [risolutore della stabile](../scripts/stable_version.py) legge [l’API delle
 
 Entrambi i job eseguono il controllo di complessità McCabe di Ruff (`C901`). Il limite è 25 per il repository e 15 per tutte le funzioni di `custom_components/vz_candy/__init__.py` e `button.py`, incluse quelle che gestiscono le letture e preparano i comandi. Il superamento di uno dei limiti interrompe il job. I comandi di verifica riportati sopra applicano entrambe le soglie.
 
-L’eccezione di ty sulle proprietà di Home Assistant è documentata in [pyproject.toml](../pyproject.toml). Il precaricamento di Home Assistant in [pytest.ini](../pytest.ini) evita conflitti fra plugin. Lo stesso file impone il 99,50% di copertura delle istruzioni per la suite completa di `custom_components.vz_candy`.
+L’eccezione di ty sulle proprietà di Home Assistant è documentata in [pyproject.toml](../pyproject.toml). Il precaricamento di Home Assistant in [pytest.ini](../pytest.ini) evita conflitti fra plugin. Lo stesso file attiva `--cov-branch` e impone una copertura combinata minima del **99,50%** sulla suite completa di `custom_components.vz_candy`, anche eseguendo pytest direttamente.
 
 ### Regressioni mirate e copertura delle diramazioni
 
@@ -78,13 +78,13 @@ docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider te
 docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider tests/test_parser_contract.py
 ```
 
-Per misurare anche le diramazioni, esegui l'intera suite con `--cov-branch`.
+Per ripetere i due controlli della CI con l’immagine minima già disponibile, esegui la suite completa tramite lo script condiviso.
 
 ```sh
-docker compose run --rm -T test python -m pytest -p no:cacheprovider --cov-branch
+docker compose run --rm -T test sh scripts/verify.sh 2026.12.3 3.14
 ```
 
-La soglia configurata si applica quindi alla metrica combinata. Il comando può restituire un errore per copertura insufficiente anche quando ogni test supera le proprie asserzioni. Riporta separatamente la copertura delle istruzioni e quella che include le diramazioni.
+La copertura combinata divide la somma delle istruzioni e delle diramazioni eseguite per la somma di quelle misurate. Dopo pytest, [il controllo aggiuntivo della CI](../scripts/check_coverage.py) richiede almeno il **99,50%** sia sulla metrica combinata sia sulle sole istruzioni. Usa i conteggi esatti del rapporto JSON temporaneo e rifiuta una misurazione senza diramazioni. Un arrotondamento favorevole o un’alta copertura delle diramazioni non compensano una copertura insufficiente delle istruzioni. Se pytest termina con errore, il job si interrompe già a quel punto. I conteggi e l’esito sono disponibili nel rapporto testuale del job.
 
 ### Confrontare il contratto del parser tra due revisioni
 

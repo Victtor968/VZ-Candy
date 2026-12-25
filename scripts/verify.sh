@@ -21,5 +21,9 @@ ruff check --select C901 --config 'lint.mccabe.max-complexity=15' \
     custom_components/vz_candy/__init__.py custom_components/vz_candy/button.py
 ruff format --check .
 ty check --python /usr/local --python-version "$2"
-python -m pytest -q -p no:cacheprovider --show-capture=no --tb=short -ra
+coverage_dir="$(mktemp -d)"
+trap 'rm -rf "$coverage_dir"' EXIT
+python -m pytest -q -p no:cacheprovider --show-capture=no --tb=short -ra \
+    --cov-report="json:$coverage_dir/coverage.json"
+python -m scripts.check_coverage < "$coverage_dir/coverage.json"
 python -m scripts.benchmark_status

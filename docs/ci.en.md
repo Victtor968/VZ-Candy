@@ -67,7 +67,7 @@ The [stable version resolver](../scripts/stable_version.py) reads the [release A
 
 Both jobs run Ruff’s McCabe complexity check (`C901`). The limit is 25 across the repository and 15 for every function in `custom_components/vz_candy/__init__.py` and `button.py`, including polling and command preparation. Exceeding either limit fails the job. The verification commands above enforce both thresholds.
 
-The ty exception for Home Assistant properties is documented in [pyproject.toml](../pyproject.toml). Preloading Home Assistant in [pytest.ini](../pytest.ini) prevents plugin conflicts. The same file enforces 99.50% statement coverage for the full suite of `custom_components.vz_candy`.
+The ty exception for Home Assistant properties is documented in [pyproject.toml](../pyproject.toml). Preloading Home Assistant in [pytest.ini](../pytest.ini) prevents plugin conflicts. The same file enables `--cov-branch` and requires **99.50%** combined coverage for the full `custom_components.vz_candy` suite, including direct pytest runs.
 
 ### Focused regression tests and branch coverage
 
@@ -78,13 +78,13 @@ docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider te
 docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider tests/test_parser_contract.py
 ```
 
-To measure branches as well, run the full suite with `--cov-branch`.
+To reproduce both CI coverage checks with the minimum image already available, run the full suite through the shared script.
 
 ```sh
-docker compose run --rm -T test python -m pytest -p no:cacheprovider --cov-branch
+docker compose run --rm -T test sh scripts/verify.sh 2026.12.3 3.14
 ```
 
-The configured threshold then applies to the combined metric. The command can fail because coverage is below the gate even when every test assertion passes. Report statement coverage separately from coverage that includes branches.
+Combined coverage divides the sum of covered statements and branches by the sum of measured statements and branches. After pytest, [the additional CI check](../scripts/check_coverage.py) requires at least **99.50%** for both combined and statement coverage. It uses exact counts from the temporary JSON report and rejects reports without branch measurements. Neither rounding nor high branch coverage can compensate for insufficient statement coverage. If pytest fails, the job already stops at that point. The job’s text report contains the counts and result.
 
 ### Comparing the parser contract across revisions
 
