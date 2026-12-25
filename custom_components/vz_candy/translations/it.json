@@ -1,0 +1,231 @@
+{
+  "title": "VZ Candy CBDO485TWME/1-S",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Candy CBDO485TWME/1-S",
+        "description": "Verifica la targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per riusare i programmi disabilita prima Candy per questa macchina. I comandi richiedono un catalogo di questo modello.",
+        "data": {
+          "ip_address": "Indirizzo IPv4 privato",
+          "password": "Chiave locale",
+          "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
+          "control": "Abilita i comandi locali",
+          "reuse": "Copia il catalogo dalla voce Candy disabilitata",
+          "catalog": "Catalogo JSON locale alternativo"
+        }
+      },
+      "reconfigure": {
+        "title": "Candy CBDO485TWME/1-S",
+        "description": "Verifica la targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per riusare i programmi disabilita prima Candy per questa macchina. I comandi richiedono un catalogo di questo modello.",
+        "data": {
+          "ip_address": "Indirizzo IPv4 privato",
+          "password": "Chiave locale",
+          "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
+          "control": "Abilita i comandi locali",
+          "reuse": "Copia il catalogo dalla voce Candy disabilitata",
+          "catalog": "Catalogo JSON locale alternativo"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Controlla modello, indirizzo, chiave e disponibilità del catalogo. Non lasciare attiva la voce precedente.",
+      "cannot_connect": "Nessuna telemetria valida. Controlla rete e chiave."
+    },
+    "abort": {
+      "already_configured": "Lavasciuga già configurata",
+      "wrong_device": "Usa lo stesso indirizzo locale",
+      "reconfigure_successful": "Configurazione aggiornata"
+    }
+  },
+  "entity": {
+    "sensor": {
+      "washing_machine": {
+        "name": "Lavatrice"
+      },
+      "wash_cycle_status": {
+        "name": "Stato ciclo di lavaggio"
+      },
+      "wash_remaining_time": {
+        "name": "Tempo rimanente ciclo"
+      },
+      "wash_temperature": {
+        "name": "Temperatura lavaggio"
+      },
+      "wash_spin_speed": {
+        "name": "Velocità centrifuga"
+      },
+      "wash_fill_level": {
+        "name": "Livello acqua cesto"
+      },
+      "wash_error_code": {
+        "name": "Codice di errore"
+      },
+      "wash_delay_start": {
+        "name": "Ritardo partenza"
+      },
+      "wash_ntc_water": {
+        "name": "NTC acqua"
+      },
+      "wash_ntc_drum": {
+        "name": "NTC cesto"
+      },
+      "wash_motor_frequency": {
+        "name": "Frequenza motore"
+      },
+      "wash_program": {
+        "name": "Programma di lavaggio"
+      },
+      "wash_program_description": {
+        "name": "Descrizione programma"
+      },
+      "wash_dry_target": {
+        "name": "Target asciugatura",
+        "state": {
+          "no_dry": "Nessuna asciugatura",
+          "extra_dry": "Extra asciutto",
+          "iron_dry": "Pronto stiro",
+          "cupboard_dry": "Pronto armadio",
+          "cooldown": "Raffreddamento",
+          "120_minutes": "120 minuti",
+          "90_minutes": "90 minuti",
+          "60_minutes": "60 minuti",
+          "30_minutes": "30 minuti",
+          "wool_dry": "Asciugatura lana"
+        }
+      },
+      "wash_scheduled_start": {
+        "name": "Wash scheduled start"
+      },
+      "wash_scheduled_finish": {
+        "name": "Wash scheduled finish"
+      },
+      "wash_cycle_capacity": {
+        "name": "Capacità carico ciclo"
+      },
+      "wash_estimated_duration": {
+        "name": "Durata stimata lavaggio"
+      },
+      "wash_liquid_detergent": {
+        "name": "Detersivo liquido"
+      },
+      "wash_powder_detergent": {
+        "name": "Detersivo in polvere"
+      },
+      "wash_soil_level": {
+        "name": "Livello di sporco",
+        "state": {
+          "low": "Basso",
+          "normal": "Normale",
+          "high": "Alto"
+        }
+      },
+      "wash_total_cycles": {
+        "name": "Cicli totali"
+      },
+      "wash_dry_total_cycles": {
+        "name": "Cicli di asciugatura totali"
+      },
+      "washer_dryer": {
+        "name": "Lavasciuga"
+      }
+    },
+    "select": {
+      "wash_program_type": {
+        "name": "Tipologia programma",
+        "state": {
+          "washing": "Lavaggio",
+          "drying": "Asciugatura",
+          "wash_and_dry": "Lavaggio - asciugatura"
+        }
+      },
+      "wash_program_select": {
+        "name": "Programma di lavaggio"
+      },
+      "wash_temp_select": {
+        "name": "Temperatura di lavaggio"
+      },
+      "wash_spin_select": {
+        "name": "Velocità centrifuga"
+      },
+      "wash_soil_select": {
+        "name": "Livello di sporco",
+        "state": {
+          "low": "Basso",
+          "normal": "Normale",
+          "high": "Alto"
+        }
+      },
+      "wash_dry_select": {
+        "name": "Impostazione asciugatura",
+        "state": {
+          "no_dry": "Nessuna asciugatura",
+          "extra_dry": "Extra asciutto",
+          "iron_dry": "Pronto stiro",
+          "cupboard_dry": "Pronto armadio",
+          "120_minutes": "120 minuti",
+          "90_minutes": "90 minuti",
+          "60_minutes": "60 minuti",
+          "30_minutes": "30 minuti"
+        }
+      },
+      "wash_program_description": {
+        "name": "Descrizione programma"
+      }
+    },
+    "number": {
+      "wash_delay_number": {
+        "name": "Ritardo partenza"
+      }
+    },
+    "button": {
+      "wash_start_button": {
+        "name": "Avvia lavaggio"
+      },
+      "wash_stop_button": {
+        "name": "Ferma lavaggio"
+      }
+    },
+    "switch": {
+      "wash_nfc_switch": {
+        "name": "Impostazione programma NFC"
+      },
+      "wash_option_acquaplus": {
+        "name": "Acquaplus"
+      },
+      "wash_option_anticrease": {
+        "name": "Stiro facile"
+      },
+      "wash_option_goodnight": {
+        "name": "Good Night"
+      },
+      "wash_option_hygiene": {
+        "name": "Igiene"
+      },
+      "wash_option_prewash": {
+        "name": "Prelavaggio"
+      },
+      "wash_option_rinse_1": {
+        "name": "Extra risciacquo +1"
+      },
+      "wash_option_rinse_2": {
+        "name": "Extra risciacquo +2"
+      },
+      "wash_option_rinse_3": {
+        "name": "Extra risciacquo +3"
+      },
+      "wash_steam_switch": {
+        "name": "Vapore"
+      }
+    },
+    "binary_sensor": {
+      "remote_control": {
+        "name": "Controllo remoto"
+      }
+    }
+  },
+  "device": {
+    "washer_dryer": {
+      "name": "VZ Candy CBDO485TWME/1-S"
+    }
+  }
+}

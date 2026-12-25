@@ -1,0 +1,38 @@
+name: CBDO verification
+on:
+  workflow_dispatch:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - service: test-2025-10-4
+            ha: "2025.10.4"
+            python: "3.13"
+          - service: test
+            ha: "2026.12.3"
+            python: "3.14"
+    name: Home Assistant ${{ matrix.ha }}
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - run: docker compose build ${{ matrix.service }}
+      - run: docker compose run --rm -T ${{ matrix.service }} sh scripts/verify.sh ${{ matrix.ha }} ${{ matrix.python }}
+  integration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@08c6903cd8c0fde910a37f88322edcfb5dd907a8
+        with:
+          persist-credentials: false
+      - run: docker compose run --rm -T hassfest
+      - run: docker compose run --rm -T runtime

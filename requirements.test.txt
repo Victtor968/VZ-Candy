@@ -1,0 +1,16 @@
+# Test dependencies for Candy Simply-Fi Home Assistant Integration
+-r requirements.txt
+
+pytest-homeassistant-custom-component==0.13.289; python_version < "3.14"
+pytest-homeassistant==2026.12.3; python_version >= "3.14"
+# aiodns from HA 2025.10.4 still uses the pycares 4 API.
+pycares==4.11.0; python_version < "3.14"
+# Both fixture providers patch Bluetooth. Use the versions shipped with their HA releases.
+habluetooth==5.6.4; python_version < "3.14"
+habluetooth==7.2.1; python_version >= "3.14"
+pytest-cov>=7.0.0
+coverage>=7.6.8
+freezegun>=1.5.1
+requests-mock>=1.12.1
+respx>=0.22.0
+syrupy>=4.9.1

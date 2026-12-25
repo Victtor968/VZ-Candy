@@ -1,0 +1,89 @@
+"""Protect project boundaries and public documentation from drift."""
+
+import json
+from pathlib import Path
+import re
+import tomllib
+
+import pytest
+import yaml
+
+from custom_components.vz_candy.const import DOMAIN, PLATFORMS
+from scripts.plan_migration import compare
+
+ROOT = Path(__file__).resolve().parents[1]
+COMPONENT = ROOT / "custom_components" / DOMAIN
+
+
+def read(name):
+    return json.loads((COMPONENT / name).read_text())
+
+
+def leaves(item):
+    if not isinstance(item, dict):
+        assert isinstance(item, str) and item.strip()
+        return set(re.findall(r"\{[a-z_]+\}", item))
+    return {key: leaves(value) for key, value in item.items()}
+
+
+@pytest.mark.parametrize("language", ["it", "en"])
+def test_translation_structure(language):
+    assert leaves(read("strings.json")) == leaves(read(f"translations/{language}.json"))
+
+
+def test_single_domain_and_license():
+    manifest = read("manifest.json")
+    assert manifest["domain"] == COMPONENT.name == "vz_candy"
+    assert manifest["config_flow"] is manifest["single_config_entry"] is True
+    assert (
+        manifest["iot_class"] == "local_polling"
+        and "CBDO485TWME/1-S" in manifest["name"]
+    )
+    assert not (COMPONENT.parent / "candy").exists()
+    assert all((COMPONENT / (p + ".py")).is_file() for p in PLATFORMS)
+    assert (COMPONENT / "LICENSE.md").read_bytes() == (ROOT / "LICENSE.md").read_bytes()
+    meta = tomllib.loads((ROOT / "pyproject.toml").read_text())["project"]
+    assert manifest["version"] == meta["version"]
+    assert set(manifest["requirements"]) <= set(meta["dependencies"])
+
+
+def test_ci_matrix_uses_offline_services():
+    config = yaml.safe_load((ROOT / "compose.yaml").read_text())
+    workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
+    assert workflow["permissions"] == {"contents": "read"}
+    services = config["services"]
+    assert set(services) == {"test", "test-2025-10-4", "runtime", "hassfest"}
+    assert all(x["network_mode"] == "none" for x in services.values())
+    assert all("@sha256:" in services[x]["image"] for x in ("runtime", "hassfest"))
+    configs = workflow["jobs"]["test"]["strategy"]["matrix"]["include"]
+    assert {(c["service"], c["ha"], c["python"]) for c in configs} == {
+        ("test", "2026.12.3", "3.14"),
+        ("test-2025-10-4", "2025.10.4", "3.13"),
+    }
+    for row in configs:
+        assert services[row["service"]]["image"].endswith(":ha-" + row["ha"])
+        lock = (
+            ROOT / "docker" / ("requirements-" + row["python"] + ".lock")
+        ).read_text()
+        assert "homeassistant==" + row["ha"] + " " in lock
+    assert "--cov-fail-under=99.50" in (ROOT / "pytest.ini").read_text()
+
+
+def test_manual_examples_and_local_links():
+    for path in (ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))):
+        text = path.read_text()
+        for link in re.findall(r"\]\(([^)]+)\)", text):
+            if not link.startswith("https://"):
+                target = (path.parent / link.split("#")[0]).resolve()
+                assert target.is_relative_to(ROOT) and target.exists(), link
+    from_example = (
+        (ROOT / "docs" / "passaggio.md")
+        .read_text()
+        .split("```json\n")[1]
+        .split("```")[0]
+    )
+    assert compare(json.loads(from_example)) == {
+        "candidates": {"sensor.ritardo": "sensor.ritardo_2"},
+        "unmatched_old": [],
+        "unmatched_new": [],
+    }

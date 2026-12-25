@@ -1,0 +1,61 @@
+name: vz-candy-cbdo
+
+x-test: &test
+  network_mode: none
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+  volumes:
+    - type: bind
+      source: .
+      target: /workspace
+      read_only: true
+  command:
+    - python
+    - -m
+    - pytest
+    - -q
+    - -p
+    - no:cacheprovider
+    - -ra
+
+services:
+  test:
+    <<: *test
+    image: ${VZ_TEST_IMAGE:-vz-cbdo-test}:ha-2026.12.3
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+
+  test-2025-10-4:
+    <<: *test
+    image: ${VZ_TEST_IMAGE:-vz-cbdo-test}:ha-2025.10.4
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        PYTHON_IMAGE: python:3.13.11-trixie@sha256:0bdd3589686203ef2d3d7475237311070fb92ff9413c5f0c67cf280d1f166dc9
+        TEST_LOCK: requirements-3.13.lock
+
+  hassfest:
+    image: ghcr.io/home-assistant/hassfest@sha256:26397c976eabb4f614cb11359c84afab05eb17c53b633a0ef4a891e00c5fdc94
+    platform: linux/amd64
+    network_mode: none
+    working_dir: /github/workspace
+    volumes:
+      - .:/github/workspace:ro
+
+  runtime:
+    image: ghcr.io/home-assistant/home-assistant:2026.12.3@sha256:fa89e5dd48140095bf5294949a4c8fdf5fd1bcf25bd2ef5b94638a68a140bbae
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    environment:
+      PYTHONPATH: /workspace
+      PYTHONDONTWRITEBYTECODE: "1"
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - type: bind
+        source: .
+        target: /workspace
+        read_only: true
+    entrypoint: [python, /workspace/docker/check_ha_runtime.py]

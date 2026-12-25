@@ -1,0 +1,108 @@
+"""Telemetry validity, deferred polling and timing for CBDO controls."""
+
+from __future__ import annotations
+
+from collections.abc import Callable
+from datetime import UTC, datetime, timedelta
+import logging
+import time
+from typing import Any
+
+from homeassistant.core import HomeAssistant
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+
+from .client import CandyClient
+from .client.model import MachineState, WashingMachineStatus
+
+COMMAND_STATUS_MAX_AGE = 90
+STATUS_CACHE_MAX_AGE = 360
+
+
+class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
+    """Track confirmed device state independently of the write queue."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        logger: logging.Logger,
+        name: str,
+        update_interval: timedelta,
+        update_method: Callable[[], Any],
+        client: CandyClient,
+    ) -> None:
+        super().__init__(
+            hass,
+            logger,
+            name=name,
+            update_interval=update_interval,
+            update_method=update_method,
+        )
+        self.client = client
+        # Only a successful read confirms reachability for remote commands.
+        self._status_confirmed = False
+        self._deferred_status: object | None = None
+        self.last_successful_read: datetime | None = None
+        self._last_successful_read_monotonic: float | None = None
+        self.wash_scheduled_start: datetime | None = None
+        self.statistics_pending = False
+
+    @property
+    def status_confirmed(self) -> bool:
+        """Whether the latest poll produced a real status."""
+        return self._status_confirmed
+
+    @status_confirmed.setter
+    def status_confirmed(self, confirmed: bool) -> None:
+        # A real result (including NO GET or a failure) ends any deferral.
+        self._deferred_status = None
+        self._status_confirmed = confirmed
+
+    def defer_status_poll(self) -> None:
+        """Remember the exact snapshot only for a command already in flight."""
+        if self.status_confirmed and not self.statistics_pending:
+            self._deferred_status = self.data
+        self._status_confirmed = False
+
+    def confirm_status_read(self, status: object) -> None:
+        """Record a real, successfully decoded appliance status, never cache."""
+        self.last_successful_read = datetime.now(UTC)
+        self._last_successful_read_monotonic = time.monotonic()
+        self.status_confirmed = True
+        if self.client.delay_in_hours and isinstance(status, WashingMachineStatus):
+            delay = status.delay_value or 0
+            if status.machine_state != MachineState.DELAYED_START_PROGRAMMED:
+                self.wash_scheduled_start = None
+            elif self.wash_scheduled_start is None and delay > 0:
+                # Whole-hour countdown values cannot refine the original start time.
+                self.wash_scheduled_start = self.last_successful_read + timedelta(
+                    minutes=delay
+                )
+
+    @property
+    def status_age(self) -> float | None:
+        """Return the elapsed seconds since the last confirmed device response."""
+        if self._last_successful_read_monotonic is None:
+            return None
+        return time.monotonic() - self._last_successful_read_monotonic
+
+    @property
+    def status_fresh(self) -> bool:
+        """Reject remote commands if an otherwise confirmed read has aged out."""
+        return self.status_confirmed and self._within_command_window()
+
+    def deferred_command_valid(self, snapshot: object) -> bool:
+        """Allow reuse only for the original snapshot, without renewing its age."""
+        return (
+            snapshot is not None
+            and snapshot is self._deferred_status
+            and snapshot is self.data
+            and self._within_command_window()
+        )
+
+    def _within_command_window(self) -> bool:
+        age = self.status_age
+        return (
+            not self.statistics_pending
+            and age is not None
+            and age <= COMMAND_STATUS_MAX_AGE
+        )

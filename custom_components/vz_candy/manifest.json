@@ -1,0 +1,21 @@
+{
+  "domain": "vz_candy",
+  "name": "VZ Candy CBDO485TWME/1-S",
+  "categories": [
+    "appliances_cleaning"
+  ],
+  "codeowners": [
+    "@Victtor968"
+  ],
+  "config_flow": true,
+  "dependencies": [],
+  "documentation": "https://github.com/Victtor968/VZ-Candy",
+  "integration_type": "device",
+  "iot_class": "local_polling",
+  "requirements": [
+    "backoff~=2.2.1",
+    "aiolimiter~=1.2.1"
+  ],
+  "single_config_entry": true,
+  "version": "0.1.0"
+}

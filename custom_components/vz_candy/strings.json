@@ -1,0 +1,231 @@
+{
+  "title": "VZ Candy CBDO485TWME/1-S",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Candy CBDO485TWME/1-S",
+        "description": "Check the rating plate. Enter the local IPv4 address and 16-character key. Disable the existing Candy entry before reusing its programs. Controls require a catalog for this model.",
+        "data": {
+          "ip_address": "Private IPv4 address",
+          "password": "Local key",
+          "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
+          "control": "Enable local controls",
+          "reuse": "Copy the catalog from the disabled Candy entry",
+          "catalog": "Alternative local JSON catalog"
+        }
+      },
+      "reconfigure": {
+        "title": "Candy CBDO485TWME/1-S",
+        "description": "Check the rating plate. Enter the local IPv4 address and 16-character key. Disable the existing Candy entry before reusing its programs. Controls require a catalog for this model.",
+        "data": {
+          "ip_address": "Private IPv4 address",
+          "password": "Local key",
+          "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
+          "control": "Enable local controls",
+          "reuse": "Copy the catalog from the disabled Candy entry",
+          "catalog": "Alternative local JSON catalog"
+        }
+      }
+    },
+    "error": {
+      "invalid": "Check model, address, key and catalog availability. Disable the previous entry.",
+      "cannot_connect": "No valid telemetry. Check the network and key."
+    },
+    "abort": {
+      "already_configured": "Washer-dryer already configured",
+      "wrong_device": "Use the same local address",
+      "reconfigure_successful": "Configuration updated"
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "remote_control": {
+        "name": "Remote control"
+      }
+    },
+    "sensor": {
+      "washing_machine": {
+        "name": "Washing machine"
+      },
+      "washer_dryer": {
+        "name": "Washer dryer"
+      },
+      "wash_program": {
+        "name": "Wash program"
+      },
+      "wash_program_description": {
+        "name": "Program description"
+      },
+      "wash_cycle_status": {
+        "name": "Wash cycle status"
+      },
+      "wash_remaining_time": {
+        "name": "Wash cycle remaining time"
+      },
+      "wash_temperature": {
+        "name": "Wash temperature"
+      },
+      "wash_spin_speed": {
+        "name": "Wash spin speed"
+      },
+      "wash_fill_level": {
+        "name": "Wash fill level"
+      },
+      "wash_error_code": {
+        "name": "Wash error code"
+      },
+      "wash_delay_start": {
+        "name": "Wash delay start"
+      },
+      "wash_ntc_water": {
+        "name": "Wash NTC water"
+      },
+      "wash_ntc_drum": {
+        "name": "Wash NTC drum"
+      },
+      "wash_motor_frequency": {
+        "name": "Wash motor frequency"
+      },
+      "wash_total_cycles": {
+        "name": "Total wash cycles"
+      },
+      "wash_dry_total_cycles": {
+        "name": "Total drying cycles"
+      },
+      "wash_soil_level": {
+        "name": "Wash stain level",
+        "state": {
+          "low": "Low",
+          "normal": "Normal",
+          "high": "High"
+        }
+      },
+      "wash_dry_target": {
+        "name": "Dry target",
+        "state": {
+          "no_dry": "No dry",
+          "extra_dry": "Extra dry",
+          "iron_dry": "Iron dry",
+          "cupboard_dry": "Cupboard dry",
+          "cooldown": "Cooldown",
+          "120_minutes": "120 minutes",
+          "90_minutes": "90 minutes",
+          "60_minutes": "60 minutes",
+          "30_minutes": "30 minutes",
+          "wool_dry": "Wool dry"
+        }
+      },
+      "wash_estimated_duration": {
+        "name": "Estimated cycle duration"
+      },
+      "wash_scheduled_start": {
+        "name": "Wash scheduled start"
+      },
+      "wash_scheduled_finish": {
+        "name": "Wash scheduled finish"
+      },
+      "wash_liquid_detergent": {
+        "name": "Wash liquid detergent dose"
+      },
+      "wash_powder_detergent": {
+        "name": "Wash powder detergent dose"
+      },
+      "wash_cycle_capacity": {
+        "name": "Wash max cycle capacity"
+      }
+    },
+    "select": {
+      "wash_program_type": {
+        "name": "Program type",
+        "state": {
+          "washing": "Washing",
+          "drying": "Drying",
+          "wash_and_dry": "Washing & drying"
+        }
+      },
+      "wash_program_select": {
+        "name": "Wash program"
+      },
+      "wash_temp_select": {
+        "name": "Wash temperature"
+      },
+      "wash_spin_select": {
+        "name": "Wash spin speed"
+      },
+      "wash_soil_select": {
+        "name": "Wash stain level",
+        "state": {
+          "low": "Low",
+          "normal": "Normal",
+          "high": "High"
+        }
+      },
+      "wash_dry_select": {
+        "name": "Dry setting",
+        "state": {
+          "no_dry": "No dry",
+          "extra_dry": "Extra dry",
+          "iron_dry": "Iron dry",
+          "cupboard_dry": "Cupboard dry",
+          "120_minutes": "120 minutes",
+          "90_minutes": "90 minutes",
+          "60_minutes": "60 minutes",
+          "30_minutes": "30 minutes"
+        }
+      },
+      "wash_program_description": {
+        "name": "Program description"
+      }
+    },
+    "number": {
+      "wash_delay_number": {
+        "name": "Wash delay"
+      }
+    },
+    "switch": {
+      "wash_steam_switch": {
+        "name": "Wash steam"
+      },
+      "wash_nfc_switch": {
+        "name": "Special programs"
+      },
+      "wash_option_prewash": {
+        "name": "Prewash"
+      },
+      "wash_option_hygiene": {
+        "name": "Hygiene"
+      },
+      "wash_option_anticrease": {
+        "name": "Anti-crease"
+      },
+      "wash_option_goodnight": {
+        "name": "Good Night"
+      },
+      "wash_option_rinse_1": {
+        "name": "Extra rinse +1"
+      },
+      "wash_option_rinse_2": {
+        "name": "Extra rinse +2"
+      },
+      "wash_option_rinse_3": {
+        "name": "Extra rinse +3"
+      },
+      "wash_option_acquaplus": {
+        "name": "AquaPlus"
+      }
+    },
+    "button": {
+      "wash_start_button": {
+        "name": "Start wash"
+      },
+      "wash_stop_button": {
+        "name": "Stop wash"
+      }
+    }
+  },
+  "device": {
+    "washer_dryer": {
+      "name": "VZ Candy CBDO485TWME/1-S"
+    }
+  }
+}

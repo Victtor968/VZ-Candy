@@ -1,0 +1,480 @@
+from __future__ import annotations
+
+from typing import cast
+from urllib.parse import quote, urlencode
+
+from homeassistant.components.button import ButtonEntity
+from homeassistant.config_entries import ConfigEntry
+from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import HomeAssistantError
+from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
+
+from .client import (
+    CandyClient,
+    DownloadableProgram,
+    WashingMachineStatus,
+    WashingMachineWashProgram,
+    load_downloadable_programs,
+    parse_wash_programs,
+    resolve_downloadable_programs,
+)
+from .client.model import MachineState
+from .const import (
+    CONF_KEY_DOWNLOADABLE_PROGRAMS,
+    CONF_KEY_INTERFACE_TYPE,
+    CONF_KEY_MODE,
+    CONF_KEY_PROGRAM_LANGUAGE,
+    CONF_KEY_PROGRAMS,
+    DATA_KEY_CLIENT,
+    DATA_KEY_COORDINATOR,
+    DOMAIN,
+    DUALTECH_DRY_TARGET_TO_VALUE,
+    FLANGIA_PROGRAMS_TO_HIDE,
+    MODE_FULL_CONTROL,
+    PROGRAM_TYPE_DRYING,
+    PROGRAM_TYPE_WASH_AND_DRY,
+    PROGRAM_TYPE_WASHING,
+    PROGRAM_TYPES,
+    SOIL_LABELS_REVERSE,
+    UNIQUE_ID_WASH_DELAY_NUMBER,
+    UNIQUE_ID_WASH_DRY_SELECT,
+    UNIQUE_ID_WASH_NFC_SWITCH,
+    UNIQUE_ID_WASH_PROGRAM_SELECT,
+    UNIQUE_ID_WASH_PROGRAM_TYPE_SELECT,
+    UNIQUE_ID_WASH_SOIL_SELECT,
+    UNIQUE_ID_WASH_SPIN_SELECT,
+    UNIQUE_ID_WASH_START_BUTTON,
+    UNIQUE_ID_WASH_STEAM_SWITCH,
+    UNIQUE_ID_WASH_STOP_BUTTON,
+    UNIQUE_ID_WASH_TEMP_SELECT,
+    WASH_OPTIONS,
+)
+from .helpers import dry_target_value_for_interface, wash_device_info
+from .model_profiles import uses_cbdo_profile, washer_model_profile
+from .remote_button import CandyRemoteButton
+
+
+async def async_setup_entry(
+    hass: HomeAssistant, config_entry: ConfigEntry, async_add_entities
+) -> None:
+    config_id = config_entry.entry_id
+    coordinator: DataUpdateCoordinator = hass.data[DOMAIN][config_id][
+        DATA_KEY_COORDINATOR
+    ]
+    client: CandyClient = hass.data[DOMAIN][config_id][DATA_KEY_CLIENT]
+
+    if config_entry.data.get(CONF_KEY_MODE) != MODE_FULL_CONTROL:
+        return
+
+    if not isinstance(coordinator.data, WashingMachineStatus):
+        return
+
+    programs = parse_wash_programs(config_entry.data.get(CONF_KEY_PROGRAMS, []))
+    raw_dl = config_entry.data.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
+    nfc_entries = resolve_downloadable_programs(
+        load_downloadable_programs(raw_dl),
+        programs,
+        cbdo=uses_cbdo_profile(config_entry.data),
+    )
+
+    buttons: list[ButtonEntity] = [
+        WashStartButton(coordinator, config_entry, client, programs, nfc_entries),
+        WashStopButton(coordinator, config_entry, client),
+    ]
+    async_add_entities(buttons)
+
+
+def _build_dualtech_start_params(
+    program: WashingMachineWashProgram,
+    temp: int,
+    soil: int,
+    spin: int,
+    opt_mask: int,
+    steam: bool,
+    dry: int,
+    recipe_id: str | int,
+    delay_minutes: int,
+    *,
+    use_combined_dry_parameter: bool = False,
+) -> dict[str, str | int]:
+    """Build URL parameters for starting a wash cycle on DualTech platforms."""
+    params: dict[str, str | int] = {
+        "Write": 1,
+        "Pa": 0,
+        "Sel": 0,
+        "PrNm": program.selector_position,
+    }
+    if not 0 <= delay_minutes <= 1380 or delay_minutes % 60:
+        raise ValueError("Invalid delay")
+    delay_hours = delay_minutes // 60
+    if delay_hours > 0:
+        params["DelMd"] = 1
+        params["DelVl"] = delay_hours
+    else:
+        params["StSt"] = 1
+
+    effective_opt_mask = opt_mask
+    if not program.is_dry:
+        if temp not in (program.default_temperature, 255):
+            params["TmpTgt"] = temp
+            params["TmpDf"] = program.default_temperature
+
+        effective_soil = soil
+        if effective_soil == 9:
+            effective_soil = program.min_soil_level
+        if effective_soil not in (program.default_soil_level, 255):
+            if temp == 90 and effective_soil == 1:
+                effective_soil = 2
+            params["SLevTgt"] = effective_soil
+
+        if spin not in (program.default_spin_speed, 255):
+            params["SpdTgt"] = spin // 100
+            params["SpdDef"] = program.default_spin_speed // 100
+
+    if effective_opt_mask > 0:
+        params["OptMsk"] = effective_opt_mask
+
+    params["Stm"] = 1 if steam else 0
+
+    # Only the combined mode uses Dry. Standalone drying uses Option.
+    params["Dry" if use_combined_dry_parameter and not program.is_dry else "Option"] = (
+        dry
+    )
+    params["RecipeId"] = recipe_id
+    params["CheckUpState"] = 0
+    return params
+
+
+def _build_dualtech_stop_params(program: int) -> dict[str, int]:
+    """Build URL parameters for stopping a wash cycle on DualTech platforms."""
+    return {
+        "Write": 1,
+        "StSt": 0,
+        "DelMd": 0,
+        "PrNm": program,
+    }
+
+
+class CandyWashButtonBase(CandyRemoteButton):
+    _attr_has_entity_name = True
+
+    _appliance_name = "washer"
+
+    @property
+    def device_info(self) -> DeviceInfo:
+        return wash_device_info(self.config_entry)
+
+
+class WashStartButton(CandyWashButtonBase):
+    _attr_translation_key = "wash_start_button"
+
+    def __init__(
+        self,
+        coordinator: DataUpdateCoordinator,
+        config_entry: ConfigEntry,
+        client: CandyClient,
+        programs: list[WashingMachineWashProgram],
+        nfc_entries: list[tuple[DownloadableProgram, WashingMachineWashProgram]],
+    ) -> None:
+        super().__init__(coordinator, config_entry, client)
+        self._programs = programs
+        self._nfc_entries = nfc_entries
+
+    @property
+    def unique_id(self) -> str:
+        return UNIQUE_ID_WASH_START_BUTTON.format(self.config_id)
+
+    @property
+    def icon(self) -> str:
+        return "mdi:play-circle-outline"
+
+    @property
+    def available(self) -> bool:
+        if not super().available:
+            return False
+        status = cast(WashingMachineStatus, self.coordinator.data)
+        # Simply-Fi app allows cycle start in IDLE or FINISHED states (CandyWasher.updateWithStatus, credit: Cessibear)
+        return status.machine_state in {
+            MachineState.IDLE,
+            MachineState.FINISHED1,
+            MachineState.FINISHED2,
+        }
+
+    def _get_dry_target(self, registry: er.EntityRegistry) -> int:
+        entity_id = registry.async_get_entity_id(
+            "select", DOMAIN, UNIQUE_ID_WASH_DRY_SELECT.format(self.config_id)
+        )
+        if entity_id is None:
+            return 0
+        state = self.hass.states.get(entity_id)
+        if state is None or state.state in ("unavailable", "unknown"):
+            return 0
+        if state.state in DUALTECH_DRY_TARGET_TO_VALUE:
+            return dry_target_value_for_interface(
+                state.state, self.config_entry.data[CONF_KEY_INTERFACE_TYPE]
+            )
+        raise ValueError(f"Unknown dry target: {state.state}")
+
+    async def async_press(self) -> None:
+        registry = er.async_get(self.hass)
+        dry = self._get_dry_target(registry)
+
+        def _get_state(unique_id_template: str) -> str | None:
+            entity_id = registry.async_get_entity_id(
+                "select", DOMAIN, unique_id_template.format(self.config_id)
+            )
+            if entity_id is None:
+                return None
+            state = self.hass.states.get(entity_id)
+            return state.state if state else None
+
+        def _get_number(unique_id_template: str) -> int:
+            entity_id = registry.async_get_entity_id(
+                "number", DOMAIN, unique_id_template.format(self.config_id)
+            )
+            state = self.hass.states.get(entity_id) if entity_id else None
+            try:
+                value = float(state.state) if state else -1
+            except ValueError as err:
+                raise HomeAssistantError("Invalid delay") from err
+            if not 0 <= value <= 1380 or value % 60:
+                raise HomeAssistantError(
+                    "Select an explicit valid delay before starting"
+                )
+            return int(value)
+
+        self._require_available()
+        program_type = _get_state(UNIQUE_ID_WASH_PROGRAM_TYPE_SELECT)
+        if program_type not in PROGRAM_TYPES or (
+            program_type == PROGRAM_TYPE_WASHING and dry
+        ):
+            raise HomeAssistantError("Inconsistent washing or drying selection")
+        program_name = _get_state(UNIQUE_ID_WASH_PROGRAM_SELECT)
+        lang = self.config_entry.data.get(
+            CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
+        )
+        matches = [p for p in self._programs if p.localized_name(lang) == program_name]
+        if len(matches) > 1:
+            raise HomeAssistantError("Ambiguous program label in local catalog")
+        program = matches[0] if matches else None
+        if program and (
+            program.name in FLANGIA_PROGRAMS_TO_HIDE
+            or "autoclean" in program.name.lower()
+        ):
+            raise HomeAssistantError("Maintenance commands are disabled")
+
+        if program is None:
+            nfc_switch_id = registry.async_get_entity_id(
+                "switch", DOMAIN, UNIQUE_ID_WASH_NFC_SWITCH.format(self.config_id)
+            )
+            nfc_switch_state = (
+                self.hass.states.get(nfc_switch_id) if nfc_switch_id else None
+            )
+            nfc_active = nfc_switch_state is not None and nfc_switch_state.state == "on"
+            nfc_match = next(
+                (
+                    (nfc, base)
+                    for nfc, base in self._nfc_entries
+                    if nfc_active and nfc.category_prefixed(lang) == program_name
+                ),
+                None,
+            )
+            if nfc_match is None:
+                raise ValueError(
+                    f"Cannot start: program '{program_name}' not found in catalog"
+                )
+            if program_type != PROGRAM_TYPE_WASHING:
+                raise HomeAssistantError("Downloadable recipes only support washing")
+            nfc, base = nfc_match
+            if (
+                len(
+                    [
+                        recipe
+                        for recipe, _ in self._nfc_entries
+                        if recipe.category_prefixed(lang) == program_name
+                    ]
+                )
+                != 1
+            ):
+                raise HomeAssistantError("Ambiguous recipe label in local catalog")
+            if not (
+                1 <= nfc.position <= 255
+                and 0 <= nfc.options <= 255
+                and 0 <= nfc.temperature <= 90
+                and (nfc.spin_speed is None or 0 <= nfc.spin_speed <= 1400)
+            ):
+                raise HomeAssistantError("Invalid additional recipe settings")
+            delay = int(_get_number(UNIQUE_ID_WASH_DELAY_NUMBER))
+            opt_mask = 0
+            for bitmask, _translation_key, uid_suffix, _name in WASH_OPTIONS:
+                switch_entity_id = registry.async_get_entity_id(
+                    "switch", DOMAIN, f"{self.config_id}-{uid_suffix}"
+                )
+                switch_state = (
+                    self.hass.states.get(switch_entity_id) if switch_entity_id else None
+                )
+                if switch_state and switch_state.state == "on":
+                    opt_mask |= bitmask
+            steam_entity_id = registry.async_get_entity_id(
+                "switch", DOMAIN, UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id)
+            )
+            steam_state = (
+                self.hass.states.get(steam_entity_id) if steam_entity_id else None
+            )
+            steam = steam_state.state == "on" if steam_state else False
+            soil_target = nfc.resolve_soil_target(base)
+            spin_target = (
+                nfc.spin_speed if nfc.spin_speed is not None else base.max_spin_speed
+            )
+            params = _build_dualtech_start_params(
+                base,
+                nfc.temperature,
+                soil_target,
+                spin_target,
+                nfc.options | opt_mask,
+                steam,
+                dry,
+                nfc.recipe_id,
+                delay,
+            )
+            await self._send_command_and_refresh(
+                urlencode(params, quote_via=quote), start=True
+            )
+            return
+
+        temp_str = _get_state(UNIQUE_ID_WASH_TEMP_SELECT)
+        spin_str = _get_state(UNIQUE_ID_WASH_SPIN_SELECT)
+        soil_str = _get_state(UNIQUE_ID_WASH_SOIL_SELECT)
+        delay = int(_get_number(UNIQUE_ID_WASH_DELAY_NUMBER))
+
+        try:
+            temp = (
+                int(temp_str)
+                if temp_str is not None and temp_str not in ("unavailable", "unknown")
+                else program.default_temperature
+            )
+        except (ValueError, TypeError) as err:
+            raise HomeAssistantError("Invalid temperature") from err
+
+        try:
+            spin = (
+                int(spin_str)
+                if spin_str is not None and spin_str not in ("unavailable", "unknown")
+                else program.default_spin_speed
+            )
+        except (ValueError, TypeError) as err:
+            raise HomeAssistantError("Invalid spin") from err
+
+        if temp != 255 and not 0 <= temp <= min(program.max_temperature, 90):
+            raise HomeAssistantError("Invalid temperature for this program")
+        if spin != 255 and (
+            spin % 100 or not 0 <= spin <= min(program.max_spin_speed, 1400)
+        ):
+            raise HomeAssistantError("Invalid spin for this program")
+        if program.min_soil_level < program.max_soil_level:
+            try:
+                soil = (
+                    SOIL_LABELS_REVERSE[soil_str]
+                    if soil_str is not None
+                    and soil_str not in ("unavailable", "unknown")
+                    else program.default_soil_level
+                )
+            except KeyError as err:
+                raise HomeAssistantError("Invalid soil level") from err
+        else:
+            soil = program.default_soil_level
+
+        if soil == 9 or (program.max_soil_level > 0 and soil > program.max_soil_level):
+            soil = program.min_soil_level
+
+        if program.is_dry != (program_type == PROGRAM_TYPE_DRYING):
+            raise HomeAssistantError("Inconsistent program type")
+        if (
+            program_type == PROGRAM_TYPE_WASH_AND_DRY
+            and program.dry_supported
+            and dry == 0
+        ):
+            raise ValueError(
+                "Cannot start wash and dry cycle without a valid dry target setting"
+            )
+
+        if program.is_dry:
+            if dry == 0:
+                raise ValueError(
+                    "Cannot start drying cycle without a valid dry target setting"
+                )
+            temp = 0
+            spin = 0
+            soil = 0
+            steam = False
+            opt_mask = 0
+        else:
+            steam_entity_id = registry.async_get_entity_id(
+                "switch", DOMAIN, UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id)
+            )
+            steam_state = (
+                self.hass.states.get(steam_entity_id) if steam_entity_id else None
+            )
+            steam = steam_state.state == "on" if steam_state else False
+
+            opt_mask = 0
+            for bitmask, _translation_key, uid_suffix, _name in WASH_OPTIONS:
+                switch_entity_id = registry.async_get_entity_id(
+                    "switch", DOMAIN, f"{self.config_id}-{uid_suffix}"
+                )
+                switch_state = (
+                    self.hass.states.get(switch_entity_id) if switch_entity_id else None
+                )
+                if switch_state and switch_state.state == "on":
+                    opt_mask |= bitmask
+
+        profile = washer_model_profile(self.config_entry.data, allow_local=False)
+        use_combined_dry_parameter = (
+            program_type == PROGRAM_TYPE_WASH_AND_DRY
+            and program.is_wash_and_dry
+            and dry in profile.combined_dry_targets
+        )
+        if program_type == PROGRAM_TYPE_WASH_AND_DRY and not use_combined_dry_parameter:
+            raise HomeAssistantError("Unsupported combined program or drying level")
+        params = _build_dualtech_start_params(
+            program,
+            temp,
+            soil,
+            spin,
+            opt_mask,
+            steam,
+            dry,
+            0,
+            delay,
+            use_combined_dry_parameter=use_combined_dry_parameter,
+        )
+        await self._send_command_and_refresh(
+            urlencode(params, quote_via=quote), start=True
+        )
+
+
+class WashStopButton(CandyWashButtonBase):
+    _attr_translation_key = "wash_stop_button"
+    _allow_cached_stop = True
+
+    @property
+    def unique_id(self) -> str:
+        return UNIQUE_ID_WASH_STOP_BUTTON.format(self.config_id)
+
+    @property
+    def icon(self) -> str:
+        return "mdi:stop-circle-outline"
+
+    @property
+    def available(self) -> bool:
+        if not super().available:
+            return False
+        status = cast(WashingMachineStatus, self.coordinator.data)
+        return status.machine_state not in {MachineState.IDLE, MachineState.OFF}
+
+    async def async_press(self) -> None:
+        status = cast(WashingMachineStatus, self.coordinator.data)
+        params = _build_dualtech_stop_params(status.program)
+        await self._send_command_and_refresh(urlencode(params, quote_via=quote))
