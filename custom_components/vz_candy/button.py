@@ -247,134 +247,108 @@ class WashStartButton(CandyWashButtonBase):
             )
         raise ValueError(f"Unknown dry target: {state.state}")
 
-    async def async_press(self) -> None:
-        registry = er.async_get(self.hass)
-        dry = self._get_dry_target(registry)
-
-        def _get_state(unique_id_template: str) -> str | None:
-            entity_id = registry.async_get_entity_id(
-                "select", DOMAIN, unique_id_template.format(self.config_id)
-            )
-            if entity_id is None:
-                return None
-            state = self.hass.states.get(entity_id)
-            return state.state if state else None
-
-        def _get_number(unique_id_template: str) -> int:
-            entity_id = registry.async_get_entity_id(
-                "number", DOMAIN, unique_id_template.format(self.config_id)
-            )
-            state = self.hass.states.get(entity_id) if entity_id else None
-            try:
-                value = float(state.state) if state else -1
-            except ValueError as err:
-                raise HomeAssistantError("Invalid delay") from err
-            if not 0 <= value <= 1380 or value % 60:
-                raise HomeAssistantError(
-                    "Select an explicit valid delay before starting"
-                )
-            return int(value)
-
-        self._require_available()
-        program_type = _get_state(UNIQUE_ID_WASH_PROGRAM_TYPE_SELECT)
-        if program_type not in PROGRAM_TYPES or (
-            program_type == PROGRAM_TYPE_WASHING and dry
-        ):
-            raise HomeAssistantError("Inconsistent washing or drying selection")
-        program_name = _get_state(UNIQUE_ID_WASH_PROGRAM_SELECT)
-        lang = self.config_entry.data.get(
-            CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
+    def _get_state(
+        self, registry: er.EntityRegistry, unique_id_template: str
+    ) -> str | None:
+        entity_id = registry.async_get_entity_id(
+            "select", DOMAIN, unique_id_template.format(self.config_id)
         )
-        matches = [p for p in self._programs if p.localized_name(lang) == program_name]
-        if len(matches) > 1:
-            raise HomeAssistantError("Ambiguous program label in local catalog")
-        program = matches[0] if matches else None
-        if program and (
-            program.name in FLANGIA_PROGRAMS_TO_HIDE
-            or "autoclean" in program.name.lower()
-        ):
-            raise HomeAssistantError("Maintenance commands are disabled")
+        if entity_id is None:
+            return None
+        state = self.hass.states.get(entity_id)
+        return state.state if state else None
 
-        if program is None:
-            nfc_switch_id = registry.async_get_entity_id(
-                "switch", DOMAIN, UNIQUE_ID_WASH_NFC_SWITCH.format(self.config_id)
-            )
-            nfc_switch_state = (
-                self.hass.states.get(nfc_switch_id) if nfc_switch_id else None
-            )
-            nfc_active = nfc_switch_state is not None and nfc_switch_state.state == "on"
-            nfc_match = next(
-                (
-                    (nfc, base)
-                    for nfc, base in self._nfc_entries
-                    if nfc_active and nfc.category_prefixed(lang) == program_name
-                ),
-                None,
-            )
-            if nfc_match is None:
-                raise ValueError(
-                    f"Cannot start: program '{program_name}' not found in catalog"
-                )
-            if program_type != PROGRAM_TYPE_WASHING:
-                raise HomeAssistantError("Downloadable recipes only support washing")
-            nfc, base = nfc_match
-            if (
-                len(
-                    [
-                        recipe
-                        for recipe, _ in self._nfc_entries
-                        if recipe.category_prefixed(lang) == program_name
-                    ]
-                )
-                != 1
-            ):
-                raise HomeAssistantError("Ambiguous recipe label in local catalog")
-            _validate_recipe_settings(nfc, base)
-            delay = int(_get_number(UNIQUE_ID_WASH_DELAY_NUMBER))
-            opt_mask = 0
-            for bitmask, _translation_key, uid_suffix, _name in WASH_OPTIONS:
-                switch_entity_id = registry.async_get_entity_id(
-                    "switch", DOMAIN, f"{self.config_id}-{uid_suffix}"
-                )
-                switch_state = (
-                    self.hass.states.get(switch_entity_id) if switch_entity_id else None
-                )
-                if switch_state and switch_state.state == "on":
-                    opt_mask |= bitmask
-            steam_entity_id = registry.async_get_entity_id(
-                "switch", DOMAIN, UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id)
-            )
-            steam_state = (
-                self.hass.states.get(steam_entity_id) if steam_entity_id else None
-            )
-            steam = steam_state.state == "on" if steam_state else False
-            if opt_mask & ~base.available_options or (steam and not base.steam):
-                raise HomeAssistantError("Unsupported program options")
-            soil_target = nfc.resolve_soil_target(base)
-            spin_target = (
-                nfc.spin_speed if nfc.spin_speed is not None else base.max_spin_speed
-            )
-            params = _build_dualtech_start_params(
-                base,
-                nfc.temperature,
-                soil_target,
-                spin_target,
-                nfc.options | opt_mask,
-                steam,
-                dry,
-                nfc.recipe_id,
-                delay,
-            )
-            await self._send_command_and_refresh(
-                urlencode(params, quote_via=quote), start=True
-            )
-            return
+    def _get_delay(self, registry: er.EntityRegistry) -> int:
+        entity_id = registry.async_get_entity_id(
+            "number", DOMAIN, UNIQUE_ID_WASH_DELAY_NUMBER.format(self.config_id)
+        )
+        state = self.hass.states.get(entity_id) if entity_id else None
+        try:
+            value = float(state.state) if state else -1
+        except ValueError as err:
+            raise HomeAssistantError("Invalid delay") from err
+        if not 0 <= value <= 1380 or value % 60:
+            raise HomeAssistantError("Select an explicit valid delay before starting")
+        return int(value)
 
-        temp_str = _get_state(UNIQUE_ID_WASH_TEMP_SELECT)
-        spin_str = _get_state(UNIQUE_ID_WASH_SPIN_SELECT)
-        soil_str = _get_state(UNIQUE_ID_WASH_SOIL_SELECT)
-        delay = int(_get_number(UNIQUE_ID_WASH_DELAY_NUMBER))
+    def _selected_options(
+        self, registry: er.EntityRegistry, program: WashingMachineWashProgram
+    ) -> tuple[int, bool]:
+        """Validate manual switches against the program, before recipe defaults."""
+        opt_mask = 0
+        for bitmask, _translation_key, uid_suffix, _name in WASH_OPTIONS:
+            switch_entity_id = registry.async_get_entity_id(
+                "switch", DOMAIN, f"{self.config_id}-{uid_suffix}"
+            )
+            switch_state = (
+                self.hass.states.get(switch_entity_id) if switch_entity_id else None
+            )
+            if switch_state and switch_state.state == "on":
+                opt_mask |= bitmask
+        steam_entity_id = registry.async_get_entity_id(
+            "switch", DOMAIN, UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id)
+        )
+        steam_state = self.hass.states.get(steam_entity_id) if steam_entity_id else None
+        steam = steam_state.state == "on" if steam_state else False
+        if opt_mask & ~program.available_options or (steam and not program.steam):
+            raise HomeAssistantError("Unsupported program options")
+        return opt_mask, steam
 
+    def _recipe_params(
+        self,
+        registry: er.EntityRegistry,
+        program_name: str | None,
+        lang: str,
+        program_type: str,
+        dry: int,
+    ) -> dict[str, str | int]:
+        """Resolve exactly one enabled washing recipe and validate its base."""
+        nfc_switch_id = registry.async_get_entity_id(
+            "switch", DOMAIN, UNIQUE_ID_WASH_NFC_SWITCH.format(self.config_id)
+        )
+        nfc_switch_state = (
+            self.hass.states.get(nfc_switch_id) if nfc_switch_id else None
+        )
+        nfc_active = nfc_switch_state is not None and nfc_switch_state.state == "on"
+        matches = [
+            (nfc, base)
+            for nfc, base in self._nfc_entries
+            if nfc_active and nfc.category_prefixed(lang) == program_name
+        ]
+        if not matches:
+            raise ValueError(
+                f"Cannot start: program '{program_name}' not found in catalog"
+            )
+        if program_type != PROGRAM_TYPE_WASHING:
+            raise HomeAssistantError("Downloadable recipes only support washing")
+        if len(matches) != 1:
+            raise HomeAssistantError("Ambiguous recipe label in local catalog")
+        nfc, base = matches[0]
+        _validate_recipe_settings(nfc, base)
+        delay = self._get_delay(registry)
+        opt_mask, steam = self._selected_options(registry, base)
+        soil_target = nfc.resolve_soil_target(base)
+        spin_target = (
+            nfc.spin_speed if nfc.spin_speed is not None else base.max_spin_speed
+        )
+        return _build_dualtech_start_params(
+            base,
+            nfc.temperature,
+            soil_target,
+            spin_target,
+            nfc.options | opt_mask,
+            steam,
+            dry,
+            nfc.recipe_id,
+            delay,
+        )
+
+    @staticmethod
+    def _temperature_and_spin(
+        program: WashingMachineWashProgram,
+        temp_str: str | None,
+        spin_str: str | None,
+    ) -> tuple[int, int]:
         try:
             temp = (
                 int(temp_str)
@@ -405,6 +379,10 @@ class WashStartButton(CandyWashButtonBase):
             spin % 100 or not 0 <= spin <= min(program.max_spin_speed, 1400)
         ):
             raise HomeAssistantError("Invalid spin for this program")
+        return temp, spin
+
+    @staticmethod
+    def _soil_level(program: WashingMachineWashProgram, soil_str: str | None) -> int:
         if program.min_soil_level < program.max_soil_level:
             try:
                 soil = (
@@ -420,6 +398,23 @@ class WashStartButton(CandyWashButtonBase):
 
         if soil == 9 or (program.max_soil_level > 0 and soil > program.max_soil_level):
             soil = program.min_soil_level
+
+        return soil
+
+    def _program_params(
+        self,
+        registry: er.EntityRegistry,
+        program: WashingMachineWashProgram,
+        program_type: str,
+        dry: int,
+    ) -> dict[str, str | int]:
+        """Validate a standard program in the selected wash or dry mode."""
+        temp_str = self._get_state(registry, UNIQUE_ID_WASH_TEMP_SELECT)
+        spin_str = self._get_state(registry, UNIQUE_ID_WASH_SPIN_SELECT)
+        soil_str = self._get_state(registry, UNIQUE_ID_WASH_SOIL_SELECT)
+        delay = self._get_delay(registry)
+        temp, spin = self._temperature_and_spin(program, temp_str, spin_str)
+        soil = self._soil_level(program, soil_str)
 
         if program.is_dry != (program_type == PROGRAM_TYPE_DRYING):
             raise HomeAssistantError("Inconsistent program type")
@@ -443,26 +438,7 @@ class WashStartButton(CandyWashButtonBase):
             steam = False
             opt_mask = 0
         else:
-            steam_entity_id = registry.async_get_entity_id(
-                "switch", DOMAIN, UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id)
-            )
-            steam_state = (
-                self.hass.states.get(steam_entity_id) if steam_entity_id else None
-            )
-            steam = steam_state.state == "on" if steam_state else False
-
-            opt_mask = 0
-            for bitmask, _translation_key, uid_suffix, _name in WASH_OPTIONS:
-                switch_entity_id = registry.async_get_entity_id(
-                    "switch", DOMAIN, f"{self.config_id}-{uid_suffix}"
-                )
-                switch_state = (
-                    self.hass.states.get(switch_entity_id) if switch_entity_id else None
-                )
-                if switch_state and switch_state.state == "on":
-                    opt_mask |= bitmask
-            if opt_mask & ~program.available_options or (steam and not program.steam):
-                raise HomeAssistantError("Unsupported program options")
+            opt_mask, steam = self._selected_options(registry, program)
 
         profile = washer_model_profile(self.config_entry.data, allow_local=False)
         use_combined_dry_parameter = (
@@ -472,7 +448,7 @@ class WashStartButton(CandyWashButtonBase):
         )
         if program_type == PROGRAM_TYPE_WASH_AND_DRY and not use_combined_dry_parameter:
             raise HomeAssistantError("Unsupported combined program or drying level")
-        params = _build_dualtech_start_params(
+        return _build_dualtech_start_params(
             program,
             temp,
             soil,
@@ -484,6 +460,37 @@ class WashStartButton(CandyWashButtonBase):
             delay,
             use_combined_dry_parameter=use_combined_dry_parameter,
         )
+
+    async def async_press(self) -> None:
+        registry = er.async_get(self.hass)
+        dry = self._get_dry_target(registry)
+
+        self._require_available()
+        program_type = self._get_state(registry, UNIQUE_ID_WASH_PROGRAM_TYPE_SELECT)
+        if program_type not in PROGRAM_TYPES or (
+            program_type == PROGRAM_TYPE_WASHING and dry
+        ):
+            raise HomeAssistantError("Inconsistent washing or drying selection")
+        program_name = self._get_state(registry, UNIQUE_ID_WASH_PROGRAM_SELECT)
+        lang = self.config_entry.data.get(
+            CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
+        )
+        matches = [p for p in self._programs if p.localized_name(lang) == program_name]
+        if len(matches) > 1:
+            raise HomeAssistantError("Ambiguous program label in local catalog")
+        program = matches[0] if matches else None
+        if program and (
+            program.name in FLANGIA_PROGRAMS_TO_HIDE
+            or "autoclean" in program.name.lower()
+        ):
+            raise HomeAssistantError("Maintenance commands are disabled")
+
+        if program is None:
+            params = self._recipe_params(
+                registry, program_name, lang, program_type, dry
+            )
+        else:
+            params = self._program_params(registry, program, program_type, dry)
         await self._send_command_and_refresh(
             urlencode(params, quote_via=quote), start=True
         )

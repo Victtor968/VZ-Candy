@@ -51,7 +51,7 @@ from .helpers import (
     get_appliance_error_notification_strings,
     restore_last_known_statistics as _restore_last_known_statistics,
 )
-from .model_profiles import uses_cbdo_profile, washer_model_profile
+from .model_profiles import WasherModelProfile, uses_cbdo_profile, washer_model_profile
 from .provisioning import validate_entry
 from .schedule import remember_start, restore_start
 from .statistics import CandyWashingStatisticsCoordinator
@@ -123,6 +123,256 @@ def _offline_washing_machine() -> WashingMachineStatus:
     )
 
 
+class _StatusPoll:
+    """Keep the last telemetry and failure history private to one entry."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        client: CandyClient,
+        profile: WasherModelProfile,
+        *,
+        cbdo: bool,
+    ) -> None:
+        self.hass = hass
+        self.entry_id = entry_id
+        self.profile = profile
+        self.cbdo = cbdo
+        # A registered entity identifies the appliance type even before it responds.
+        # Use an unconfirmed offline status so an existing entry can load without it.
+        self.last_known_status = _restore_last_known_status(hass, entry_id)
+        if self.last_known_status is not None:
+            _LOGGER.debug(
+                "Pre-populated last_known_status from HA state machine: %s",
+                type(self.last_known_status).__name__,
+            )
+
+        self.consecutive_timeouts = 0
+        self.first_no_get: float | None = None
+
+        self.coordinator = CBDOCoordinator(
+            hass,
+            _LOGGER,
+            name=DOMAIN,
+            update_interval=SCAN_INTERVAL_ACTIVE,
+            update_method=self.async_update,
+            client=client,
+        )
+
+    async def async_update(self) -> WashingMachineStatus:
+        coordinator = self.coordinator
+        entry = self.hass.data.get(DOMAIN, {}).get(self.entry_id, {})
+        if entry.get(DATA_KEY_WRITE_PENDING, 0) > 0 and (
+            self.cbdo or self.last_known_status is not None
+        ):
+            _LOGGER.debug(
+                "Skipping coordinator poll for %s: write operation pending", DOMAIN
+            )
+            coordinator.defer_status_poll()
+            if self.last_known_status is not None:
+                return self.last_known_status
+            raise UpdateFailed("Status read deferred: appliance command pending")
+
+        prev_state = getattr(self.last_known_status, "machine_state", None)
+        can_infer_off = (
+            prev_state in _OFF_INFERRED_STATES or prev_state == MachineState.OFF
+        )
+        # The short timeout includes the rate limiter and WiFi jitter. Active or
+        # scheduled cycles still use the full retry budget.
+        client = coordinator.client
+        try:
+            fetch = client.status() if can_infer_off else client.status_with_retry()
+            async with asyncio.timeout(7 if can_infer_off else 40):
+                status = await fetch
+                coordinator.confirm_status_read(status)
+                _LOGGER.debug("Fetched appliance status (%s)", type(status).__name__)
+                self.last_known_status = status
+                self.consecutive_timeouts = 0
+                self.first_no_get = None
+                coordinator.update_interval = self._poll_interval(status)
+                return status
+        except CandyStatusNotReady as err:
+            return self._not_ready(err)
+        except (TimeoutError, aiohttp.ClientError) as err:
+            return self._unreachable(err, prev_state, can_infer_off)
+        except Exception as err:
+            coordinator.status_confirmed = False
+            raise UpdateFailed(
+                f"Error communicating with API: {type(err).__name__}"
+            ) from err
+
+    def _poll_interval(self, status: WashingMachineStatus) -> timedelta:
+        if (
+            self.profile.active_poll_interval is not None
+            and isinstance(status, WashingMachineStatus)
+            and status.machine_state
+            in {
+                MachineState.RUNNING,
+                MachineState.PAUSED,
+                MachineState.DELAYED_START_SELECTION,
+                MachineState.DELAYED_START_PROGRAMMED,
+            }
+        ):
+            return self.profile.active_poll_interval
+        return SCAN_INTERVAL_ACTIVE
+
+    def _not_ready(self, err: CandyStatusNotReady) -> WashingMachineStatus:
+        # A reply confirms reachability only. Never renew the cached read's age.
+        self.coordinator.status_confirmed = False
+        self.consecutive_timeouts = 0
+        now = monotonic()
+        if self.first_no_get is None:
+            self.first_no_get = now
+        age = self.coordinator.status_age
+        if age is None:
+            # A restored offline status has no confirmed read timestamp.
+            age = now - self.first_no_get
+        if self.last_known_status is not None and age < STATUS_CACHE_MAX_AGE:
+            return self.last_known_status
+        self.last_known_status = None
+        raise UpdateFailed(str(err)) from err
+
+    def _unreachable(
+        self,
+        err: TimeoutError | aiohttp.ClientError,
+        prev_state: MachineState | None,
+        can_infer_off: bool,
+    ) -> WashingMachineStatus:
+        self.coordinator.status_confirmed = False
+        self.consecutive_timeouts += 1
+        last = self.last_known_status
+        if last is not None and prev_state == MachineState.DELAYED_START_PROGRAMMED:
+            # A transient dropout does not cancel a scheduled wash.
+            if self.consecutive_timeouts < MAX_CONSECUTIVE_TIMEOUTS:
+                return last
+            raise UpdateFailed("Unconfirmed delayed start") from err
+        if last is None or not can_infer_off:
+            raise UpdateFailed(
+                f"Error communicating with API: {type(err).__name__}"
+            ) from err
+
+        self.coordinator.update_interval = SCAN_INTERVAL_RESTING
+        if prev_state != MachineState.OFF:
+            if self.consecutive_timeouts < MAX_CONSECUTIVE_TIMEOUTS:
+                _LOGGER.debug(
+                    "Device at %s is unreachable (attempt %d/%d, last state: %s). "
+                    "Retrying in %s.",
+                    DOMAIN,
+                    self.consecutive_timeouts,
+                    MAX_CONSECUTIVE_TIMEOUTS,
+                    prev_state,
+                    SCAN_INTERVAL_RESTING,
+                )
+                return last
+            _LOGGER.debug(
+                "Device at %s is unreachable after %d attempts (last state: %s). "
+                "Assuming it was powered off.",
+                DOMAIN,
+                self.consecutive_timeouts,
+                prev_state,
+            )
+        self.last_known_status = _make_off_status(last)
+        return self.last_known_status
+
+
+class _StatisticsPoll:
+    """Coordinate counter reads with telemetry and pending appliance commands."""
+
+    def __init__(
+        self,
+        hass: HomeAssistant,
+        entry_id: str,
+        status: CBDOCoordinator,
+        *,
+        cbdo: bool,
+    ) -> None:
+        self.hass = hass
+        self.entry_id = entry_id
+        self.status = status
+        self.cbdo = cbdo
+        self.last_known_statistics = _restore_last_known_statistics(hass, entry_id)
+        self.coordinator = CandyWashingStatisticsCoordinator(
+            hass,
+            _LOGGER,
+            name=f"{DOMAIN}_statistics",
+            update_interval=timedelta(hours=1),
+            update_method=self.async_update,
+        )
+
+    async def async_update(self) -> WashingMachineStatistics | None:
+        entry = self.hass.data.get(DOMAIN, {}).get(self.entry_id, {})
+        if entry.get(DATA_KEY_WRITE_PENDING, 0) > 0 and (
+            self.cbdo or self.last_known_statistics is not None
+        ):
+            _LOGGER.debug("Skipping statistics poll: write operation pending")
+            if self.last_known_statistics is not None:
+                return self.last_known_statistics
+            raise UpdateFailed("Statistics deferred: appliance command pending")
+        if getattr(self.status.data, "machine_state", None) == MachineState.OFF:
+            # An offline washer without a cached counter remains unknown.
+            return self.last_known_statistics
+
+        domain_data = self.hass.data.setdefault(DOMAIN, {}).setdefault(
+            self.entry_id, {}
+        )
+        domain_data[DATA_KEY_WRITE_PENDING] = (
+            domain_data.get(DATA_KEY_WRITE_PENDING, 0) + 1
+        )
+        self.status.statistics_pending = True
+        try:
+            self.status.async_update_listeners()
+            self.coordinator.partial_read = False
+            return await self._async_fetch()
+        finally:
+            domain_data[DATA_KEY_WRITE_PENDING] -= 1
+            self.status.statistics_pending = False
+            self.status.async_update_listeners()
+
+    async def _async_fetch(self) -> WashingMachineStatistics | None:
+        stats_coordinator = self.coordinator
+        try:
+            async with asyncio.timeout(40):
+                stats = await self.status.client.statistics_with_retry()
+
+                previous = self.last_known_statistics or stats_coordinator.data
+                if previous is not None and stats.regresses(previous):
+                    stats_coordinator.statistics_stale = True
+                    return previous
+                stats_coordinator.statistics_prepare_rejected = False
+                stats_coordinator.statistics_stale = stats.total_drying_cycles is None
+                stats_coordinator.partial_read = stats.total_drying_cycles is None
+                self.last_known_statistics = stats
+                return stats
+        except CandyStatisticsPrepareRejected:
+            # A firmware response is not a transport failure or a new counter.
+            if not stats_coordinator.statistics_prepare_rejected:
+                _LOGGER.info(
+                    "Appliance rejected statistics preparation; preserving any confirmed counters"
+                )
+            stats_coordinator.statistics_prepare_rejected = True
+            stats_coordinator.statistics_stale = True
+            return self.last_known_statistics
+        except (
+            aiohttp.ClientError,
+            TimeoutError,
+            ValueError,
+            TypeError,
+            KeyError,
+        ) as err:
+            stats_coordinator.statistics_stale = True
+            self.status.status_confirmed = False
+            if self.last_known_statistics is not None:
+                _LOGGER.warning(
+                    "Failed to fetch statistics (%s); returning last known value.",
+                    type(err).__name__,
+                )
+                return self.last_known_statistics
+            raise UpdateFailed(
+                f"Error fetching statistics: {type(err).__name__}"
+            ) from err
+
+
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:
     """Set up Candy from a config entry."""
     if not supported_core():
@@ -156,155 +406,15 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         strict_legacy_statistics_prepare=profile.strict_legacy_statistics_prepare,
     )
 
-    # A registered entity identifies the appliance type even before it responds.
-    # Use an unconfirmed offline status so an existing entry can load without it.
-    last_known_status = _restore_last_known_status(hass, config_entry.entry_id)
-    if last_known_status is not None:
-        _LOGGER.debug(
-            "Pre-populated last_known_status from HA state machine: %s",
-            type(last_known_status).__name__,
-        )
-
-    consecutive_timeouts = 0
-    first_no_get: float | None = None
-
-    async def update_status():
-        nonlocal last_known_status, consecutive_timeouts, first_no_get
-        # Inhibit coordinator poll while write operation or post-command settling delay is active
-        entry_data_dict = hass.data.get(DOMAIN, {}).get(config_entry.entry_id, {})
-        if entry_data_dict.get(DATA_KEY_WRITE_PENDING, 0) > 0 and (
-            cbdo or last_known_status is not None
-        ):
-            _LOGGER.debug(
-                "Skipping coordinator poll for %s: write operation pending", DOMAIN
-            )
-            if isinstance(coordinator, CBDOCoordinator):
-                coordinator.defer_status_poll()
-            if last_known_status is not None:
-                return last_known_status
-            raise UpdateFailed("Status read deferred: appliance command pending")
-
-        prev_state = getattr(last_known_status, "machine_state", None)
-        is_already_off = prev_state == MachineState.OFF
-        can_infer_off = prev_state in _OFF_INFERRED_STATES or is_already_off
-        # When we can fall back to Off, use a short timeout — this cuts the stall caused by
-        # the OS TCP retransmit cycle (~13s) for offline devices. 7s is chosen to guarantee
-        # the rate limiter (max_rate=1, time_period=3s) clears before the HTTP request starts,
-        # plus margin for WiFi jitter and slow firmware. Live devices respond in <100ms.
-        poll_timeout = 7 if can_infer_off else 40
-        try:
-            # Use a single attempt (no backoff) when we can fall back to a cached Off status —
-            # retrying a connection error against an offline device just wastes time at startup.
-            fetch = client.status() if can_infer_off else client.status_with_retry()
-            async with asyncio.timeout(poll_timeout):
-                status = await fetch
-                if isinstance(coordinator, CBDOCoordinator):
-                    coordinator.confirm_status_read(status)
-                _LOGGER.debug("Fetched appliance status (%s)", type(status).__name__)
-                last_known_status = status
-                consecutive_timeouts = 0
-                first_no_get = None
-                coordinator.update_interval = SCAN_INTERVAL_ACTIVE
-                if (
-                    profile.active_poll_interval is not None
-                    and isinstance(status, WashingMachineStatus)
-                    and status.machine_state
-                    in {
-                        MachineState.RUNNING,
-                        MachineState.PAUSED,
-                        MachineState.DELAYED_START_SELECTION,
-                        MachineState.DELAYED_START_PROGRAMMED,
-                    }
-                ):
-                    coordinator.update_interval = profile.active_poll_interval
-                return status
-        except CandyStatusNotReady as err:
-            coordinator.status_confirmed = False
-            # A reply proves that the appliance is reachable, not that it is
-            # off or that the cached telemetry is current.
-            consecutive_timeouts = 0
-            now = monotonic()
-            if first_no_get is None:
-                first_no_get = now
-            age = coordinator.status_age
-            if age is None:
-                # A restored offline status has no confirmed read timestamp.
-                age = now - first_no_get
-            if last_known_status is not None and age < STATUS_CACHE_MAX_AGE:
-                return last_known_status
-            last_known_status = None
-            raise UpdateFailed(str(err)) from err
-        except (TimeoutError, aiohttp.ClientError) as err:
-            if isinstance(coordinator, CBDOCoordinator):
-                coordinator.status_confirmed = False
-            consecutive_timeouts += 1
-            resting_interval = SCAN_INTERVAL_RESTING
-            # is_already_off and can_infer_off are only True when
-            # last_known_status is not None; the explicit check is for the type checker.
-            if is_already_off and last_known_status is not None:
-                coordinator.update_interval = resting_interval
-                last_known_status = _make_off_status(last_known_status)
-                return last_known_status
-
-            if (
-                prev_state == MachineState.DELAYED_START_PROGRAMMED
-                and last_known_status is not None
-            ):
-                # A transient dropout does not cancel a scheduled wash. After three
-                # misses report unavailable instead of assuming it was turned off.
-                if consecutive_timeouts < MAX_CONSECUTIVE_TIMEOUTS:
-                    return last_known_status
-                raise UpdateFailed("Unconfirmed delayed start") from err
-            if can_infer_off and last_known_status is not None:
-                if consecutive_timeouts < MAX_CONSECUTIVE_TIMEOUTS:
-                    _LOGGER.debug(
-                        "Device at %s is unreachable (attempt %d/%d, last state: %s). "
-                        "Retrying in %s.",
-                        DOMAIN,
-                        consecutive_timeouts,
-                        MAX_CONSECUTIVE_TIMEOUTS,
-                        prev_state,
-                        resting_interval,
-                    )
-                    coordinator.update_interval = resting_interval
-                    return last_known_status
-
-                _LOGGER.debug(
-                    "Device at %s is unreachable after %d attempts (last state: %s). "
-                    "Assuming it was powered off.",
-                    DOMAIN,
-                    consecutive_timeouts,
-                    prev_state,
-                )
-                coordinator.update_interval = resting_interval
-                last_known_status = _make_off_status(last_known_status)
-                return last_known_status
-            raise UpdateFailed(
-                f"Error communicating with API: {type(err).__name__}"
-            ) from err
-        except Exception as err:
-            if isinstance(coordinator, CBDOCoordinator):
-                coordinator.status_confirmed = False
-            raise UpdateFailed(
-                f"Error communicating with API: {type(err).__name__}"
-            ) from err
-
-    coordinator = CBDOCoordinator(
-        hass,
-        _LOGGER,
-        name=DOMAIN,
-        update_interval=SCAN_INTERVAL_ACTIVE,
-        update_method=update_status,
-        client=client,
-    )
-
+    coordinator = _StatusPoll(
+        hass, config_entry.entry_id, client, profile, cbdo=cbdo
+    ).coordinator
     # Retain only the safety latch across entry reloads, never cached permission.
     coordinator.start_interlock = hass.data.setdefault(
         f"{DOMAIN}_start_interlock_{config_entry.entry_id}", StartInterlock()
     )
     await coordinator.async_config_entry_first_refresh()
-    if isinstance(coordinator, CBDOCoordinator):
-        restore_start(hass, config_entry.entry_id, coordinator)
+    restore_start(hass, config_entry.entry_id, coordinator)
 
     hass.data.setdefault(DOMAIN, {})[config_entry.entry_id] = {
         DATA_KEY_COORDINATOR: coordinator,
@@ -317,94 +427,13 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     config_entry.async_on_unload(clean_failed_setup)
 
+    statistics = None
     if isinstance(coordinator.data, WashingMachineStatus):
-        last_known_statistics = _restore_last_known_statistics(
-            hass, config_entry.entry_id
+        statistics = _StatisticsPoll(
+            hass, config_entry.entry_id, coordinator, cbdo=cbdo
         )
-
-        async def update_statistics() -> WashingMachineStatistics | None:
-            nonlocal last_known_statistics
-            entry_data_dict = hass.data.get(DOMAIN, {}).get(config_entry.entry_id, {})
-            if entry_data_dict.get(DATA_KEY_WRITE_PENDING, 0) > 0 and (
-                cbdo or last_known_statistics is not None
-            ):
-                _LOGGER.debug("Skipping statistics poll: write operation pending")
-                if last_known_statistics is not None:
-                    return last_known_statistics
-                raise UpdateFailed("Statistics deferred: appliance command pending")
-            if getattr(coordinator.data, "machine_state", None) == MachineState.OFF:
-                if last_known_statistics is not None:
-                    return last_known_statistics
-                # Being off without a cached counter is an expected state.
-                # Keep the value unknown until the appliance can provide statistics.
-                return None
-
-            domain_data = hass.data.setdefault(DOMAIN, {}).setdefault(
-                config_entry.entry_id, {}
-            )
-            domain_data[DATA_KEY_WRITE_PENDING] = (
-                domain_data.get(DATA_KEY_WRITE_PENDING, 0) + 1
-            )
-            if isinstance(coordinator, CBDOCoordinator):
-                coordinator.statistics_pending = True
-                coordinator.async_update_listeners()
-            stats_coordinator.partial_read = False
-            try:
-                async with asyncio.timeout(40):
-                    stats = await client.statistics_with_retry()
-
-                    previous = last_known_statistics or stats_coordinator.data
-                    if previous is not None and stats.regresses(previous):
-                        stats_coordinator.statistics_stale = True
-                        return previous
-                    stats_coordinator.statistics_prepare_rejected = False
-                    stats_coordinator.statistics_stale = (
-                        stats.total_drying_cycles is None
-                    )
-                    stats_coordinator.partial_read = stats.total_drying_cycles is None
-                    last_known_statistics = stats
-                    return stats
-            except CandyStatisticsPrepareRejected:
-                # A firmware response is not a transport failure or a new counter.
-                if not stats_coordinator.statistics_prepare_rejected:
-                    _LOGGER.info(
-                        "Appliance rejected statistics preparation; preserving any confirmed counters"
-                    )
-                stats_coordinator.statistics_prepare_rejected = True
-                stats_coordinator.statistics_stale = True
-                return last_known_statistics
-            except (
-                aiohttp.ClientError,
-                TimeoutError,
-                ValueError,
-                TypeError,
-                KeyError,
-            ) as err:
-                stats_coordinator.statistics_stale = True
-                if isinstance(coordinator, CBDOCoordinator):
-                    coordinator.status_confirmed = False
-                if last_known_statistics is not None:
-                    _LOGGER.warning(
-                        "Failed to fetch statistics (%s); returning last known value.",
-                        type(err).__name__,
-                    )
-                    return last_known_statistics
-                raise UpdateFailed(
-                    f"Error fetching statistics: {type(err).__name__}"
-                ) from err
-            finally:
-                domain_data[DATA_KEY_WRITE_PENDING] -= 1
-                if isinstance(coordinator, CBDOCoordinator):
-                    coordinator.statistics_pending = False
-                    coordinator.async_update_listeners()
-
-        stats_coordinator = CandyWashingStatisticsCoordinator(
-            hass,
-            _LOGGER,
-            name=f"{DOMAIN}_statistics",
-            update_interval=timedelta(hours=1),
-            update_method=update_statistics,
-        )
+        stats_coordinator = statistics.coordinator
+        last_known_statistics = statistics.last_known_statistics
         machine_is_off = (
             getattr(coordinator.data, "machine_state", None) == MachineState.OFF
         )
@@ -438,7 +467,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
 
     await hass.config_entries.async_forward_entry_setups(config_entry, PLATFORMS)
 
-    if isinstance(coordinator.data, WashingMachineStatus):
+    if statistics is not None and isinstance(coordinator.data, WashingMachineStatus):
         stats_coord = (
             hass.data.get(DOMAIN, {})
             .get(config_entry.entry_id, {})
@@ -447,7 +476,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         if stats_coord is not None and stats_coord.data is None:
             restored = _restore_last_known_statistics(hass, config_entry.entry_id)
             if restored is not None:
-                last_known_statistics = restored
+                statistics.last_known_statistics = restored
                 stats_coord.statistics_stale = True
                 stats_coord.async_set_updated_data(restored)
 

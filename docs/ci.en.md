@@ -65,6 +65,8 @@ docker compose run --rm -T runtime
 
 The [stable version resolver](../scripts/stable_version.py) reads the [release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) and rejects drafts, prereleases and releases older than the declared minimum. [The verification script](../scripts/verify.sh) checks that Core, `pytest-homeassistant` and Python match the requested versions, then runs `pip check`, Ruff, formatting checks, ty, pytest and the benchmark in order. If Core requires a new Python series or a matching test plugin is unavailable, the job fails. Record the result and investigate the environment accordingly.
 
+Both jobs run Ruff’s McCabe complexity check (`C901`). The limit is 25 across the repository and 15 for every function in `custom_components/vz_candy/__init__.py` and `button.py`, including polling and command preparation. Exceeding either limit fails the job. The verification commands above enforce both thresholds.
+
 The ty exception for Home Assistant properties is documented in [pyproject.toml](../pyproject.toml). Preloading Home Assistant in [pytest.ini](../pytest.ini) prevents plugin conflicts. The same file enforces 99.50% statement coverage for the full suite of `custom_components.vz_candy`.
 
 ### Focused regression tests and branch coverage
