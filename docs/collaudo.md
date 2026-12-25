@@ -56,7 +56,7 @@ La fase Drying è stata rilevata alle 11:43 CET, con 90 minuti residui. Durante 
 | Assorbimento | Picco rilevato 1.537,1 W durante lavaggio, circa 3 W alla fine |
 | Telemetria | 415 campioni complessivi, 407 dall’inizio alla fine, nessun errore di accesso API né campione non confermato durante il ciclo |
 | Display fisico | L’utente ha confermato l’indicatore dei 90 minuti di asciugatura e la corrispondenza del tempo, inclusi 1 h 53 min |
-| Automazione di notifica | Attivata da HA alle 13:22:50 CET, ricezione sul telefono da confermare |
+| Automazione di notifica | Attivata da HA alle 13:22:50 CET, ricezione su iPhone confermata successivamente dall’utente |
 | Contatori | Entrambi sconosciuti con `firmware_rejected`, anche dopo la fine del ciclo |
 
 ![Andamento del tempo residuo e dell’assorbimento durante l’intero ciclo Rapido 30 con asciugatura di 90 minuti](images/ciclo-rapido-30.png)
@@ -65,7 +65,7 @@ Il campionamento è avvenuto circa ogni 20 secondi. Le bande del grafico rappres
 
 Dopo l’inizio del raffreddamento, la scheda della plancia è stata aggiornata per mostrare il target `cooldown` come raffreddamento segnalato da Candy. Il rendering è stato verificato durante il ciclo. La durata del programma e la fase provengono dal firmware, quindi il valore iniziale è una stima e la sequenza delle fasi può differire dall’attività fisica.
 
-Il ciclo combinato, il countdown, la transizione in asciugatura, il raffreddamento, la fine del ciclo e l’attivazione dell’automazione sono verificati. La lettura delle statistiche resta un limite del firmware. I dati grezzi del collaudo sono conservati localmente.
+Il ciclo combinato, il countdown, la transizione in asciugatura, il raffreddamento, la fine del ciclo, l’attivazione dell’automazione e la ricezione della notifica su iPhone sono verificati. La lettura delle statistiche resta un limite del firmware. I dati grezzi del collaudo sono conservati localmente.
 
 ## Prima verifica GitHub Actions
 

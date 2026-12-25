@@ -38,7 +38,7 @@ Schermata reale del 25 dicembre 2026. La fase Asciugatura è riportata dalla Can
 
 1. Accendi la lavasciuga, chiudi l’oblò e attiva il controllo remoto dal pannello fisico.
 2. Attendi una lettura confermata e verifica che la macchina sia in attesa.
-3. Seleziona tipologia, programma, temperatura, centrifuga e, per il ciclo combinato, il livello di asciugatura.
+3. Seleziona tipologia, programma, temperatura, centrifuga e, per il ciclo combinato, il livello di asciugatura. Se temperatura o centrifuga sono fisse secondo il catalogo, il rispettivo selettore è indisponibile e Avvia usa i valori predefiniti del programma. Le opzioni incompatibili con il programma sono rifiutate.
 4. Imposta il ritardo a zero per partire subito. Per programmare una partenza scegli un multiplo di 60 minuti.
 5. Premi **Avvia lavaggio** e conferma. Attendi una nuova lettura e confronta le impostazioni con il display della macchina.
 
@@ -57,7 +57,7 @@ Per annullare una partenza programmata usa **Annulla partenza**. Il sensore del 
 | Codice di errore | `Err=255` resta visibile con significato sconosciuto. La regola di `DelVal` vale solo per il ritardo. |
 | Statistiche | Se la preparazione viene rifiutata, i valori già confermati vengono conservati e contrassegnati come precedenti. |
 
-Il pulsante di arresto serve anche ad annullare una partenza programmata. Dopo l’annullamento controlla lo stato di attesa e il sensore a 0. Il campo modificabile può conservare 120 minuti per il tentativo successivo. Per configurare una plancia o un’automazione seleziona le entità create da `vz_candy`. Il loro numero dipende dal catalogo, dalla modalità e dai dati comunicati dalla macchina.
+Il pulsante di arresto serve anche ad annullare una partenza programmata. Dopo l’annullamento controlla lo stato di attesa e il sensore a 0. Se la Candy comunica un programma differente o un aumento del ritardo mentre una partenza è programmata, l’orario stimato viene ricalcolato dalla nuova lettura. Il normale decremento in ore mantiene l’orario già confermato. Il campo modificabile può conservare 120 minuti per il tentativo successivo. Per configurare una plancia o un’automazione seleziona le entità create da `vz_candy`. Il loro numero dipende dal catalogo, dalla modalità e dai dati comunicati dalla macchina.
 
 ## Asciugatura
 

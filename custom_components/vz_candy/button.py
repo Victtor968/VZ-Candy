@@ -324,6 +324,8 @@ class WashStartButton(CandyWashButtonBase):
                 self.hass.states.get(steam_entity_id) if steam_entity_id else None
             )
             steam = steam_state.state == "on" if steam_state else False
+            if opt_mask & ~base.available_options or (steam and not base.steam):
+                raise HomeAssistantError("Unsupported program options")
             soil_target = nfc.resolve_soil_target(base)
             spin_target = (
                 nfc.spin_speed if nfc.spin_speed is not None else base.max_spin_speed
@@ -367,9 +369,15 @@ class WashStartButton(CandyWashButtonBase):
         except (ValueError, TypeError) as err:
             raise HomeAssistantError("Invalid spin") from err
 
-        if temp != 255 and not 0 <= temp <= min(program.max_temperature, 90):
+        if program.max_temperature == 255:
+            if temp != program.default_temperature:
+                raise HomeAssistantError("Invalid temperature for this program")
+        elif temp != 255 and not 0 <= temp <= min(program.max_temperature, 90):
             raise HomeAssistantError("Invalid temperature for this program")
-        if spin != 255 and (
+        if program.max_spin_speed == 255:
+            if spin != program.default_spin_speed:
+                raise HomeAssistantError("Invalid spin for this program")
+        elif spin != 255 and (
             spin % 100 or not 0 <= spin <= min(program.max_spin_speed, 1400)
         ):
             raise HomeAssistantError("Invalid spin for this program")
@@ -429,6 +437,8 @@ class WashStartButton(CandyWashButtonBase):
                 )
                 if switch_state and switch_state.state == "on":
                     opt_mask |= bitmask
+            if opt_mask & ~program.available_options or (steam and not program.steam):
+                raise HomeAssistantError("Unsupported program options")
 
         profile = washer_model_profile(self.config_entry.data, allow_local=False)
         use_combined_dry_parameter = (

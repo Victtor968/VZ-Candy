@@ -46,6 +46,23 @@ docker compose run --rm -T test python -m pytest -p no:cacheprovider tests/test_
 | [Ripristino orario](../tests/test_schedule_reload.py) | Ricaricamento breve con lo stesso programma, variazioni e annullamento | Nessuna promessa di precisione al minuto dopo un lungo arresto |
 | [Telemetria](../tests/test_firmware.py) | Errori, timeout, contatori, valori mancanti, comandi rifiutati | Fixture e HTTP simulato |
 | [Controllo esclusivo](../tests/test_control_conflict.py) | Conflitti in configurazione, all’avvio e durante l’attesa di avvio e arresto | Voci HA di prova, indirizzi simulati |
-| [Runtime](../docker/check_ha_runtime.py) | Due avvii del Core 2026.12.3, una configurazione temporanea, HTTP locale su loopback, servizi con attese reali, avvio ritardato e annullamento simulati | Nessun hardware, nessun frontend |
+| [Regressioni audit](../tests/test_quality_regressions.py) | Registri malformati, limite risposta HTTP, recupero contatori, rifiuto di scritture accodate, riprogrammazione, setup fallito, programmi a valori fissi, opzioni incompatibili e riservatezza | Fixture sintetiche, nessun accesso all’hardware |
+| [Runtime](../docker/check_ha_runtime.py) | Due avvii del Core 2026.12.3, una configurazione temporanea, HTTP locale su loopback, servizi con attese reali, avvio ritardato, annullamento e recupero dopo risposte HTTP anomale simulati | Nessun hardware, nessun frontend |
 
 Il runtime ufficiale sulla minima parte con una configurazione vuota. Esegue il flusso di configurazione in sola lettura, poi usa un catalogo JSON sintetico in riconfigurazione e un server HTTP simulato. Il job mobile esegue la suite pytest con il Core selezionato. Hassfest richiede Linux amd64 o emulazione. Le verifiche remote di HACS e le esecuzioni su GitHub restano fuori dal collaudo Docker.
+
+## Ripetere le verifiche di regressione
+
+Per confrontare il comportamento prima e dopo una modifica, eseguire i test di regressione su copie isolate delle revisioni. Il comando seguente disabilita la misurazione della copertura esclusivamente per la selezione mirata.
+
+```sh
+docker compose run --rm -T test python -m pytest --no-cov -p no:cacheprovider tests/test_quality_regressions.py
+```
+
+Per misurare anche le diramazioni, eseguire l’intera suite aggiungendo `--cov-branch`. La soglia configurata in pytest resta attiva e viene applicata alla metrica combinata. Il rapporto distingue la copertura delle istruzioni da quella che include le diramazioni.
+
+## Controllo delle dipendenze
+
+Il lock dei backend di build fissa setuptools 84.1.0 e wheel 0.46.2, aggiornamenti che correggono gli avvisi [GHSA-h35f-9h28-mq5c](https://github.com/advisories/GHSA-h35f-9h28-mq5c), [GHSA-xmj3-9gf7-h52w](https://github.com/advisories/GHSA-xmj3-9gf7-h52w) e [GHSA-8rrh-rw8j-w5fx](https://github.com/advisories/GHSA-8rrh-rw8j-w5fx).
+
+Per il controllo degli avvisi pubblici si possono esportare i nomi e le versioni dei pacchetti dai container con `python -m pip list --format=json` e interrogare l’[API OSV](https://google.github.io/osv.dev/post-v1-querybatch/). La verifica del 25 dicembre 2026 ha segnalato anche orjson 3.13.0 e Pillow 13.0.0, entrambi fissati da Core 2026.12.3. La gestione di queste dipendenze compete a Home Assistant. La compatibilità del componente viene valutata con i pacchetti esatti del Core; gli avvisi non sono una dimostrazione di sfruttabilità attraverso VZ Candy.

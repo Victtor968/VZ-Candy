@@ -16,7 +16,7 @@ from homeassistant.components.persistent_notification import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
-from homeassistant.core import HomeAssistant
+from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
@@ -306,6 +306,12 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         DATA_KEY_CLIENT: client,
     }
 
+    @callback
+    def clean_failed_setup() -> None:
+        _remove_entry_runtime(hass, config_entry.entry_id)
+
+    config_entry.async_on_unload(clean_failed_setup)
+
     if isinstance(coordinator.data, WashingMachineStatus):
         last_known_statistics = _restore_last_known_statistics(
             hass, config_entry.entry_id
@@ -342,10 +348,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
                     stats = await client.statistics_with_retry()
 
                     previous = last_known_statistics or stats_coordinator.data
-                    if previous is not None and (
-                        stats.total_cycles < previous.total_cycles
-                        or stats.total_drying_cycles < previous.total_drying_cycles
-                    ):
+                    if previous is not None and stats.regresses(previous):
                         stats_coordinator.statistics_stale = True
                         return previous
                     stats_coordinator.statistics_prepare_rejected = False
@@ -435,6 +438,8 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         if stats_coord is not None and stats_coord.data is None:
             restored = _restore_last_known_statistics(hass, config_entry.entry_id)
             if restored is not None:
+                last_known_statistics = restored
+                stats_coord.statistics_stale = True
                 stats_coord.async_set_updated_data(restored)
 
     return True
@@ -561,16 +566,19 @@ async def async_unload_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(entry, PLATFORMS)
     if unload_ok:
-        entry_data = hass.data.get(DOMAIN, {}).pop(entry.entry_id, {})
         if uses_cbdo_profile(entry.data):
+            entry_data = hass.data.get(DOMAIN, {}).get(entry.entry_id, {})
             remember_start(hass, entry.entry_id, entry_data.get(DATA_KEY_COORDINATOR))
-        for key in (
-            DATA_KEY_STATS_REFRESH_UNSUB,
-            DATA_KEY_WASH_ERROR_UNSUB,
-        ):
-            unsub = entry_data.get(key)
-            if unsub is not None:
-                unsub()
-        if DOMAIN in hass.data and not hass.data[DOMAIN]:
-            del hass.data[DOMAIN]
+        _remove_entry_runtime(hass, entry.entry_id)
     return unload_ok
+
+
+@callback
+def _remove_entry_runtime(hass: HomeAssistant, entry_id: str) -> None:
+    """Remove polling listeners and runtime data on unload or failed setup."""
+    entry_data = hass.data.get(DOMAIN, {}).pop(entry_id, {})
+    for key in (DATA_KEY_STATS_REFRESH_UNSUB, DATA_KEY_WASH_ERROR_UNSUB):
+        if (unsub := entry_data.get(key)) is not None:
+            unsub()
+    if DOMAIN in hass.data and not hass.data[DOMAIN]:
+        del hass.data[DOMAIN]

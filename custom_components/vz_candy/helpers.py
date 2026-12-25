@@ -139,28 +139,43 @@ def restore_last_known_statistics(
 
     dry_unique_id = UNIQUE_ID_WASH_DRY_TOTAL_CYCLES.format(config_entry_id)
     dry_entity_id = registry.async_get_entity_id("sensor", DOMAIN, dry_unique_id)
-    dry_cycles = 0
-    cotton_cycles = 0
-    synthetic_cycles = 0
-    has_dry_cycles = False
+    dry_cycles: int | None = None
+    cotton_cycles: int | None = None
+    synthetic_cycles: int | None = None
+
+    def parse_component(value: object) -> int | None:
+        text = str(value)
+        return int(text) if text.isascii() and text.isdecimal() else None
+
     if dry_entity_id is not None:
         dry_state = counter_state(dry_entity_id)
         if dry_state is not None:
             dry_cycles = int(dry_state.state)
-            cotton_cycles = int(dry_state.attributes.get("cotton_cycles", 0))
-            synthetic_cycles = int(dry_state.attributes.get("synthetic_cycles", 0))
-            has_dry_cycles = True
+            cotton_cycles = parse_component(dry_state.attributes.get("cotton_cycles"))
+            synthetic_cycles = parse_component(
+                dry_state.attributes.get("synthetic_cycles")
+            )
+            if (
+                (cotton_cycles or 0) > dry_cycles
+                or (synthetic_cycles or 0) > dry_cycles
+                or (
+                    cotton_cycles is not None
+                    and synthetic_cycles is not None
+                    and cotton_cycles + synthetic_cycles != dry_cycles
+                )
+            ):
+                cotton_cycles = synthetic_cycles = None
             _LOGGER.debug(
                 "Restored total_drying_cycles from HA sensor state: %s = %s",
                 dry_entity_id,
                 dry_state.state,
             )
 
-    if wash_cycles is None and not has_dry_cycles:
+    if wash_cycles is None and dry_cycles is None:
         return None
 
     return WashingMachineStatistics(
-        total_cycles=wash_cycles if wash_cycles is not None else 0,
+        total_cycles=wash_cycles,
         total_drying_cycles=dry_cycles,
         drying_cotton_cycles=cotton_cycles,
         drying_synthetic_cycles=synthetic_cycles,

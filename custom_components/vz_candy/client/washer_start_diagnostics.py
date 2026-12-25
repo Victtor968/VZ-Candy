@@ -14,6 +14,11 @@ _LOGGER = logging.getLogger("custom_components.vz_candy.washer_start")
 _DIAGNOSTIC_WINDOW = 120
 
 
+def _safe_parameter(params: dict[str, str], key: str) -> str:
+    value = params.get(key, "-")
+    return value if re.fullmatch(r"[0-9]{1,3}|-", value) else "invalid"
+
+
 class WasherStartDiagnostics:
     """Associate one write attempt with the first genuine drying target response."""
 
@@ -78,9 +83,9 @@ class WasherStartDiagnostics:
             _LOGGER.debug(
                 "Washer start id=%s PrNm=%s Option=%s Dry=%s outcome=%s",
                 attempt,
-                params.get("PrNm", "-"),
-                params.get("Option", "-"),
-                params.get("Dry", "-"),
+                _safe_parameter(params, "PrNm"),
+                _safe_parameter(params, "Option"),
+                _safe_parameter(params, "Dry"),
                 outcome,
             )
             if outcome != "cancelled":

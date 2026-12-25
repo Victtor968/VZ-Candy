@@ -45,6 +45,8 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         self._last_successful_read_monotonic: float | None = None
         self.wash_scheduled_start: datetime | None = None
         self.statistics_pending = False
+        self._schedule_identity: tuple[Any, ...] | None = None
+        self._schedule_delay: int = 0
 
     @property
     def status_confirmed(self) -> bool:
@@ -70,13 +72,31 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         self.status_confirmed = True
         if self.client.delay_in_hours and isinstance(status, WashingMachineStatus):
             delay = status.delay_value or 0
+            identity = (
+                status.program,
+                status.program_code,
+                status.recipe_id,
+                status.temp,
+                status.spin_speed,
+                status.dry_target,
+            )
             if status.machine_state != MachineState.DELAYED_START_PROGRAMMED:
                 self.wash_scheduled_start = None
-            elif self.wash_scheduled_start is None and delay > 0:
-                # Whole-hour countdown values cannot refine the original start time.
-                self.wash_scheduled_start = self.last_successful_read + timedelta(
-                    minutes=delay
-                )
+                self._schedule_identity = None
+                self._schedule_delay = 0
+            elif delay > 0:
+                if (
+                    self.wash_scheduled_start is None
+                    or identity != self._schedule_identity
+                    or delay > self._schedule_delay
+                ):
+                    self.wash_scheduled_start = self.last_successful_read + timedelta(
+                        minutes=delay
+                    )
+                self._schedule_identity = identity
+                self._schedule_delay = delay
+            elif identity != self._schedule_identity:
+                self.wash_scheduled_start = None
 
     @property
     def status_age(self) -> float | None:

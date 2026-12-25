@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import asyncio
 from functools import partial
+from typing import cast
 
 import aiohttp
 from homeassistant.components.button import ButtonEntity
@@ -16,6 +17,7 @@ from homeassistant.helpers.update_coordinator import (
 )
 
 from .client import CandyClient, CandyCommandRejected
+from .client.model import WashingMachineStatus
 from .client.responses import CandyCommandHTTPError
 from .const import (
     CONF_KEY_INTERFACE_TYPE,
@@ -102,11 +104,19 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
                 "refresh appliance status and try again"
             )
 
-    def _validate_queued_command(self, snapshot: object) -> None:
+    def _validate_queued_command(self, snapshot: object, program: int) -> None:
         # Only the synchronous final check may use the admitted snapshot.
         self._validating_snapshot = snapshot
         try:
             self._require_available()
+            current = self.coordinator.data
+            if (
+                not isinstance(current, WashingMachineStatus)
+                or current.program != program
+            ):
+                raise HomeAssistantError(
+                    "Washer command is unavailable: appliance program changed"
+                )
         finally:
             self._validating_snapshot = None
 
@@ -114,7 +124,8 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
         self, query_string: str, *, start: bool = False
     ) -> None:
         self._require_available()
-        validate = partial(self._validate_queued_command, self.coordinator.data)
+        snapshot = cast(WashingMachineStatus, self.coordinator.data)
+        validate = partial(self._validate_queued_command, snapshot, snapshot.program)
         data = self.hass.data[DOMAIN][self.config_id]
         data[DATA_KEY_WRITE_PENDING] = data.get(DATA_KEY_WRITE_PENDING, 0) + 1
         self.coordinator.async_update_listeners()
@@ -130,18 +141,18 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
         except CandyCommandRejected as err:
             await asyncio.sleep(settling_delay)
             raise HomeAssistantError(str(err)) from err
-        except aiohttp.ClientConnectorError as err:
+        except aiohttp.ClientConnectorError:
             await asyncio.sleep(settling_delay)
             raise HomeAssistantError(
                 f"Cannot connect to {self._appliance_name}. "
                 "Refresh its status before trying again."
-            ) from err
-        except (TimeoutError, aiohttp.ClientError, CandyCommandHTTPError) as err:
+            ) from None
+        except TimeoutError, aiohttp.ClientError, CandyCommandHTTPError:
             await asyncio.sleep(settling_delay)
             raise HomeAssistantError(
                 f"{self._appliance_name.capitalize()} command not confirmed. "
                 "Check its status before retrying."
-            ) from err
+            ) from None
         except Exception:
             await asyncio.sleep(settling_delay)
             raise

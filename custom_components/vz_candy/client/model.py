@@ -4,6 +4,7 @@ from dataclasses import dataclass
 from enum import Enum
 import json
 from pathlib import Path
+import re
 from typing import Any
 
 from ..model_profiles import HOURLY_DELAY_IDLE_SENTINEL
@@ -26,6 +27,15 @@ _DOWNLOADABLE_PROGRAM_TRANSLATIONS: dict[str, dict[str, Any]] = {
     }
     for e in _NFC_PROGRAMS_RAW
 }
+
+
+def _wire_integer(value: Any) -> int:
+    """Decode decimal firmware integers without truncating floats or accepting booleans."""
+    if type(value) is int:
+        return value
+    if isinstance(value, str) and re.fullmatch(r"[+-]?[0-9]+", value):
+        return int(value)
+    raise ValueError("Malformed numeric washer register")
 
 
 class StatusCode(Enum):
@@ -117,7 +127,7 @@ class WasherDryerDryTarget(StatusCode):
         if raw is None:
             return None
         val_str = str(raw).strip()
-        if not val_str.isdigit():
+        if not (val_str.isascii() and val_str.isdecimal()):
             return None
         code = int(val_str)
         for target in cls:
@@ -206,10 +216,15 @@ class WashingMachineStatus(_WasherRegisters):
         idle_delay_sentinel: int | None = HOURLY_DELAY_IDLE_SENTINEL,
     ):
         """Apply the selected model profile after decoding the common registers."""
-        phase_code = int(json["PrPh"])
+        phase_code = _wire_integer(json["PrPh"])
+        for register in ("MachMd", "Pr" if "Pr" in json else "PrNm", "Temp", "SpinSp"):
+            if not 0 <= _wire_integer(json[register]) <= 255:
+                raise ValueError("Washer register outside its range")
+        if "DelVal" in json:
+            _wire_integer(json["DelVal"])
         if not 0 <= phase_code <= 255:
             raise ValueError("Washer phase outside the register range")
-        if int(json["RemTime"]) < 0:
+        if _wire_integer(json["RemTime"]) < 0:
             raise ValueError("Negative washer remaining time")
         if not (remaining_time_in_minutes or delay_in_hours):
             return super().from_json(json)
@@ -529,6 +544,7 @@ def load_downloadable_programs(
     return result
 
 
+_WASH_COUNTER_KEYS = ("Temp0to30", "Temp40", "Temp60to90")
 _COTTON_DRY_KEYS = (
     "DryCotton30",
     "DryCotton60",
@@ -551,10 +567,31 @@ _SYNTHETIC_DRY_KEYS = (
 
 @dataclass
 class WashingMachineStatistics:
-    total_cycles: int
-    total_drying_cycles: int
-    drying_cotton_cycles: int
-    drying_synthetic_cycles: int
+    total_cycles: int | None
+    total_drying_cycles: int | None
+    drying_cotton_cycles: int | None
+    drying_synthetic_cycles: int | None
+
+    def regresses(self, previous: WashingMachineStatistics) -> bool:
+        """Protect each known counter, including totals recovered independently."""
+        for current, old in (
+            (self.total_cycles, previous.total_cycles),
+            (self.total_drying_cycles, previous.total_drying_cycles),
+            (self.drying_cotton_cycles, previous.drying_cotton_cycles),
+            (self.drying_synthetic_cycles, previous.drying_synthetic_cycles),
+        ):
+            if old is not None and (current is None or current < old):
+                return True
+        return False
+
+    @staticmethod
+    def validate_counters(counters: dict[str, Any]) -> None:
+        """Reject an invalid present counter rather than silently publishing a partial sum."""
+        for key in (*_WASH_COUNTER_KEYS, *_COTTON_DRY_KEYS, *_SYNTHETIC_DRY_KEYS):
+            if key in counters and not (
+                str(counters[key]).isascii() and str(counters[key]).isdecimal()
+            ):
+                raise ValueError("Malformed washer statistics counter")
 
     @classmethod
     def from_json(cls, json: dict[str, Any]) -> WashingMachineStatistics:
@@ -567,7 +604,7 @@ class WashingMachineStatistics:
         total = sum(
             int(v)
             for k, v in json.items()
-            if k in ("Temp0to30", "Temp40", "Temp60to90")
+            if k in _WASH_COUNTER_KEYS
             and str(v).isdecimal()
             and not isinstance(v, bool)
         )

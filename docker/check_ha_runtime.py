@@ -321,6 +321,25 @@ async def delayed_test(hass, entry, washer):
         "Simulated cancellation, zero confirmed delay, preview remains 120: PASS"
     )
 
+    # Exercise the actual response stream and coordinator, with no appliance access.
+    confirmed = coordinator.last_successful_read
+    washer.telemetry["padding"] = "x" * 70_000
+    await coordinator.async_refresh()
+    assert not coordinator.status_fresh
+    assert coordinator.last_successful_read == confirmed
+    del washer.telemetry["padding"]
+    washer.telemetry["MachMd"] = 1.5
+    await coordinator.async_refresh()
+    assert not coordinator.status_fresh
+    assert coordinator.last_successful_read == confirmed
+    washer.telemetry["MachMd"] = "1"
+    await coordinator.async_refresh()
+    assert coordinator.status_fresh
+    assert washer.calls["/http-write.json"] == 2
+    LOGGER.info(
+        "Oversized and malformed real HTTP status, recovery without writes: PASS"
+    )
+
 
 async def second_boot(
     config_dir: str, entry_id: str, registry_snapshot: dict[str, str], washer: Washer

@@ -99,6 +99,19 @@ _LIMITER = AsyncLimiter(max_rate=1, time_period=3)
 # Timeout for local appliance HTTP communications (Espressif lwIP socket safety)
 DEFAULT_CLIENT_TIMEOUT = aiohttp.ClientTimeout(total=5.0, connect=2.0, sock_read=3.0)
 
+# Status, write acknowledgements and statistics are small register documents.
+# Bound decoded response bytes, including chunked and compressed responses.
+_MAX_RESPONSE_BYTES = 64 * 1024
+
+
+async def _read_limited_response(response: aiohttp.ClientResponse) -> bytes:
+    try:
+        await response.content.readexactly(_MAX_RESPONSE_BYTES + 1)
+    except asyncio.IncompleteReadError as exc:
+        return exc.partial
+    raise aiohttp.ClientError("Appliance response exceeds maximum size")
+
+
 # Mandatory settling delay between http-prepareStatistics.json and http-getStatistics.json
 # Reduced from APK StatisticsManager.PREPARATION_INTERVAL_SECONDS = 15 to 10s to limit _lock hold time
 STATISTICS_PREPARATION_DELAY = 10.0
@@ -173,9 +186,10 @@ class CandyClient:
             ) as resp,
         ):
             if resp.status != 200:
-                await resp.read()
                 raise ValueError(f"Appliance read failed (HTTP {resp.status})")
-            return self._decode_response_payload(await resp.text())
+            return self._decode_response_payload(
+                (await _read_limited_response(resp)).decode("utf-8")
+            )
 
     def _decode_response_payload(self, text: str) -> dict[str, Any]:
         """Decode a plaintext or encrypted JSON appliance response."""
@@ -227,7 +241,8 @@ class CandyClient:
                     )
                 try:
                     validate_write_response(
-                        await resp.text(), self._decode_response_payload
+                        (await _read_limited_response(resp)).decode("utf-8"),
+                        self._decode_response_payload,
                     )
                 except CandyCommandRejected as exc:
                     raise CandyStatisticsPrepareRejected(
@@ -316,9 +331,9 @@ class CandyClient:
                 allow_redirects=False,
                 timeout=DEFAULT_CLIENT_TIMEOUT,
             ) as resp:
-                resp_bytes = await resp.read()
                 if resp.status != 200:
                     raise CandyCommandHTTPError(resp.status)
+                resp_bytes = await _read_limited_response(resp)
 
             validate_write_response(
                 resp_bytes.decode("utf-8", errors="replace"),
@@ -360,6 +375,7 @@ class CandyClient:
             for k in ("Temp0to30", "Temp40", "Temp60to90")
         ):
             raise ValueError("Unusable wash statistics")
+        WashingMachineStatistics.validate_counters(counters)
         return WashingMachineStatistics.from_json(counters)
 
 
