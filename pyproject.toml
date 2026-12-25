@@ -33,7 +33,7 @@ dependencies = [
 include = ["custom_components.vz_candy", "custom_components.vz_candy.*"]
 
 [tool.setuptools.package-data]
-"custom_components.vz_candy" = ["LICENSE.md", "manifest.json", "strings.json", "translations/*.json"]
+"custom_components.vz_candy" = ["LICENSE.md", "manifest.json", "strings.json", "translations/*.json", "brand/*.png"]
 "custom_components.vz_candy.client" = ["*.json"]
 
 [tool.ruff]

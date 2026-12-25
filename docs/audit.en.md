@@ -50,7 +50,7 @@ The pipeline now retains resolution and build failures in the report while retur
 
 The exclusive-control safeguards, read-only mode, telemetry freshness checks, checks immediately before writes, response-size limits, ERROR/NO GET handling, counter retention and sanitized diagnostics remain in place. The OSV dependency check on 25 December queried 153 public package name/version pairs. The remaining advisories concern orjson 3.13.0 and Pillow 13.0.0, both pinned by Core 2026.12.3. The integration uses standard JSON. The Core packages require monitoring for updates; exploitability through VZ Candy has not been demonstrated.
 
-See the [OSV scan](evidence/2026-12-25-performance/osv.txt), [minimum package inventory](evidence/2026-12-25-performance/minimum-packages.json) and [stable package inventory](evidence/2026-12-25-performance/stable-packages.json). The local HTTP protocol and firmware granularity remain limitations. Remote HACS validation is separate from the local manifest and metadata checks.
+See the [OSV scan](evidence/2026-12-25-performance/osv.txt), [minimum package inventory](evidence/2026-12-25-performance/minimum-packages.json) and [stable package inventory](evidence/2026-12-25-performance/stable-packages.json). The local HTTP protocol and firmware granularity remain limitations. At the time of this audit, remote Marketplace validation was separate from the local manifest and metadata checks.
 
 ## Controlled installation and physical tests
 
@@ -87,11 +87,11 @@ The weighted HA Code Auditor technical score increases from **95.15/100 to 96.85
 | Reliability | 15% | 9.6 | 9.7 | Equivalent contract, preserved 32 entities, startup and recovery; firmware ambiguities remain. |
 | Security | 15% | 9.2 | 9.4 | Retained safeguards, aligned build backends and renewed OSV check; two Core-pinned dependencies remain. |
 | Test quality | 15% | 9.8 | 9.9 | 451 tests per environment, 6,790 equivalent cases, six mutations, independent shell checks, Core and CI; supplementary branch coverage remains below its threshold. |
-| HA compliance | 10% | 9.5 | 9.7 | Official Core, Hassfest, real installation, config check, four CI jobs and verified registries; remote HACS remains separate. |
+| HA compliance | 10% | 9.5 | 9.7 | Official Core, Hassfest, real installation, config check, four CI jobs and verified registries; Remote Marketplace validation was still separate at the time of the audit. |
 | Performance | 5% | 9.1 | 9.6 | Combined parsing −55.9%, full counters −48.1%, physical Pi test; dedicated Pi parser CPU profiling remains outstanding. |
 | Documentation | 5% | 9.6 | 9.9 | Complete bilingual manuals and guides, accessible actual examples, versioned audits and verified links. |
 
 The [justified ratings](evidence/2026-12-25-performance/ratings.json) and [calculation result](evidence/2026-12-25-performance/score.json) use the HA Code Auditor skill's scoring script. All categories are rated with the stated limitations included.
 
-The candidate code has been verified in the laboratory and on the physical appliance. Remaining limitations are the Core dependency advisories, firmware ambiguities, remote HACS validation and dedicated Raspberry Pi CPU profiling. Hardware evidence covers the programs actually tested on the declared appliance model. The review branch retains the evidence without merging the default branch or publishing tags or releases.
+The candidate code has been verified in the laboratory and on the physical appliance. Remaining limitations are the Core dependency advisories, firmware ambiguities, remote Marketplace validation and dedicated Raspberry Pi CPU profiling. Hardware evidence covers the programs actually tested on the declared appliance model. The review branch retains the evidence without merging the default branch or publishing tags or releases.
 

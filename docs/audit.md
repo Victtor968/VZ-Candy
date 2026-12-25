@@ -50,7 +50,7 @@ La pipeline conserva anche errori di risoluzione e build nel rapporto, con codic
 
 Restano attive le protezioni di controllo esclusivo, modalità di sola lettura, freschezza della telemetria, verifica prima di ogni scrittura, limiti della risposta, gestione ERROR/NO GET, conservazione dei contatori e sanificazione diagnostica. La verifica delle dipendenze con OSV il 25 dicembre ha interrogato 153 coppie pubbliche nome/versione. Gli avvisi residui riguardano orjson 3.13.0 e Pillow 13.0.0, entrambi imposti dal Core 2026.12.3. L'integrazione usa JSON standard; la presenza dei pacchetti nel Core richiede il monitoraggio degli aggiornamenti senza attribuire una sfruttabilità attraverso il componente che non è stata dimostrata.
 
-Consulta la [scansione OSV](evidence/2026-12-25-performance/osv.txt), gli [inventari minima](evidence/2026-12-25-performance/minimum-packages.json) e [stabile](evidence/2026-12-25-performance/stable-packages.json). Restano i limiti intrinseci al protocollo HTTP locale e alla granularità del firmware. La validazione HACS remota rimane separata dai controlli locali su manifest e metadati.
+Consulta la [scansione OSV](evidence/2026-12-25-performance/osv.txt), gli [inventari minima](evidence/2026-12-25-performance/minimum-packages.json) e [stabile](evidence/2026-12-25-performance/stable-packages.json). Restano i limiti intrinseci al protocollo HTTP locale e alla granularità del firmware. Al momento di questo audit, la validazione remota del Marketplace rimaneva separata dai controlli locali su manifest e metadati.
 
 ## Installazione controllata e prova reale
 
@@ -87,11 +87,11 @@ Il punteggio tecnico ponderato di HA Code Auditor passa da **95,15/100 a 96,85/1
 | Affidabilità | 15% | 9,6 | 9,7 | Contratto equivalente, 32 entità preservate, ripartenza e recupero; persistono ambiguità firmware. |
 | Sicurezza | 15% | 9,2 | 9,4 | Guardie inalterate, backend di build allineati e nuova verifica OSV; due pacchetti vincolati dal Core. |
 | Qualità dei test | 15% | 9,8 | 9,9 | 451 test per ambiente, 6.790 casi equivalenti, sei mutazioni, prove indipendenti shell, Core e CI; copertura diramazioni ancora sotto la soglia supplementare. |
-| Conformità HA | 10% | 9,5 | 9,7 | Core ufficiale, Hassfest, installazione reale, configurazione, quattro job CI e registri verificati; HACS remoto resta separato. |
+| Conformità HA | 10% | 9,5 | 9,7 | Core ufficiale, Hassfest, installazione reale, configurazione, quattro job CI e registri verificati; Validazione remota Marketplace ancora separata al momento dell’audit. |
 | Prestazioni | 5% | 9,1 | 9,6 | Decodifica combinata −55,9%, contatori completi −48,1%, prova fisica su Pi; profilazione CPU del parser sul Pi assente. |
 | Documentazione | 5% | 9,6 | 9,9 | Manuali e guide bilingui complete, esempi reali e accessibili, audit versionati, collegamenti verificati. |
 
 I [voti motivati](evidence/2026-12-25-performance/ratings.json) e il [risultato del calcolo](evidence/2026-12-25-performance/score.json) applicano lo script di scoring della skill HA Code Auditor. Tutte le categorie sono valutate; i limiti indicati restano parte del giudizio.
 
-Il codice della candidata è stato verificato in laboratorio e sulla macchina reale. Restano aperti gli avvisi di dipendenza del Core, le ambiguità firmware, la verifica HACS remota e una profilazione CPU dedicata sul Raspberry. La validazione hardware riguarda i programmi effettivamente provati sul modello dichiarato. Il ramo di revisione conserva le evidenze senza merge sul ramo principale o pubblicazione di tag e release.
+Il codice della candidata è stato verificato in laboratorio e sulla macchina reale. Restano aperti gli avvisi di dipendenza del Core, le ambiguità firmware, la verifica remota del Marketplace e una profilazione CPU dedicata sul Raspberry. La validazione hardware riguarda i programmi effettivamente provati sul modello dichiarato. Il ramo di revisione conserva le evidenze senza merge sul ramo principale o pubblicazione di tag e release.
 

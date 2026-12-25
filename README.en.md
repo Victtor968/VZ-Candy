@@ -28,6 +28,12 @@ The supported scope is this specific hardware model. Compatibility with other ap
 
 Component version 0.1.0 is Alpha. The minimum Core version and the current stable release are tested independently in Docker. Hardware results are documented separately.
 
+## Marketplace installation
+
+Home Assistant 2026.11 introduced the built-in Marketplace. Once the candidate has been published on the default branch or as a release, an administrator can use **Settings → Marketplace → Add from link**, enter `https://github.com/Victtor968/VZ-Candy` and choose Integration. Custom repositories require a GitHub connection. Listing in the public catalog requires separate admission. Manual installation is also available.
+
+[Official Marketplace requirements](https://contributors.home-assistant.io/marketplace/guides/catalog/).
+
 ## Manual installation
 
 1. Create a verified Home Assistant backup and confirm that the appliance is idle.

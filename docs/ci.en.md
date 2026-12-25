@@ -6,7 +6,7 @@ This guide describes the automated checks for VZ Candy, dedicated to the CBDO485
 
 ## GitHub Actions pipeline
 
-The [`CBDO verification` workflow](../.github/workflows/test.yml) uses two matrices with `fail-fast: false`, for a total of four independent jobs. Its token permission is limited to `contents: read`. The checkout and artifact upload actions are pinned to specific commits.
+The [`CBDO verification` workflow](../.github/workflows/test.yml) uses two matrices with `fail-fast: false`, for four independent Docker jobs, plus Marketplace validation. Its token permission is limited to `contents: read`. The checkout and artifact upload actions are pinned to specific commits.
 
 | Job | Environment | Checks | Downloadable artifact |
 | --- | --- | --- | --- |
@@ -14,10 +14,24 @@ The [`CBDO verification` workflow](../.github/workflows/test.yml) uses two matri
 | `Home Assistant stable` | Latest stable Core release [resolved on every run](https://github.com/home-assistant/core/releases/latest) | Same checks on the exact released Core version and matching `pytest-homeassistant` | `test-report-test-stable` |
 | `Integration hassfest` | Official image pinned by digest, Linux amd64 | Integration manifest and metadata | `integration-report-hassfest` |
 | `Integration runtime` | Official Core 2026.12.3 image pinned by digest | Core startups, setup, readback and real services with a simulated HTTP appliance | `integration-report-runtime` |
+| `Marketplace validation` | Official action wrapper pinned by commit | Public repository catalog requirements | Job log |
 
-The triggers are pushes to `main`, pull requests, `workflow_dispatch` and the Monday schedule at 05:27 UTC on the default branch. Each job has a separate report. If a verification command fails, that job fails and the other jobs continue. The pytest matrix report starts before Core version resolution and the image build, capturing both stages and the verification script output. Artifacts are uploaded even when these stages fail, provided the report file was created. A failure keeps the job red with exit code 1. Inspect the job logs for checkout failures, runner interruptions or artifact upload problems.
+The triggers are pushes to `main`, pull requests, `workflow_dispatch` and the Monday schedule at 05:27 UTC on the default branch. Each Docker job has a separate report. Marketplace validation reports its results in the GitHub job log. If a verification command fails, that job fails and the other jobs continue. The pytest matrix report starts before Core version resolution and the image build, capturing both stages and the verification script output. Artifacts are uploaded even when these stages fail, provided the report file was created. A failure keeps the job red with exit code 1. Inspect the job logs for checkout failures, runner interruptions or artifact upload problems.
 
 The two pytest environments remain separate even when the minimum and stable versions coincide. The minimum image installs dependencies pinned in the lock file; the stable image resolves them during the build. When recording historical results, include the date, actual resolved version and reviewed commit. View the GitHub results of a specific commit in its corresponding workflow run.
+
+## Checks before Marketplace publication
+
+Repository preparation includes the independent `vz_candy` domain, `hacs.json` metadata, a manifest with `issue_tracker`, the MIT license, translations and original icons in `custom_components/vz_candy/brand/`. Marketplace validation uses public GitHub repository data. Hassfest and the Docker tests verify the candidate revision's files.
+
+Before applying for the public catalog:
+
+1. Verify the candidate revision's CI and complete Marketplace validation against the actual published contents.
+2. Check that the GitHub page has a description, topics, issues and a license. Keep the manifest version consistent with the release.
+3. Publish a full GitHub release after maintainer approval and test installation from the link in an isolated Home Assistant instance.
+4. Submit the catalog application through `hacs/default` with links to successful validation runs and the release.
+
+The candidate is not yet listed in the public catalog. See the [official Marketplace catalog guide](https://contributors.home-assistant.io/marketplace/guides/catalog/) and [validation checks](https://contributors.home-assistant.io/marketplace/reference/validation/). The Marketplace retains the technical names `hacs.json`, `hacs/default` and `hacs/action`.
 
 ## Reproducing the pipeline locally
 
@@ -113,7 +127,7 @@ The benchmark measures Python parser cost on synthetic input and the tracked all
 | [Parser contract](../tests/test_parser_contract.py) | Valid and malformed numeric forms, unknown phase, independent counters and reply validation | Synthetic fixtures |
 | [Runtime](../docker/check_ha_runtime.py) | Two startups of minimum Core, temporary configuration, local HTTP on loopback, services with real waits, delayed start and recovery after errors | Simulated appliance, frontend excluded |
 
-The official runtime starts with an empty configuration. It runs the read-only configuration flow, then reconfigures with a synthetic JSON catalog and a simulated HTTP server. The stable job runs the pytest suite on the resolved Core release. The local report documents the local run. Hassfest verifies manifest and metadata; remote HACS validation requires a separate run. See the [validation record](validation.en.md) for the physical-appliance results.
+The official runtime starts with an empty configuration. It runs the read-only configuration flow, then reconfigures with a synthetic JSON catalog and a simulated HTTP server. The stable job runs the pytest suite on the resolved Core release. The local report documents the local run. Hassfest verifies manifest and metadata. The Marketplace job uses the official `hacs/action` wrapper pinned to a Git commit with all checks enabled. The action accesses the GitHub repository and may inspect files from the default branch or published release. The wrapper still refers to a container tagged `main`, so the external validator is not fully reproducible. See the [validation record](validation.en.md) for the physical-appliance results.
 
 ## Packaging verification
 

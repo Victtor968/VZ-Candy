@@ -103,3 +103,14 @@ jobs:
           name: integration-report-${{ matrix.service }}
           path: integration-report-${{ matrix.service }}.txt
           if-no-files-found: warn
+
+  marketplace:
+    name: Marketplace validation
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Validate repository against Marketplace requirements
+        uses: hacs/action@1ebf01c408f29afcb6406bd431bc98fd8cbb15aa
+        with:
+          category: integration
+          comment: false

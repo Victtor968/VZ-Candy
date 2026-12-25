@@ -28,6 +28,12 @@ Il progetto ha un perimetro preciso, definito dal modello disponibile per le pro
 
 La versione del componente è 0.1.0, in fase Alpha e di collaudo. La verifica Docker comprende la versione minima e l’ultima stabile di Home Assistant. Il collaudo hardware è documentato separatamente nella guida dedicata.
 
+## Installazione tramite Marketplace
+
+Da Home Assistant 2026.11 il Marketplace è integrato in Core. Quando la versione candidata sarà pubblicata sul ramo principale o come release, un amministratore potrà aggiungere VZ Candy da **Impostazioni → Marketplace → Aggiungi da link**, usando `https://github.com/Victtor968/VZ-Candy` e la categoria Integrazione. La connessione GitHub è necessaria per i repository personalizzati. L'inserimento nel catalogo pubblico richiede un'ammissione separata. In alternativa è disponibile l'installazione manuale descritta nel [manuale](docs/manuale.md).
+
+[Requisiti ufficiali del Marketplace](https://contributors.home-assistant.io/marketplace/guides/catalog/).
+
 ## Documentazione
 
 | Documento | Italiano | English |

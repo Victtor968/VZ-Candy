@@ -61,6 +61,21 @@ def test_single_domain_and_license():
     assert set(manifest["requirements"]) <= set(meta["dependencies"])
 
 
+def test_marketplace_packaging_and_validation():
+    manifest = read("manifest.json")
+    assert manifest["issue_tracker"] == "https://github.com/Victtor968/VZ-Candy/issues"
+    for name, size in (("icon.png", 256), ("icon@2x.png", 512)):
+        data = (COMPONENT / "brand" / name).read_bytes()
+        assert data[:8] == b"\x89PNG\r\n\x1a\n"
+        assert data[12:16] == b"IHDR"
+        assert int.from_bytes(data[16:20], "big") == size
+        assert int.from_bytes(data[20:24], "big") == size
+    workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
+    validator = workflow["jobs"]["marketplace"]["steps"][0]
+    assert re.fullmatch(r"hacs/action@[0-9a-f]{40}", validator["uses"])
+    assert validator["with"] == {"category": "integration", "comment": False}
+
+
 def test_ci_matrix_uses_offline_services():
     config = yaml.safe_load((ROOT / "compose.yaml").read_text())
     workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())

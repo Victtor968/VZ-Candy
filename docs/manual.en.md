@@ -14,7 +14,7 @@ VZ Candy adds this washer-dryer to Home Assistant for monitoring, program select
 | Credential | Existing local key of 16 printable ASCII characters |
 | Program selection and commands | Model-specific local JSON catalog |
 
-The component version is 0.1.0. The Core requirement is declared in [hacs.json](../hacs.json) and the project metadata. The integration checks the Core version during configuration and entry setup. The HACS file declares compatibility metadata.
+The component version is 0.1.0. The Core requirement is declared in [hacs.json](../hacs.json) and the project metadata. The integration checks the Core version during configuration and entry setup. The built-in Marketplace uses `hacs.json` for compatibility metadata.
 
 The development environment requires Python 3.14.2 or later in the 3.14 series. The [CI workflow](ci.en.md) tests the minimum Core version and resolves its official stable release on every run. The two environments can use the same release. A newer Core release is considered verified once the tests have been run on that particular version.
 
@@ -23,6 +23,12 @@ The development environment requires Python 3.14.2 or later in the 3.14 series. 
 ### Before you begin
 
 To verify the software with no appliance connected, use the [Docker tests](ci.en.md). First create a verified Home Assistant backup and make sure the washer-dryer is idle with no scheduled start. For manual installation, copy the [component directory](../custom_components/vz_candy) into the instance's `custom_components` directory so that its path is `custom_components/vz_candy`. After restarting Home Assistant, go to **Settings → Devices & services → Add integration** and search for **VZ Candy CBDO485TWME/1-S**.
+
+### Marketplace installation
+
+Once the candidate is published, open **Settings → Marketplace → Add from link** as an administrator. Connect GitHub if prompted, enter `https://github.com/Victtor968/VZ-Candy` and select the Integration category. Choose the version and confirm installation. Configure the integration under Devices & services. For updates to an already loaded integration, follow Home Assistant's restart prompt.
+
+The repository can be added as a custom repository before admission to the public catalog. See the [official instructions](https://www.home-assistant.io/integrations/marketplace/).
 
 ### Filling in the form
 
