@@ -101,7 +101,7 @@ async def test_collision_visible_before_start(hass, aioclient_mock, shared):
         state = _get_state(
             hass, "select", c.UNIQUE_ID_WASH_PROGRAM_SELECT, entry.entry_id
         )
-        assert state.attributes.get("ambiguous_program", False) is shared
+        assert "ambiguous_program" not in state.attributes
         assert state.attributes.get("start_blocked_reason") == (
             "ambiguous_drying_program" if shared else None
         )

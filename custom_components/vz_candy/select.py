@@ -561,10 +561,8 @@ class WashProgramSelect(CandyWashSelectBase):
         if selection.ambiguity:
             return {"ambiguous_program": True}
         if has_drying_collision(selection.standard, self._programs):
-            return {
-                "ambiguous_program": True,
-                "start_blocked_reason": "ambiguous_drying_program",
-            }
+            # A known PrCode resolves the display, not the outgoing PrNm.
+            return {"start_blocked_reason": "ambiguous_drying_program"}
         if selection.recipe is not None:
             nfc, base = selection.recipe
             soil = nfc.resolve_soil_target(base)
