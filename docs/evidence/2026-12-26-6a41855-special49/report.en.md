@@ -2,7 +2,7 @@
 
 **26 December 2026 · Candy CBDO485TWME/1-S · Home Assistant Core 2026.12.3 · revision 6a41855**
 
-The owner scheduled the combined cycle from the Home Assistant dashboard for Special 49′, 30 °C, 1,200 rpm, Iron Dry and a two-hour delay. Both the delay and Iron Dry icon were confirmed on the physical display. The cycle started automatically, transitioned to drying and cooldown, and completed with Finished, End and 0 minutes. The owner also confirmed the physical display and Home Assistant both showed 48 minutes during drying. Home Assistant recorded notification automation activation at the cycle end and its trace finished successfully after 0.510 s at the notification action. At the end of data collection, delivery to the iPhone and the physical dryness outcome were still awaiting owner confirmation.
+The owner scheduled the combined cycle from the Home Assistant dashboard for Special 49′, 30 °C, 1,200 rpm, Iron Dry and a two-hour delay. Both the delay and Iron Dry icon were confirmed on the physical display. The cycle started automatically, transitioned to drying and cooldown, and completed with Finished, End and 0 minutes. The owner also confirmed the physical display and Home Assistant both showed 48 minutes during drying. Home Assistant recorded notification automation activation at the cycle end and its trace finished successfully after 0.510 s at the notification action. The owner subsequently confirmed receipt of the end-of-cycle notification on the iPhone, reporting that it had arrived approximately 20 minutes before their message. The exact delivery timestamp was not measured. The physical dryness outcome remains unconfirmed.
 
 | Observation | Result |
 | --- | --- |
