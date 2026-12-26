@@ -4,7 +4,7 @@
 
 ## Perimetro e cronologia
 
-Questo registro raccoglie le prove documentate per il solo modello Candy CBDO485TWME/1-S con interfaccia `3D_DUAL`. I risultati riportati di seguito si riferiscono al collaudo del 25 dicembre 2026 e alle revisioni indicate. Ogni aggiornamento del codice richiede una nuova verifica per stabilire la compatibilità della revisione successiva.
+Questo registro raccoglie le prove documentate per il solo modello Candy CBDO485TWME/1-S con interfaccia `3D_DUAL`. I risultati riportati di seguito si riferiscono al collaudo del 25 dicembre 2026 e alle revisioni indicate. Queste prove precedono la release `v1.0.0` e la successiva copia di sviluppo. Per le istruzioni della copia di sviluppo consulta il [manuale](manuale.md).
 
 | Evidenza del 25 dicembre 2026 | Esito |
 | --- | --- |
@@ -54,7 +54,7 @@ Prima del riavvio è stata eseguita la verifica della configurazione di Home Ass
 | Temperatura e centrifuga | 30 °C e 1.200 giri/min |
 | Asciugatura | Pronto stiro confermata dal sensore e dal display |
 | Ritardo | 120 minuti, display 02 |
-| Durata stimata | 129 minuti |
+| Durata stimata | 129 minuti comunicati dalla macchina a programmazione confermata |
 | Orario programmato | 13:02 locale, rimasto fisso nelle letture successive |
 | Annullamento dalla plancia | Stato Idle confermato, ritardo reale 0, anteprima 120 minuti |
 
@@ -66,7 +66,7 @@ Il 25 dicembre 2026 alle 11:07 CET l’utente ha avviato Rapido 30 confermando 3
 
 Durante il ciclo il sensore del programma ha visualizzato Rapid 14 con codice firmware 4, mentre la selezione pre-avvio era Rapido 30. La plancia di prova è stata aggiornata per presentare «Rapido · codice 4» e indicare la discrepanza. Durante la fase Drying i registri di temperatura e centrifuga sono tornati a zero, quindi la plancia è stata aggiornata per omettere questi due valori. Il rendering è stato verificato a 65 minuti residui e l’utente ha inviato la schermata seguente a 60 minuti. I pulsanti e le altre schede sono rimasti intatti.
 
-![Plancia Lavatrice durante l’asciugatura: 60 minuti residui, controllo remoto attivo, avvio indisponibile e arresto disponibile. Il programma è identificato come Rapido con codice firmware 4, il target di asciugatura è 90 minuti.](images/plancia-asciugatura.jpg)
+![Plancia Lavatrice durante l’asciugatura con 60 minuti residui, controllo remoto attivo, avvio indisponibile e arresto disponibile. Il programma è identificato come Rapido con codice firmware 4, il target di asciugatura è 90 minuti.](images/plancia-asciugatura.jpg)
 
 *Figura 1. Plancia reale del collaudo del 25 dicembre 2026. L’operazione è in corso e Candy riporta la fase Asciugatura. Il codice 4 è presentato esplicitamente perché il nome Rapid 14 segnalato dal sensore differisce da Rapido 30, selezionato dall’utente.*
 
@@ -106,10 +106,10 @@ Il 25 dicembre è stata installata la revisione ottimizzata 3029921 con backup v
 
 ### Ciclo reale Rapido 14
 
-L'utente ha avviato dalla plancia Rapido 14, solo lavaggio, 30 °C e 800 giri/min, ritardo 0 e target `no_dry`. La prima lettura Running confermata risale alle 18:38:25 CET; la lettura Finished, fase End, tempo residuo 0 e attivazione dell'automazione alle 18:59:46 CET. La durata fra le letture è **21 min 20,9 s** rispetto ai 14 minuti iniziali stimati. L'utente ha confermato la ricezione della notifica.
+L'utente ha avviato dalla plancia Rapido 14, solo lavaggio, 30 °C e 800 giri/min, ritardo 0 e target `no_dry`. La prima lettura Running confermata risale alle 18:38:25 CET. Alle 18:59:46 CET la lettura indicava Finished, fase End e tempo residuo 0. Nello stesso istante si è attivata l’automazione. La durata fra le letture è **21 min 20,9 s** rispetto ai 14 minuti iniziali stimati. L'utente ha confermato la ricezione della notifica.
 
 Sono stati acquisiti 76 campioni complessivi, 64 durante il ciclo e 61 letture confermate distinte, senza errori API né campioni del ciclo non confermati. L'intervallo mediano fra le letture distinte campionate è stato circa 21 s (massimo 41,9 s). La sequenza riportata dal firmware è stata Wash, Rinse, Last rinse, Wash ed End. L'utente ha confermato che la fase nuovamente chiamata Wash corrispondeva fisicamente a scarico e distribuzione del carico. Il residuo è stato ricalcolato da 4 a 6 minuti e l'ultimo minuto è durato circa 3 min 09 s. La telemetria riporta fedelmente l'andamento della Candy. Il codice 255 è rimasto disponibile come valore di significato non confermato. I contatori erano ancora sconosciuti con stato `firmware_rejected`. Non risultano errori dell'integrazione al termine.
 
-Il [campionamento della telemetria](evidence/2026-12-25-performance/hardware-samples.jsonl) riporta i tempi relativi alla prima lettura Running e i valori del dispositivo, senza identificativi delle entità o altre informazioni domestiche. I tempi di setup dell'integrazione sul Pi, esclusa l'attesa per le importazioni, sono stati 3,85 s (16,85 s compresa l'attesa di 13 s). La nota informativa del codice 4 della plancia spiega una discrepanza firmware già documentata; l'effettiva selezione del ciclo era Rapido 14 e `DryT` indicava assenza di asciugatura.
+Il [campionamento della telemetria](evidence/2026-12-25-performance/hardware-samples.jsonl) riporta i tempi relativi alla prima lettura Running e i valori del dispositivo, senza identificativi delle entità o altre informazioni domestiche. I tempi di setup dell'integrazione sul Pi, esclusa l'attesa per le importazioni, sono stati 3,85 s (16,85 s compresa l'attesa di 13 s). La nota informativa del codice 4 della plancia spiega una discrepanza firmware già documentata. L'effettiva selezione del ciclo era Rapido 14 e `DryT` indicava assenza di asciugatura.
 
 [Audit completo della candidata 3029921](audit.md).

@@ -4,7 +4,9 @@
 
 Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasciuga **Candy CBDO485TWME/1-S** con interfaccia **3D_DUAL**. Il dominio è `vz_candy`. L’integrazione opera localmente sulla rete domestica.
 
-Il progetto ha un perimetro preciso, definito dal modello disponibile per le prove hardware. Le funzionalità e gli aggiornamenti sono sviluppati e verificati per questo apparecchio. Altri modelli Candy e Hoover richiedono un progetto che li supporti esplicitamente.
+Prima di configurarla, verifica il [modello sulla targhetta](docs/manuale.md#dove-trovare-la-targhetta) e, separatamente, l’interfaccia. Il supporto riguarda solo questo modello.
+
+> **Versione di sviluppo.** Il [manifest](custom_components/vz_candy/manifest.json) riporta ancora `1.0.0`. Questa copia include modifiche successive alla [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0) (`349d70e`), tra cui l’anteprima di Special 49′ e il blocco di un secondo avvio senza conferma. Per la versione pubblicata consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
 
 ## Funzionalità
 
@@ -13,7 +15,7 @@ Il progetto ha un perimetro preciso, definito dal modello disponibile per le pro
 - Lavaggio, asciugatura singola e ciclo combinato, inclusi livelli di asciugatura e durate temporizzate.
 - Partenza ritardata in ore, con orario di avvio stimato e annullamento.
 - Gestione della telemetria scaduta, delle risposte di errore e delle statistiche confermate.
-- Protezioni contro il doppio controllo della stessa lavasciuga.
+- Blocco in caso di conflitto con una voce `candy` abilitata o caricata allo stesso IPv4 nella stessa istanza di Home Assistant.
 
 ## Requisiti
 
@@ -22,21 +24,31 @@ Il progetto ha un perimetro preciso, definito dal modello disponibile per le pro
 | Home Assistant Core | 2026.12.3 o successivo |
 | Modello | CBDO485TWME/1-S |
 | Interfaccia | 3D_DUAL |
-| Connessione | IPv4 privato e chiave locale del dispositivo |
+| Connessione | IPv4 privato stabile e chiave locale di 16 caratteri ASCII stampabili |
 | Per i comandi | Catalogo JSON locale dello stesso modello |
 | Python di sviluppo | 3.14.2 o successivo nella serie 3.14 |
 
-La versione 1.0.0 è la prima release stabile per il modello CBDO485TWME/1-S. La verifica Docker comprende la versione minima e l’ultima stabile di Home Assistant. Il collaudo hardware è documentato separatamente nella guida dedicata.
+La [CI](docs/ci.md) prova in Docker la versione minima e la stabile di Core. Il [collaudo hardware](docs/collaudo.md) riguarda solo le revisioni e i programmi indicati nel registro.
 
 <!-- ha-marketplace:exclude-start -->
 
 ## Installazione tramite Marketplace
 
-Da Home Assistant 2026.11 il Marketplace è integrato in Core. Un amministratore può aggiungere VZ Candy da **Impostazioni → Marketplace → Aggiungi da link**, usando `https://github.com/Victtor968/VZ-Candy` e la categoria Integrazione. La connessione GitHub è necessaria per i repository personalizzati. L'inserimento nel catalogo pubblico richiede un'ammissione separata. In alternativa è disponibile l'installazione manuale descritta nel [manuale](docs/manuale.md).
+Come amministratore, apri **Impostazioni → Marketplace → Aggiungi da link**, collega GitHub, inserisci `https://github.com/Victtor968/VZ-Candy` e scegli la categoria Integrazione. Seleziona la versione pubblicata desiderata. L’ammissione al catalogo pubblico è separata.
 
 [Apri VZ Candy nel Marketplace di Home Assistant](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Victtor968&repository=VZ-Candy&category=integration).
 
 [Requisiti ufficiali del Marketplace](https://contributors.home-assistant.io/marketplace/guides/catalog/).
+
+## Installazione manuale
+
+1. Prepara un backup verificato di Home Assistant. Accertati che la macchina sia ferma e senza partenze programmate.
+2. Copia [la cartella del componente](custom_components/vz_candy) della revisione scelta in `custom_components`, poi riavvia Core.
+3. In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** cerca **VZ Candy CBDO485TWME/1-S**.
+4. Conferma modello e interfaccia, inserisci indirizzo e chiave e lascia disattivati i comandi locali.
+5. Confronta la prima lettura con il display. Per abilitare i comandi usa **Riconfigura** e inserisci il [catalogo JSON locale](docs/catalogo.md).
+
+Il protocollo usa HTTP. Mantieni la macchina su una rete locale fidata. Disabilita e scarica qualsiasi voce `candy` allo stesso indirizzo prima di configurare VZ Candy.
 
 <!-- ha-marketplace:exclude-end -->
 

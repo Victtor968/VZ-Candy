@@ -4,7 +4,9 @@
 
 VZ Candy is an independent Home Assistant custom integration dedicated to the **Candy CBDO485TWME/1-S** washer-dryer with the **3D_DUAL** interface. Its Home Assistant domain is `vz_candy`. It communicates with the appliance over the local network.
 
-The supported scope is this specific hardware model. Compatibility with other appliances is outside the tested scope.
+Before setup, check the [model on the rating plate](docs/manual.en.md#where-to-find-the-rating-plate) and verify the interface separately. Only this model is supported.
+
+> **Development version.** The [manifest](custom_components/vz_candy/manifest.json) still shows `1.0.0`. This copy includes changes made after [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0) (`349d70e`), including the Special 49′ preview and a safeguard against a second start after an unconfirmed command. For the published version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
 
 ## Features
 
@@ -13,7 +15,7 @@ The supported scope is this specific hardware model. Compatibility with other ap
 - Washing, drying and combined cycles, including timed drying.
 - Delayed start, estimated start time and cancellation.
 - Handling of stale telemetry, command rejection and confirmed statistics.
-- Protection against a second enabled Candy integration at the same local address in the same Home Assistant instance.
+- Conflict detection for a `candy` entry enabled or loaded at the same IPv4 address in the same Home Assistant instance.
 
 ## Requirements
 
@@ -22,17 +24,17 @@ The supported scope is this specific hardware model. Compatibility with other ap
 | Home Assistant Core | 2026.12.3 or later |
 | Appliance | CBDO485TWME/1-S |
 | Interface | 3D_DUAL |
-| Connection | Private IPv4 address and local device key |
+| Connection | Stable private IPv4 address and local key of 16 printable ASCII characters |
 | Control mode | Valid local JSON program catalog for this model |
 | Development Python | 3.14.2 or newer in the 3.14 series |
 
-Version 1.0.0 is the first stable release for the CBDO485TWME/1-S. The minimum Core version and the current stable release are tested independently in Docker. Hardware results are documented separately.
+[CI](docs/ci.en.md) tests the minimum and stable Core releases in Docker. The [hardware test record](docs/validation.en.md) covers only the revisions and programs listed there.
 
 <!-- ha-marketplace:exclude-start -->
 
 ## Marketplace installation
 
-Home Assistant 2026.11 introduced the built-in Marketplace. An administrator can use **Settings → Marketplace → Add from link**, enter `https://github.com/Victtor968/VZ-Candy` and choose Integration. Custom repositories require a GitHub connection. Listing in the public catalog requires separate admission. Manual installation is also available.
+As an administrator, open **Settings → Marketplace → Add from link**, connect GitHub, enter `https://github.com/Victtor968/VZ-Candy` and choose Integration. Select the published version you want to install. Listing in the public catalog requires separate admission.
 
 [Open VZ Candy in your Home Assistant Marketplace](https://my.home-assistant.io/redirect/marketplace_repository/?owner=Victtor968&repository=VZ-Candy&category=integration).
 
@@ -40,13 +42,13 @@ Home Assistant 2026.11 introduced the built-in Marketplace. An administrator can
 
 ## Manual installation
 
-1. Create a verified Home Assistant backup and confirm that the appliance is idle.
-2. Copy the [custom component directory](custom_components/vz_candy) into Home Assistant's `custom_components` directory and restart Core.
+1. Create a verified Home Assistant backup and confirm that the appliance is idle with no scheduled start.
+2. Copy the [component directory](custom_components/vz_candy) from your chosen revision into Home Assistant's `custom_components` directory and restart Core.
 3. Open Settings → Devices & services → Add integration. Search for VZ Candy CBDO485TWME/1-S.
-4. Confirm the model, enter its private IPv4 address and the local key, and start with local controls disabled.
-5. Check the first confirmed telemetry. To enable controls, supply the matching [local JSON catalog](docs/catalog.en.md) through the configuration flow.
+4. Confirm the model and interface, enter the appliance’s private IPv4 address and the local key, and start with local controls disabled.
+5. Compare the first reading with the display. To enable controls, use **Reconfigure** and supply the matching [local JSON catalog](docs/catalog.en.md).
 
-Keep the appliance on a trusted local network. The local protocol uses HTTP. An enabled Candy entry at the same address must be disabled and unloaded before VZ Candy can be configured. Each install creates its own entities and device registration.
+Keep the appliance on a trusted local network. The local protocol uses HTTP. Disable and unload any `candy` entry at the same address before configuring VZ Candy.
 
 <!-- ha-marketplace:exclude-end -->
 

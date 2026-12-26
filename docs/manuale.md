@@ -2,7 +2,11 @@
 
 [English user manual](manual.en.md) · [Catalogo JSON locale](catalogo.md) · [Collaudo](collaudo.md)
 
-VZ Candy integra questa lavasciuga in Home Assistant per consultare lo stato, scegliere il programma e, se abilitati, inviare comandi locali.
+Con VZ Candy puoi consultare lo stato della lavasciuga in Home Assistant e, se abiliti i comandi locali, preparare e avviare un ciclo.
+
+> **Guida della versione di sviluppo.** Il [manifest](../custom_components/vz_candy/manifest.json) riporta ancora `1.0.0`. L’anteprima di 129 minuti per Special 49′, il blocco del secondo avvio senza conferma e la migrazione della descrizione del programma sono successivi al tag `v1.0.0` (`349d70e`). Se hai installato la versione pubblicata consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
+
+[Installazione](#installazione-e-configurazione) · [Plancia e automazioni](#plancia-e-automazioni) · [Avvio e annullamento](#eseguire-un-ciclo) · [Problemi comuni](#risoluzione-dei-problemi)
 
 ## Dove trovare la targhetta
 
@@ -15,7 +19,7 @@ VZ Candy integra questa lavasciuga in Home Assistant per consultare lo stato, sc
   <em>Targhetta della lavasciuga · Mod. CBDO485TWME/1-S</em>
 </p>
 
-Per verificare la compatibilità basta il modello. Se condividi una foto, copri il numero di serie e il codice QR.
+La targhetta conferma il **modello**. Verifica separatamente che l’**interfaccia** sia `3D_DUAL` nei dati di configurazione attendibili di quella macchina, ad esempio nel campo `interface_type` del suo [catalogo originale](catalogo.md). Se non puoi verificare entrambi i dati, lascia vuota la casella di conferma e interrompi la configurazione. Prima di condividere una foto copri numero di serie e codice QR.
 
 [Scheda ufficiale Candy](https://www.candy-home.com/it_IT/products/31800947-cbdo485twme-1-s) · [Provenienza della foto](provenienza.md#fotografia-della-targhetta)
 
@@ -29,23 +33,31 @@ Per verificare la compatibilità basta il modello. Se condividi una foto, copri 
 | Credenziale | Chiave locale esistente di 16 caratteri ASCII stampabili |
 | Programmazione e comandi | Catalogo JSON specifico del modello |
 
-La versione del componente è 1.0.0. Il requisito di Core è dichiarato in [hacs.json](../hacs.json) e nei metadati del progetto, ed è controllato durante configurazione e caricamento della voce. Il Marketplace integrato in Home Assistant usa il file `hacs.json` per i metadati di compatibilità.
+Il requisito minimo di Core è dichiarato in [hacs.json](../hacs.json) e viene verificato in configurazione e al caricamento. La [CI](ci.md) prova la versione minima e la stabile di Core. Per sviluppare il componente serve Python 3.14.2 o successivo della serie 3.14.
 
-L’ambiente di sviluppo richiede Python 3.14.2 o successivo nella serie 3.14. La [CI](ci.md) prova la versione minima e risolve la stabile ufficiale di Core a ogni esecuzione. Le due verifiche possono usare la stessa versione. Una versione futura si considera verificata dopo l'esecuzione delle prove su quella specifica versione.
+Usa un indirizzo in una delle reti private `10.0.0.0/8`, `172.16.0.0/12` o `192.168.0.0/16`, preferibilmente con prenotazione DHCP. Controlla sul router che appartenga ancora alla lavasciuga. La riconfigurazione richiede lo stesso indirizzo.
+
+VZ Candy non recupera la chiave e non richiede l’accesso all’account Candy. Usa la chiave già in tuo possesso per questa macchina. Home Assistant la conserva nella voce di configurazione. Proteggi configurazione e backup, limita l’accesso all’endpoint HTTP alla LAN fidata e non pubblicare chiave, catalogo, indirizzi o registri completi.
 
 ## Installazione e configurazione
 
 ### Prima di iniziare
 
-Per verificare il software senza collegare la macchina segui [i test Docker](ci.md). Prepara un backup verificato di Home Assistant, controlla che la lavasciuga sia ferma e che non abbia una partenza programmata. Per l’installazione manuale, copia [la cartella del componente](../custom_components/vz_candy) nella directory `custom_components` dell’istanza, in modo da ottenere `custom_components/vz_candy`. Riavvia Home Assistant e vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**. Cerca **VZ Candy CBDO485TWME/1-S**.
+Accertati che la macchina sia ferma e senza partenze programmate. Prepara un backup verificato di Home Assistant e controlla che ci sia [un solo controllore](#un-solo-controllore). Per le prove senza lavasciuga vedi [i test Docker](ci.md). Per installare il componente scegli una delle due procedure seguenti.
 
 ### Installazione da Marketplace
 
-Accedi come amministratore a **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub quando richiesto, inserisci l'URL `https://github.com/Victtor968/VZ-Candy` e seleziona la categoria Integrazione. Scegli la versione e conferma l'installazione. La configurazione avviene dal menu Dispositivi e servizi. Per aggiornamenti di integrazioni già caricate, segui la richiesta di riavvio di Home Assistant.
+Come amministratore, apri **Impostazioni → Marketplace → Aggiungi da link**. Collega GitHub quando richiesto, inserisci `https://github.com/Victtor968/VZ-Candy` e scegli la categoria Integrazione. Seleziona la versione pubblicata desiderata. Segui l’eventuale richiesta di riavvio di Home Assistant.
 
-Il progetto può essere aggiunto come repository personalizzato anche prima dell'ammissione al catalogo pubblico. Vedi la [guida ufficiale](https://www.home-assistant.io/integrations/marketplace/).
+Il repository personalizzato è indipendente dall’ammissione al catalogo pubblico. Vedi la [guida ufficiale](https://www.home-assistant.io/integrations/marketplace/).
+
+### Installazione manuale
+
+Copia la [cartella del componente](../custom_components/vz_candy) dalla revisione scelta in `custom_components` dell’istanza. Verifica il percorso `custom_components/vz_candy/manifest.json`, poi riavvia Home Assistant.
 
 ### Compilazione del modulo
+
+Dopo l’installazione vai in **Impostazioni → Dispositivi e servizi → Aggiungi integrazione**. Cerca **VZ Candy CBDO485TWME/1-S**. Puoi configurare una sola voce `vz_candy` per istanza.
 
 | Campo | Valore da utilizzare |
 | --- | --- |
@@ -55,7 +67,7 @@ Il progetto può essere aggiunto come repository personalizzato anche prima dell
 | Abilita i comandi locali | Lascia disattivato per provare le sole letture. Abilita successivamente per usare i controlli |
 | Catalogo JSON locale | Inserisci il [catalogo del modello](catalogo.md) quando abiliti i comandi |
 
-La risposta locale identifica la famiglia di apparecchio. Per il modello commerciale è necessaria la conferma esplicita nel modulo. La chiave viene conservata nella voce di Home Assistant. Proteggi configurazione e backup, tieni il dispositivo su una rete fidata e mantieni il suo endpoint HTTP accessibile esclusivamente in LAN. Le comunicazioni di VZ Candy avvengono sulla LAN.
+Il modulo verifica il formato della chiave e richiede una lettura locale. VZ Candy accetta anche risposte JSON in chiaro. Una lettura riuscita da sola non dimostra che la chiave sia corretta e non autentica la macchina, il modello o l’interfaccia.
 
 ### Scegli la modalità
 
@@ -64,13 +76,17 @@ La risposta locale identifica la famiglia di apparecchio. Per il modello commerc
 | Sola lettura | Lettura dello stato, della telemetria e richiesta di preparazione delle statistiche. Avvio, arresto e selezione delle impostazioni locali sono disabilitati |
 | Controllo completo | Letture, selezioni di programma e opzioni compatibili, avvio e arresto con controllo di sicurezza prima dell'invio |
 
-Inizia in sola lettura. Con macchina in attesa, verifica il controllo remoto, lo stato e l'orario dell’ultima lettura. Se il remoto è disattivato, controlla anche l’oblò e il pannello fisico. Il remoto disattivato può dipendere da diverse condizioni della lavasciuga.
+Inizia in sola lettura. Confronta stato, controllo remoto e orario dell’ultima lettura con la macchina. Se il remoto è disattivato, controlla il pannello e l’oblò. Se i dati non coincidono, resta in sola lettura. Anche in questa modalità VZ Candy invia alla macchina la richiesta di preparazione delle statistiche.
 
 ### Riconfigurazione
 
 Quando le letture sono confermate e disponi del catalogo esatto, apri la voce VZ Candy in **Impostazioni → Dispositivi e servizi** e usa la riconfigurazione. Reinserisci la chiave e lo stesso indirizzo, abilita i comandi locali e incolla il catalogo. La configurazione aggiornata sostituisce le opzioni precedenti. Per tornare in sola lettura, disabilita i comandi. Inserisci nuovamente il catalogo se vuoi conservarlo nella voce.
 
-In una nuova installazione, Home Assistant registra gli identificativi delle entità di `vz_candy`. Usa questi identificativi nelle plance e nelle automazioni.
+### Aggiornare una plancia esistente
+
+In controllo completo, **Descrizione programma** passa dal dominio `select` a `sensor`. La migrazione conserva il nome personalizzato quando crea il nuovo sensore. Se esiste già un sensore per la stessa descrizione, le sue impostazioni hanno precedenza. Cerca il nuovo identificativo nella pagina del dispositivo e aggiorna i riferimenti manuali nelle plance, nei modelli e nelle automazioni. **Programma di lavaggio** resta il selettore per scegliere il ciclo.
+
+Controlla anche le automazioni che confrontano il testo del **sensore Programma di lavaggio**. Se più programmi standard condividono il selettore e i dati ricevuti non ne identificano uno solo, il sensore mostra il numero del selettore e l’attributo `ambiguous_program: true`. Per esempio, un confronto con `Rapid 14` può smettere di funzionare. Non attribuire il numero `4` a una variante precisa. Per le notifiche di fine ciclo usa lo stato del sensore Lavasciuga.
 
 ## Un solo controllore
 
@@ -91,17 +107,23 @@ Nella pagina del dispositivo VZ Candy apri l'elenco delle entità e trova le seg
 | Programma di lavaggio | `sensor` | Programma riportato, con eventuale `program_code` e identificativo ricetta |
 | Stato ciclo di lavaggio | `sensor` | Fase del ciclo riportata dal firmware |
 | Tempo rimanente ciclo | `sensor` | Minuti residui durante Running o Paused |
-| Durata stimata lavaggio | `sensor` | Durata di anteprima; con partenza programmata usa i minuti effettivamente riportati, se positivi |
+| Durata stimata lavaggio | `sensor` | Anteprima dal catalogo. Con partenza programmata usa il tempo positivo comunicato dalla macchina |
 | Ritardo partenza | `sensor` | Ritardo comunicato dalla macchina |
-| Wash scheduled start / Wash scheduled finish | `sensor` | Stima degli orari di inizio e fine |
+| Avvio programmato / Fine prevista | `sensor` | Stima degli orari di inizio e fine |
 | Target asciugatura | `sensor` | Obiettivo di asciugatura riportato dalla macchina |
+| Descrizione programma | `sensor` | Descrizione della selezione o del programma rilevato sulla macchina. È indisponibile se il programma è ambiguo |
+| Temperatura lavaggio, Velocità centrifuga, Livello di sporco | `sensor` | Valori comunicati dalla macchina, se disponibili |
+| Codice di errore | `sensor` | Ultimo codice ricevuto o conservato in memoria |
+| Capacità carico ciclo, Detersivo liquido, Detersivo in polvere | `sensor` | Dati indicativi del catalogo. Le dosi sono livelli da 1/4 a 4/4 |
 | Tipologia programma, Programma di lavaggio | `select` | Selezione del prossimo ciclo |
 | Temperatura di lavaggio, Velocità centrifuga, Impostazione asciugatura, Livello di sporco | `select` | Impostazioni applicabili al programma selezionato |
 | Ritardo partenza | `number` | Ritardo che verrà inviato con il prossimo Avvia lavaggio |
 | Avvia lavaggio / Ferma lavaggio | `button` | Avvio o arresto, incluso l'annullamento del ritardo |
 | Cicli totali, Cicli di asciugatura totali | `sensor` | Contatori confermati, se disponibili |
 
-In modalità controllo completo si possono aggiungere anche gli interruttori delle opzioni supportate dal catalogo, incluso quello dei programmi NFC aggiuntivi. I selettori e gli interruttori preparano le impostazioni del prossimo ciclo. Il pulsante di avvio invia il comando al dispositivo. L'interfaccia nativa Home Assistant può inviare subito l'azione quando viene premuto il pulsante. Nella plancia di prova è stata configurata una conferma specifica prima dell'invio.
+In controllo completo puoi aggiungere gli interruttori compatibili col catalogo e **Impostazione programma NFC** per le [ricette aggiuntive](catalogo.md#ricette-aggiuntive). I selettori e gli interruttori preparano il prossimo ciclo. Alcune impostazioni tornano ai valori predefiniti quando cambi programma.
+
+**Avvia lavaggio** invia il comando alla lavasciuga. Il pulsante nativo può agire subito. Nella plancia di prova è stata aggiunta una conferma esplicita.
 
 ### Esempio di organizzazione della vista
 
@@ -114,7 +136,7 @@ Questa organizzazione illustrativa usa anche schede standard di Home Assistant e
 | Programmazione | Tipologia, programma, temperatura, centrifuga, asciugatura, ritardo e opzioni compatibili |
 | Diagnostica e consumi | Codice di errore, contatori e, se presente, potenza fornita da una presa con misura dell'assorbimento |
 
-Nella vista mantieni sempre una scritta di stato accanto agli indicatori colorati e ai pulsanti. Mostra una sola azione appropriata quando possibile, con conferma esplicita per l'avvio. Se aggiungi la funzione di aggiornamento manuale o il recupero automatico, configuralo come azione o automazione locale. Anche le notifiche e i consumi derivano da configurazioni separate dal componente.
+Nella plancia affianca agli indicatori colorati e ai pulsanti una scritta di stato. Mostra solo le azioni pertinenti e richiedi conferma per l’avvio. Aggiornamento manuale, recupero automatico, notifiche di fine ciclo e consumi richiedono configurazioni separate.
 
 ### Esempio reale durante l’asciugatura
 
@@ -132,34 +154,42 @@ Nella vista mantieni sempre una scritta di stato accanto agli indicatori colorat
 | Ferma lavaggio | Azione di arresto disponibile nella situazione osservata |
 | Aggiorna dati / Recupero auto | Controlli della plancia di prova, configurati separatamente |
 
-Durante l’asciugatura la plancia omette temperatura e centrifuga di lavaggio, perché i rispettivi registri possono tornare a zero. Il codice programma viene mostrato per evitare attribuzioni certe non giustificate dai dati.
+Durante l’asciugatura la plancia omette temperatura e centrifuga di lavaggio, perché i rispettivi registri possono tornare a zero. Nella schermata storica «codice 4» è l’etichetta della plancia. Il campo `program` del sensore Lavasciuga indica il numero del selettore. L’eventuale `program_code` riporta il registro separato `PrCode`.
 
 ## Eseguire un ciclo
 
 ### Avviare subito
 
-1. Accendi la lavasciuga, chiudi l’oblò e attiva il controllo remoto dal pannello fisico.
-2. Attendi una lettura confermata e verifica che la macchina sia pronta, in stato Idle o Finished.
-3. Seleziona tipologia, programma, temperatura, centrifuga e, per il ciclo di asciugatura o combinato, il livello di asciugatura desiderato. Se temperatura o centrifuga sono fisse secondo il catalogo, il rispettivo selettore è indisponibile e Avvia usa i valori predefiniti del programma. Le opzioni incompatibili con il programma sono rifiutate.
-4. Imposta il ritardo a **0 minuti** e controlla i valori selezionati.
-5. Premi **Avvia lavaggio**. Se la plancia prevede un messaggio di conferma, conferma una sola volta.
-6. Attendi una nuova lettura reale. Verifica che la macchina mostri il programma e le impostazioni richieste, con lo stato Running quando parte immediatamente.
+1. Verifica che il carico sia adatto al programma e all’eventuale asciugatura seguendo il manuale Candy. Controlla la macchina di persona, chiudi l’oblò e attiva il controllo remoto dal pannello.
+2. Attendi una lettura confermata, senza allarmi e con stato `Idle` o `Finished`. Verifica sul display che non ci siano cicli o partenze già programmati.
+3. Scegli **Tipologia programma**, poi **Programma di lavaggio**. Controlla temperatura, centrifuga, livello di sporco e opzioni applicabili. Per un ciclo combinato scegli **Lavaggio - asciugatura** e verifica l’**Impostazione asciugatura**. I programmi con temperatura o centrifuga fisse usano i valori del catalogo. A 90 °C il comando può [portare lo sporco da Basso a Normale](catalogo.md#programmi-standard).
+4. Imposta il campo **Ritardo partenza** a **0 minuti** e ricontrolla tutte le selezioni.
+5. Premi **Avvia lavaggio** una sola volta. Se compare una richiesta di conferma, verifica il riepilogo prima di accettare.
+6. Attendi la lettura successiva. Verifica lo stato `Running` e confronta programma e impostazioni con il display. In caso di dubbio [evita un secondo invio](#se-avvia-resta-indisponibile-dopo-un-invio).
+
+### Fermare un ciclo
+
+Se devi interrompere un ciclo verifica sulla macchina lo stato effettivo e segui le indicazioni Candy. Quando disponibile, **Ferma lavaggio** invia una richiesta di arresto. Attendi la conferma sul display e una nuova lettura. Il comando via rete può arrivare in ritardo o fallire. In caso di urgenza usa i controlli fisici secondo le istruzioni del produttore.
 
 ### Programmare una partenza e annullarla
 
-Scegli un ritardo in multipli di 60 minuti (da 60 a 1380), ricontrolla il programma e premi Avvia una volta. Quando Candy conferma la partenza, verifica che il sensore del ritardo riporti il valore programmato e che lo stato sia Delayed start programmed. Il pulsante **Ferma lavaggio** annulla anche la partenza programmata. Nella plancia di collaudo questa azione è denominata **Annulla partenza**.
+Prepara il ciclo come sopra, poi scegli un ritardo da 60 a 1.380 minuti a passi di 60 e premi **Avvia lavaggio** una volta. Controlla lo stato `Delayed start programmed` e il **sensore** del ritardo. Il solo valore del campo modificabile non conferma la programmazione.
+
+Per annullare una partenza già programmata premi **Ferma lavaggio**. La plancia di prova chiama questa azione **Annulla partenza**. Il campo del ritardo non è modificabile durante l’attesa programmata.
 
 Lo schema seguente illustra i riquadri con dati della prova Special 49′, lavaggio e asciugatura con Pronto stiro, 30 °C e 1.200 giri/min del [collaudo reale del 25 dicembre 2026](collaudo.md).
 
 | Fase | Stato / orario | Durata | Ritardo confermato / campo modificabile |
 | --- | --- | --- | --- |
 | Selezione | In attesa, orario mostrato come anteprima | Stima basata sulla selezione | 0 / 120 min |
-| Programmazione confermata | Partenza alle 13:02 | 2 h 09 min (129 min) | 120 min / impostazione locale 120 min |
+| Programmazione confermata | Partenza alle 13:02 | 2 h 09 min (129 min) | 120 min / campo non disponibile |
 | Dopo l'annullamento | In attesa, orario mostrato come anteprima | Stima basata sulla selezione | 0 / 120 min |
 
-Prima dell’avvio il sensore **Durata stimata lavaggio** usa il catalogo locale e le stime iniziali osservate sulla CBDO485TWME/1-S. Per Special 49′ con Pronto stiro, la stima iniziale di **129 minuti** comprende lavaggio e asciugatura. Il ritardo si aggiunge solo per calcolare l’ora di fine. Con 120 minuti di ritardo, la fine prevista è quindi fra 4 h 09 min. Quando la Candy conferma la programmazione, il sensore usa il valore `RemTime` comunicato dalla macchina. La durata può cambiare durante il ciclo.
+In questa versione di sviluppo **Durata stimata lavaggio** mostra per Special 49′ senza opzioni aggiuntive **129 minuti** con Pronto stiro, 199 con Pronto armadio e 219 con Extra asciutto, se il catalogo corrisponde al profilo provato. Queste anteprime includono lavaggio e asciugatura. Scegliendo invece 90 minuti temporizzati, la stima è 49 + 90 = 139 minuti.
 
-Dopo l’annullamento controlla lo stato di attesa e il sensore del ritardo a 0. Il campo modificabile conserva **120 minuti di anteprima**: prima di avviare subito un nuovo ciclo, riportalo a **0 minuti**.
+Con Pronto stiro e 120 minuti di ritardo, la fine è prevista fra **4 h 09 min**. Dopo la conferma della programmazione prevale il valore positivo `RemTime` del firmware. Nel collaudo la macchina ha comunicato 129 minuti a programmazione già confermata. La durata può cambiare durante il ciclo.
+
+Dopo l’annullamento controlla lo stato `Idle`, il sensore del ritardo a 0 e il display. Il campo modificabile può conservare **120 minuti di anteprima**, oppure risultare indisponibile se il remoto si disattiva. Prima di un nuovo avvio immediato riportalo a **0 minuti**.
 
 ## Telemetria, tempi e asciugatura
 
@@ -167,18 +197,22 @@ Dopo l’annullamento controlla lo stato di attesa e il sensore del ritardo a 0.
 
 | Dato | Interpretazione |
 | --- | --- |
-| Ritardo partenza, campo modificabile | Anteprima in minuti. Sono ammessi 0 e multipli di 60 fino a 1380. Zero richiede l’avvio immediato. |
-| Sensore del ritardo | Valore letto dalla macchina. In attesa `DelVal=255` vale 0 minuti. `DelVal=2` vale 120 minuti. |
+| Ritardo partenza, campo modificabile | Anteprima in minuti. Sono ammessi 0 e multipli di 60 fino a 1.380. Zero richiede l’avvio immediato. |
+| Sensore del ritardo | In `Idle`, `DelVal=255` vale 0 minuti. `DelVal=2` vale 120 minuti. Se manca il registro, il sensore resta sconosciuto. Verifica la programmazione sul display. |
 | Orario di partenza | Stima ancorata alla prima lettura del ritardo confermato. Può cambiare dopo un riavvio completo o una lunga assenza di dati. |
-| Durata | `RemTime` è in minuti e il ritardo è separato. Per esempio, 129 minuti equivalgono a 2 h 09 min di ciclo. Durante l'attesa programmata usa il sensore della durata stimata; il sensore del tempo residuo vale 0 fino a Running o Paused. |
+| Durata | `RemTime` indica i minuti di ciclo, escluso il ritardo. Durante l’attesa programmata consulta la durata stimata. Il tempo residuo vale 0 fino a `Running` o `Paused`. |
 | Asciugatura | `DryT` è il livello segnalato dalla Candy. Per verificare l’esecuzione della fase, confronta fase e display della macchina. |
 | Fase | `PrPh` è il valore del firmware. Può indicare lavaggio anche durante scarico o centrifuga. L'attributo `physical_phase_reliable` indica il limite di questa telemetria. |
 | Codice di errore | `Err=255` resta visibile con significato sconosciuto. La regola di `DelVal` vale solo per il ritardo. |
 | Statistiche | I valori già confermati vengono conservati se la preparazione viene rifiutata. |
 
-Se Candy comunica un programma differente o un aumento del ritardo mentre una partenza è programmata, l’orario stimato viene ricalcolato dalla nuova lettura. Il normale decremento in ore mantiene l’orario già confermato. L'orario di fine è una stima e può variare in funzione della durata effettiva del ciclo.
+Il normale conto alla rovescia in ore mantiene l’orario di partenza stimato. Se il programma cambia o il ritardo aumenta, VZ Candy ricalcola l’orario quando riceve un nuovo ritardo positivo. Durante il ciclo, **Fine prevista** somma il residuo positivo all’ora della lettura che lo ha fornito. Una pausa o una nuova stima può spostare la fine. I calcoli usano i minuti effettivi anche al cambio dell’ora.
 
-Per verificare la freschezza dei dati, apri gli attributi del sensore Lavasciuga negli strumenti per sviluppatori di Home Assistant. Gli attributi `last_successful_read` e `telemetry_confirmed` riportano rispettivamente l'ultima lettura riuscita e la validità della telemetria per i comandi. `command_pending` e `statistics_pending` indicano le rispettive operazioni in corso. L'ora dell'ultima lettura reale resta distinta dall'ora di aggiornamento dello stato di Home Assistant.
+### Verificare l’ultima lettura
+
+Negli strumenti per sviluppatori apri gli attributi del sensore **Lavasciuga**. Guarda `last_successful_read` per l’ora della risposta effettiva. Un aggiornamento dello stato in Home Assistant può riutilizzare dati precedenti. `telemetry_confirmed` indica se la lettura era recente e confermata all’ultimo aggiornamento. Da solo non autorizza i comandi. `command_pending` e `statistics_pending` segnalano rispettivamente un comando o una lettura dei contatori in corso.
+
+Durante un ciclo o una partenza programmata l’intervallo previsto fra le letture è di circa 20 secondi. In attesa è normalmente di 60 secondi. Se la connessione cade, `Off` può essere dedotto dalla mancata risposta. Verifica sempre sul display lo spegnimento o l’annullamento.
 
 ### Asciugatura
 
@@ -189,13 +223,22 @@ Per verificare la freschezza dei dati, apri gli attributi del sensore Lavasciuga
 | Pronto stiro | Obiettivo per lo stiro |
 | 30, 60, 90, 120 minuti | Durata di asciugatura selezionata |
 
-Per il ciclo combinato sono disponibili queste selezioni se ammesse dal catalogo. Per un lavaggio senza asciugatura scegli Lavaggio come tipologia. Per l'asciugatura singola scegli Asciugatura e un programma compatibile.
+Per il solo lavaggio scegli **Lavaggio**. Per la sola asciugatura scegli **Asciugatura**, un programma compatibile e un obiettivo. Se più programmi di sola asciugatura condividono la stessa posizione del selettore, VZ Candy rifiuta l’avvio anche con ritardo. Scegli il programma sul pannello della lavasciuga.
 
 Il sensore Target asciugatura mostra la conferma ricevuta dalla macchina. Quando il valore passa a `cooldown`, la plancia indica il raffreddamento segnalato da Candy. Durante il ciclo, il sensore Tempo rimanente ciclo comprende la stima complessiva fornita dal firmware. Durante il raffreddamento, l’ultimo minuto può restare visualizzato per diversi aggiornamenti. La fine ciclo viene confermata dallo stato Finished.
 
 ### Contatori e notifiche
 
-Nei sensori dei contatori consulta, quando presente, l'attributo `statistics_status`. `firmware_rejected` indica il rifiuto della preparazione senza un valore confermato disponibile. `firmware_rejected_cached` indica il rifiuto con conservazione del valore precedente. Gli stati `cached` e `unknown` distinguono rispettivamente un valore memorizzato da uno ancora sconosciuto. I contatori sconosciuti richiedono una lettura valida del dispositivo.
+Il totale di lavaggio somma i contatori di temperatura disponibili e può sottostimare i cicli senza riscaldamento. Il totale di asciugatura richiede dati sia per il cotone sia per i sintetici. Se manca un gruppo, il totale resta sconosciuto o conserva il valore precedente. Dopo il caricamento possono ricomparire valori validi salvati da Home Assistant.
+
+Consulta l’attributo `statistics_status`, quando presente.
+
+| Valore | Significato |
+| --- | --- |
+| `firmware_rejected` | La macchina ha rifiutato la preparazione e manca un dato confermato |
+| `firmware_rejected_cached` | Preparazione rifiutata, valore precedente conservato |
+| `cached` | Dato memorizzato in attesa di una nuova lettura valida |
+| `unknown` | Dato ancora sconosciuto |
 
 Per creare una notifica di fine ciclo scegli come origine il sensore Lavasciuga, usa come transizione Running o Paused → Finished e associa il servizio di notifica del telefono. Usa la telemetria confermata per verificare la fine. Un tempo residuo di zero può comparire anche quando la macchina è in attesa o ha una partenza programmata, quindi la transizione di stato è importante. La ricezione della notifica su iPhone è documentata nel [collaudo reale](collaudo.md).
 
@@ -203,29 +246,39 @@ Per creare una notifica di fine ciclo scegli come origine il sensore Lavasciuga,
 
 Per il ciclo combinato il campo di scrittura `Dry` usa 1 per Extra asciutto, 2 per Pronto armadio, 3 per Pronto stiro, 5 per 120 minuti, 6 per 90, 7 per 60 e 8 per 30. L’asciugatura singola segue il percorso `Option`. Le ricette aggiuntive sono riservate al lavaggio. Il catalogo determina quali scelte appaiono. In caso di nomi duplicati il comando viene respinto. Le selezioni si effettuano tramite Home Assistant, che costruisce il comando a partire dal catalogo. Il perimetro del componente comprende il controllo dei cicli, mentre autodosaggio, diagnostica invasiva e reset di manutenzione restano fuori dal suo supporto.
 
-L’avvio richiede un dato confermato da al massimo 90 secondi. L’arresto può utilizzare una lettura recente, di età inferiore a 360 secondi, se lo stato, la disponibilità e il remoto lo consentono. Una scrittura viene ricontrollata prima dell’invio. Il client non la ripete automaticamente. Dopo un timeout verifica lo stato effettivo prima di un nuovo tentativo. Un HTTP 200 può comunque contenere `ERROR` o `NO GET`. Anche in assenza di un rifiuto occorre verificare la telemetria successiva.
+- **Avvia** richiede remoto attivo e una lettura confermata da non più di 90 secondi. In `Idle` la fase deve essere `Stopped` o `End`. Fasi sconosciute o di errore, dati discordanti in attesa e codice di errore mancante bloccano l’avvio.
+- **Ferma** può usare anche una lettura memorizzata da meno di 360 secondi se lo stato, la disponibilità e il remoto lo consentono. Può attendere la conclusione di una richiesta di statistiche.
+- Durante l’invio le modifiche a selettori, ritardo e interruttori sono bloccate. VZ Candy ricontrolla ogni comando prima dell’invio e non lo ripete automaticamente. Se durante l’attesa una lettura indica che il programma o le sue impostazioni sono cambiati, l’avvio viene rifiutato. Ricontrolla la selezione. Di norma attende 15 secondi prima di richiedere la rilettura.
+- Un HTTP 200 può contenere `ERROR` o `NO GET`. Anche dopo `OK` o `SUCCESS` verifica il display e la lettura successiva. Evita tentativi automatici dopo un timeout.
+
+### Se la macchina segnala un errore
+
+Controlla il pannello e segui il manuale Candy. Per i codici riconosciuti, Home Assistant può mostrare una notifica persistente. L’attributo `error_code_source: cached` indica un codice conservato. Il valore `Err=255` ha significato sconosciuto. Da solo non impedisce l’avvio, ma non cancella un allarme precedente. Finché l’allarme è in memoria, per sbloccare l’avvio occorre una lettura coerente con `Err=0`, senza stato o fase di errore.
 
 ### Se Avvia resta indisponibile dopo un invio
 
 Una risposta HTTP vuota lascia l’esito incerto e genera un avviso nel registro. Anche con una risposta positiva, se la macchina continua a indicare attesa o fine ciclo, VZ Candy blocca un secondo avvio. Il blocco riguarda anche la partenza ritardata. Le letture da cache e le disconnessioni non lo rimuovono.
 
-Verifica il display e attendi una nuova lettura. Se Candy conferma un ciclo, una pausa o una partenza programmata, restano disponibili i normali controlli previsti per quello stato. Se hai verificato che la macchina è ferma e senza programmazioni, puoi disattivare il remoto dal pannello, attendere che Home Assistant rilevi la macchina in attesa con remoto disattivato e poi riattivarlo. Anche una lettura diretta di macchina spenta rimuove il blocco. Il blocco in memoria sopravvive al ricaricamento dell’integrazione e si perde al riavvio completo di Home Assistant. Dopo un riavvio ricontrolla sempre lo stato fisico.
+1. Controlla il display e attendi una nuova lettura. Se Candy conferma un ciclo, una pausa o una partenza programmata, usa i controlli previsti per quello stato.
+2. Solo se hai verificato di persona che la macchina è ferma e senza programmazioni, disattiva il remoto dal pannello. Attendi che Home Assistant rilevi `Idle` con fase `Stopped` o `End` e remoto disattivato. Poi riattiva il remoto. Anche una lettura diretta di macchina spenta rimuove il blocco del secondo invio.
 
-Se manca l’intero gruppo di contatori del cotone o dei sintetici, il totale di asciugatura resta sconosciuto o conserva il valore già confermato. Un totale pari a zero richiede valori espliciti in entrambi i gruppi.
+**Dopo un riavvio.** Il blocco del secondo invio e quello dovuto a un allarme restano in memoria quando ricarichi la voce. Un riavvio completo di Home Assistant li elimina entrambi. Prima di riattivare il remoto o avviare un ciclo controlla di persona che l’allarme sia risolto e che la macchina sia ferma e senza programmazioni.
 
 ## Risoluzione dei problemi
 
 | Sintomo | Verifica |
 | --- | --- |
-| Configurazione rifiutata | Controlla modello, versione Core, indirizzo, chiave e catalogo del modello. |
+| Configurazione rifiutata | Controlla modello, interfaccia, versione Core, indirizzo, chiave e catalogo del modello. |
 | Conflitto con Candy | Controlla le integrazioni attive e assicurati che una sola gestisca quello stesso indirizzo. |
-| Avvio indisponibile | Controlla oblò, controllo remoto, stato Idle o Finished e ora dell’ultima lettura. |
+| Avvio indisponibile | Controlla l’oblò, il remoto, lo stato `Idle` o `Finished`, la fase, gli allarmi e l’ora della lettura. Vedi [comandi e limiti](#comandi-e-limiti). |
 | Ultimo stato non confermato | Attendi il prossimo aggiornamento della telemetria. Se persiste usa Aggiorna dati una volta, se configurato. |
 | Comando senza conferma o rifiutato | Verifica il display e lo stato successivo prima di un nuovo tentativo. |
-| Programma visualizzato diverso dalla selezione | Confronta codice firmware, durata e display prima di attribuire un nome al ciclo. Durante il collaudo la selezione Rapido 30 ha prodotto il codice firmware 4, interpretato come Rapid 14 dal sensore. La plancia di prova mostra “Rapido · codice 4” con una nota sulla discrepanza. |
+| Sensore programma numerico o diverso dalla selezione | Nel collaudo storico il sensore indicava Rapid 14 dopo la scelta di Rapido 30. Questa versione mostra solo il numero del selettore se il programma è ambiguo. Confronta codice, durata e display e [verifica le automazioni](#aggiornare-una-plancia-esistente). |
 | Statistiche sconosciute | Il firmware può rifiutare la richiesta. I contatori già confermati dalla voce vengono conservati quando disponibili. |
 | Asciugatura assente sul display | Controlla la tipologia combinata, la selezione dell’asciugatura e il target restituito. |
 | Avvio ritardato dopo un annullamento | Controlla l’anteprima del ritardo e impostala a 0 per avviare subito. |
 | Notifica non arrivata | Controlla lo stato Finished, il sensore usato dall'automazione, l'attivazione dell'automazione e il servizio di notifica del telefono. |
 
-Per i risultati verificati con questo dominio, consulta il [collaudo](collaudo.md), che include il [grafico di tempo residuo e assorbimento del ciclo reale](images/ciclo-rapido-30.png). Per le prove tecniche riproducibili, consulta la [documentazione della CI](ci.md).
+Per chiedere assistenza indica versione di Core, revisione installata, modalità, stato e fase osservati. Puoi scaricare la diagnostica dalla voce dell’integrazione. Prima di condividerla controlla che non contenga informazioni personali. Ometti le credenziali e i dati identificativi della rete e dell’apparecchio.
+
+Consulta il [collaudo](collaudo.md), il [grafico di tempo residuo e assorbimento del ciclo reale](images/ciclo-rapido-30.png) e la [guida ai test Docker](ci.md).

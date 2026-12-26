@@ -2,7 +2,11 @@
 
 [Manuale italiano](manuale.md) · [Local JSON catalog](catalog.en.md) · [Validation record](validation.en.md)
 
-VZ Candy adds this washer-dryer to Home Assistant for monitoring, program selection and, when enabled, local control.
+With VZ Candy you can monitor the washer-dryer in Home Assistant and, if you enable local controls, prepare and start a cycle.
+
+> **Development version guide.** The [manifest](../custom_components/vz_candy/manifest.json) still shows `1.0.0`. The Special 49′ preview of 129 minutes, the safeguard against a second unconfirmed start and the program description migration were added after tag `v1.0.0` (`349d70e`). If you installed the published version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
+
+[Installation](#installation-and-configuration) · [Dashboard and automations](#dashboard-and-automations) · [Starting and cancelling](#running-a-cycle) · [Troubleshooting](#troubleshooting)
 
 ## Where to find the rating plate
 
@@ -15,7 +19,7 @@ VZ Candy adds this washer-dryer to Home Assistant for monitoring, program select
   <em>Washer-dryer rating plate · Mod. CBDO485TWME/1-S</em>
 </p>
 
-The model number is all you need to check compatibility. If you share a photo, cover the serial number and QR code.
+The rating plate confirms the **model**. Verify the **interface** separately. Look for `3D_DUAL` in trusted configuration data for this appliance, such as the `interface_type` field in its [original catalog](catalog.en.md). If you cannot verify both details, leave the confirmation box unchecked and stop setup. Cover the serial number and QR code before sharing a photo.
 
 [Candy product page (in Italian)](https://www.candy-home.com/it_IT/products/31800947-cbdo485twme-1-s) · [Photo credit](provenance.en.md#rating-plate-photograph)
 
@@ -29,23 +33,31 @@ The model number is all you need to check compatibility. If you share a photo, c
 | Credential | Existing local key of 16 printable ASCII characters |
 | Program selection and commands | Model-specific local JSON catalog |
 
-The component version is 1.0.0. The Core requirement is declared in [hacs.json](../hacs.json) and the project metadata. The integration checks the Core version during configuration and entry setup. The built-in Marketplace uses `hacs.json` for compatibility metadata.
+The minimum Core version is declared in [hacs.json](../hacs.json) and checked during configuration and entry setup. [CI](ci.en.md) tests the minimum and stable Core releases. Development requires Python 3.14.2 or later in the 3.14 series.
 
-The development environment requires Python 3.14.2 or later in the 3.14 series. The [CI workflow](ci.en.md) tests the minimum Core version and resolves its official stable release on every run. The two environments can use the same release. A newer Core release is considered verified once the tests have been run on that particular version.
+Use a private address in `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`, preferably with a DHCP reservation. Check on the router that the address still belongs to the washer-dryer. Reconfiguration requires the same address.
+
+VZ Candy does not retrieve the key or require a Candy account sign-in. Use the existing local key for this appliance. Home Assistant stores it in the configuration entry. Protect the configuration and backups, restrict the HTTP endpoint to your trusted LAN and keep keys, catalogs, addresses and full logs private.
 
 ## Installation and configuration
 
 ### Before you begin
 
-To verify the software with no appliance connected, use the [Docker tests](ci.en.md). First create a verified Home Assistant backup and make sure the washer-dryer is idle with no scheduled start. For manual installation, copy the [component directory](../custom_components/vz_candy) into the instance's `custom_components` directory so that its path is `custom_components/vz_candy`. After restarting Home Assistant, go to **Settings → Devices & services → Add integration** and search for **VZ Candy CBDO485TWME/1-S**.
+Make sure the machine is idle with no scheduled start. Create a verified Home Assistant backup and check that there is [only one controller](#single-controller). For tests without an appliance, see the [Docker tests](ci.en.md). Choose one of the following installation methods.
 
 ### Marketplace installation
 
-Open **Settings → Marketplace → Add from link** as an administrator. Connect GitHub if prompted, enter `https://github.com/Victtor968/VZ-Candy` and select the Integration category. Choose the version and confirm installation. Configure the integration under Devices & services. For updates to an already loaded integration, follow Home Assistant's restart prompt.
+As an administrator, open **Settings → Marketplace → Add from link**. Connect GitHub if prompted, enter `https://github.com/Victtor968/VZ-Candy` and select the Integration category. Choose the published version you want to install. Follow any Home Assistant restart prompt.
 
-The repository can be added as a custom repository before admission to the public catalog. See the [official instructions](https://www.home-assistant.io/integrations/marketplace/).
+Custom repositories are independent of public catalog admission. See the [official instructions](https://www.home-assistant.io/integrations/marketplace/).
+
+### Manual installation
+
+Copy the [component directory](../custom_components/vz_candy) from your chosen revision into the instance’s `custom_components` directory. Check the path `custom_components/vz_candy/manifest.json`, then restart Home Assistant.
 
 ### Filling in the form
+
+After installation, open **Settings → Devices & services → Add integration**. Search for **VZ Candy CBDO485TWME/1-S**. Each instance supports one `vz_candy` entry.
 
 | Field | Value to use |
 | --- | --- |
@@ -55,7 +67,7 @@ The repository can be added as a custom repository before admission to the publi
 | Enable local controls | Leave unchecked to test read-only operation. Enable later to use the controls |
 | Local JSON catalog | Enter the [catalog for this model](catalog.en.md) when enabling local controls |
 
-The local response identifies the appliance family. The configuration flow requires explicit confirmation of the model on the rating plate. The key is stored in the Home Assistant configuration entry. Protect both configuration and backups, keep the appliance on a trusted local network and prevent access from the Internet to its HTTP endpoint. VZ Candy communicates over the LAN.
+Setup checks the key format and requests a local reading. VZ Candy also accepts plain JSON responses. A successful reading alone cannot verify the key or authenticate the appliance, model or interface.
 
 ### Choose a mode
 
@@ -64,13 +76,17 @@ The local response identifies the appliance family. The configuration flow requi
 | Read-only | Status and telemetry reads and the statistics preparation request. Local program selection, start and stop controls are disabled |
 | Full control | Reads, selection of compatible programs and options, start and stop with safety checks before sending the command |
 
-Start in read-only mode. With the appliance idle, check remote-control status, machine state and the time of the last confirmed reading. If remote control is disabled, check the door and the physical control panel. Several appliance conditions can disable remote control.
+Start in read-only mode. Check machine state, remote control and time of the last reading against the appliance. If remote control is disabled, check the panel and door. If the readings do not match, stay in read-only mode. Even in this mode, the statistics preparation request contacts the washer-dryer.
 
 ### Reconfiguration
 
 Once the readings are confirmed and you have the exact catalog, open the VZ Candy entry in **Settings → Devices & services** and reconfigure it. Enter the key and the same IPv4 address again, enable local controls and paste the catalog. The new configuration replaces the previous options. To return to read-only mode, disable local controls. Paste the catalog again if you want to retain it in the entry.
 
-In a new installation, Home Assistant registers entity IDs for `vz_candy`. Use these IDs in dashboards and automations.
+### Updating an existing dashboard
+
+In full-control mode, **Program description** moves from the `select` domain to `sensor`. The migration preserves your custom name when creating the new sensor. If a sensor for the same description already exists, its settings take precedence. Find its entity ID on the device page and update manual references in dashboards, templates and automations. **Wash program** remains the selector for choosing a cycle.
+
+Also review automations that match text on the **Wash program sensor**. If several standard programs share a selector and the reported data cannot identify a single program, the sensor shows the selector number and the attribute `ambiguous_program: true`. For example, a comparison with `Rapid 14` may stop working. Avoid assigning the number `4` to one specific variant. For end-of-cycle notifications, use the Washer dryer sensor state.
 
 ## Single controller
 
@@ -93,17 +109,23 @@ Open the list of entities on the VZ Candy device page and find the following by 
 | Wash program | `sensor` | Reported program, including optional `program_code` and recipe identifier |
 | Wash cycle status | `sensor` | Cycle phase reported by the firmware |
 | Wash cycle remaining time | `sensor` | Minutes remaining during Running or Paused |
-| Estimated cycle duration | `sensor` | Preview duration; during a scheduled start, uses the reported minutes when positive |
+| Estimated cycle duration | `sensor` | Preview from the catalog. For a scheduled start, uses the reported time when positive |
 | Wash delay start | `sensor` | Delay communicated by the appliance |
 | Wash scheduled start / Wash scheduled finish | `sensor` | Estimated start and finish timestamps |
 | Dry target | `sensor` | Drying target reported by the appliance |
+| Program description | `sensor` | Description of the selection or the program detected on the appliance. Unavailable when the program is ambiguous |
+| Wash temperature, Wash spin speed, Wash stain level | `sensor` | Values reported by the appliance, when available |
+| Wash error code | `sensor` | Latest reported or cached code |
+| Wash max cycle capacity, Wash liquid detergent dose, Wash powder detergent dose | `sensor` | Catalog guidance. Doses are levels from 1/4 to 4/4 |
 | Program type, Wash program | `select` | Selection for the next cycle |
 | Wash temperature, Wash spin speed, Dry setting, Wash stain level | `select` | Settings applicable to the selected program |
 | Wash delay | `number` | Delay that will be sent with the next Start wash command |
 | Start wash / Stop wash | `button` | Start or stop, including cancellation of a delayed start |
 | Total wash cycles, Total drying cycles | `sensor` | Confirmed counters, when available |
 
-In full-control mode you can also add switches for the catalog-supported options, including the special-programs switch. Selectors and switches prepare the settings for the next cycle. The start button submits the command to the appliance. Home Assistant's native interface may send the action immediately when a button is pressed. The test dashboard was configured with a separate confirmation step before sending commands.
+In full-control mode you can add switches for compatible options and **Special programs** for [additional recipes](catalog.en.md#additional-recipes). Selectors and switches prepare the next cycle. Some settings revert to defaults when you change programs.
+
+**Start wash** sends the command to the appliance. The native button may act immediately. A separate confirmation was added to the test dashboard.
 
 ### Example view layout
 
@@ -116,7 +138,7 @@ This illustrative layout can also be assembled from standard Home Assistant card
 | Cycle settings | Type, program, temperature, spin speed, drying, delay and compatible options |
 | Diagnostics and energy | Error code, cycle counters and, if present, power from a power-monitoring plug |
 
-Keep text labels visible alongside coloured indicators and buttons. Where possible, display the appropriate action and provide explicit confirmation before starting. Configure any manual-refresh or automatic-recovery function as a separate local action or automation. Notifications and energy readings also depend on separate Home Assistant configurations.
+Keep text labels visible alongside coloured indicators and buttons. Where possible, display the appropriate action and provide explicit confirmation before starting. Configure any manual-refresh or automatic-recovery function as a separate local action or automation. End-of-cycle notifications and energy readings also depend on separate Home Assistant configurations.
 
 ### Actual example during drying
 
@@ -134,34 +156,42 @@ Keep text labels visible alongside coloured indicators and buttons. Where possib
 | Ferma lavaggio | Stop wash, available in the observed state |
 | Aggiorna dati / Recupero auto | Refresh data / Automatic recovery, controls configured separately on the test dashboard |
 
-During drying the test dashboard hides wash temperature and spin speed because the corresponding registers can return to zero. The dashboard displays the program code to avoid assigning an unsupported interpretation to the reported data.
+During drying the test dashboard hides wash temperature and spin speed because the corresponding registers can return to zero. In the historical screenshot, “codice 4” is the dashboard label. The Washer dryer sensor’s `program` attribute identifies the selector number. The optional `program_code` attribute reports the separate `PrCode` register.
 
 ## Running a cycle
 
 ### Starting immediately
 
-1. Switch on the washer-dryer, close the door and enable remote control on its physical panel.
-2. Wait for a confirmed reading and verify that the machine is ready, in Idle or Finished state.
-3. Select the program type, program, temperature, spin speed and, for drying or a combined cycle, the desired drying target. If the catalog defines a fixed temperature or spin speed, its corresponding selector is unavailable and the start command uses the catalog default. Incompatible options are rejected.
-4. Set the delay to **0 minutes** and check the selected settings.
-5. Press **Start wash**. If the dashboard provides a confirmation message, confirm it once.
-6. Wait for the next actual reading. Check the program and settings on the appliance display and verify the Running state for an immediate start.
+1. Follow the Candy manual to check the load is suitable for the program and any drying phase. Inspect the machine in person, close the door and enable remote control on the panel.
+2. Wait for a confirmed reading with no alarms and state `Idle` or `Finished`. Check the display for an existing cycle or schedule.
+3. Choose **Program type**, then **Wash program**. Check temperature, spin speed, stain level and applicable options. For a combined cycle, select **Washing & drying** and check **Dry setting**. Programs with fixed temperature or spin speed use the catalog defaults. At 90 °C the command may [raise the stain level from Low to Normal](catalog.en.md#standard-programs).
+4. Set **Wash delay** to **0 minutes** and recheck all selections.
+5. Press **Start wash** once. If a confirmation appears, review the summary before accepting.
+6. Wait for the next reading. Verify `Running` and compare the program and settings with the display. If in doubt, [avoid a second submission](#if-start-stays-unavailable-after-a-command).
+
+### Stopping a cycle
+
+If you need to interrupt a cycle, check the actual state on the machine and follow Candy’s instructions. When available, **Stop wash** sends a stop request. Wait for confirmation on the display and a new reading. Network commands can be delayed or fail. If action is urgent, use the physical controls according to the manufacturer’s instructions.
 
 ### Scheduling and cancelling a delayed start
 
-Select a delay in multiples of 60 minutes (from 60 to 1380), recheck the program and press Start once. When Candy confirms the schedule, verify that the delay sensor shows the programmed value and that the state is Delayed start programmed. The **Stop wash** button also cancels a scheduled start; the test dashboard labels this action **Annulla partenza** (Cancel start).
+Prepare the cycle as above, then select a delay from 60 to 1,380 minutes in steps of 60 and press **Start wash** once. Check for `Delayed start programmed` and the value on the **delay sensor**. The editable value alone cannot confirm a schedule.
 
-The following illustrative layout uses data from the [actual hardware test on 25 December 2026](validation.en.md), Special 49′, Washing & drying, Iron Dry, 30 °C and 1,200 rpm.
+To cancel a scheduled start, press **Stop wash**. The test dashboard labels this action **Annulla partenza** (Cancel start). You cannot edit the delay during the scheduled wait.
+
+The following illustrative layout uses data from the [actual hardware test on 25 December 2026](validation.en.md), Special 49′, Washing & drying, Iron dry, 30 °C and 1,200 rpm.
 
 | Step | State / start time | Duration | Confirmed delay / editable field |
 | --- | --- | --- | --- |
 | Selection | Idle, start time shown as preview | Selection-based estimate | 0 / 120 min |
-| Confirmed schedule | Start at 13:02 | 2 h 09 min (129 min) | 120 min / local setting 120 min |
+| Confirmed schedule | Start at 13:02 | 2 h 09 min (129 min) | 120 min / field unavailable |
 | After cancellation | Idle, start time shown as preview | Selection-based estimate | 0 / 120 min |
 
-Before starting, the estimated duration sensor uses the local catalog and initial estimates observed on the CBDO485TWME/1-S. For Special 49′ with Iron Dry, the initial **129 minutes** cover both washing and drying. The delay is added only when estimating the finish time. With a 120-minute delay, the cycle is expected to finish in 4 h 09 min. Once Candy confirms the schedule, the sensor uses the appliance’s `RemTime` reading. The duration can change during the cycle.
+In this development version, **Estimated cycle duration** for Special 49′ with no additional options shows **129 minutes** for Iron dry, 199 for Cupboard dry and 219 for Extra dry when the catalog matches the tested profile. These previews include washing and drying. Selecting 90 minutes of timed drying gives an estimate of 49 + 90 = 139 minutes.
 
-After cancellation, verify that the machine is idle and that the delay sensor returns to zero. The editable field keeps **120 minutes as a preview**. Before requesting a new immediate start, set it back to **0 minutes**.
+With Iron dry and a 120-minute delay, the cycle is expected to finish in **4 h 09 min**. Once the schedule is confirmed, the firmware’s positive `RemTime` reading takes precedence. In the hardware test, the washer-dryer reported 129 minutes after the schedule was confirmed. Duration can change during the cycle.
+
+After cancellation, verify `Idle`, zero on the delay sensor and the physical display. The editable field may still show **120 minutes as a preview** or become unavailable if remote control turns off. Before a new immediate start, set it back to **0 minutes**.
 
 ## Telemetry, timing and drying
 
@@ -169,65 +199,88 @@ After cancellation, verify that the machine is idle and that the delay sensor re
 
 | Value | Meaning |
 | --- | --- |
-| Editable start delay | Preview in minutes. Valid values are zero and multiples of 60 up to 1380. Zero requests an immediate start. |
-| Delay sensor | Value read from the appliance. In idle state, `DelVal=255` represents zero minutes. `DelVal=2` represents 120 minutes. |
+| Editable start delay | Preview in minutes. Valid values are zero and multiples of 60 up to 1,380. Zero requests an immediate start. |
+| Delay sensor | In `Idle`, `DelVal=255` means zero minutes. `DelVal=2` means 120 minutes. If the register is absent, the sensor stays unknown. Check the schedule on the display. |
 | Scheduled start | Estimated start time anchored to the first confirmed delay reading. It can change after a full restart or a prolonged loss of data. |
-| Cycle duration | `RemTime` is in minutes, with the delay handled separately. For example, 129 minutes represents a cycle duration of 2 h 09 min. During a scheduled wait use the estimated cycle duration sensor; the remaining time sensor is zero until Running or Paused. |
+| Cycle duration | `RemTime` is in minutes, excluding the delay. During a scheduled wait use the estimated cycle duration. Remaining time is zero until `Running` or `Paused`. |
 | Drying | `DryT` is the target reported by Candy. Compare the phase and the physical display to verify that drying is taking place. |
 | Phase | `PrPh` is reported by the firmware. It may show washing during draining or spinning. The `physical_phase_reliable` attribute indicates this telemetry limitation. |
 | Error code | `Err=255` remains visible as a code of unknown meaning. The `DelVal` sentinel rule applies to the delay register alone. |
 | Statistics | If preparation is rejected by the firmware, any previously confirmed counters are preserved. |
 
-When Candy reports a different program or an increased delay during scheduling, the estimated start time is recalculated from the new reading. The normal hourly countdown retains the previously confirmed estimate. The estimated finish time can change according to the actual cycle duration.
+The normal hourly countdown preserves the estimated start time. If the program changes or the delay increases, VZ Candy recalculates the start time on receiving a new positive delay. During a cycle, **Wash scheduled finish** adds the positive remaining time to the time of the reading that supplied it. A pause or revised estimate can move the finish time. Calculations use elapsed minutes even across local clock changes.
 
-To check the freshness of the readings, inspect the Washer dryer sensor attributes in Home Assistant's developer tools. `last_successful_read` and `telemetry_confirmed` describe respectively the last successful reading and the current validity of the telemetry for commands. `command_pending` and `statistics_pending` indicate their respective operations in progress. The time of the last actual reading is distinct from Home Assistant's state-update time.
+### Checking the last reading
+
+Open the **Washer dryer** sensor attributes in the developer tools. Check `last_successful_read` for the time of the actual response. A Home Assistant state update can reuse older data. `telemetry_confirmed` indicates whether a recent confirmed reading was available at the last update. It cannot authorize commands by itself. `command_pending` and `statistics_pending` indicate a command or a counter request in progress, respectively.
+
+The expected interval between readings during a cycle or scheduled wait is about 20 seconds. At idle it is normally 60 seconds. If the connection drops, `Off` can be inferred from a missing response. Always check the display to verify power-off or cancellation.
 
 ### Drying
 
 | Setting | Meaning |
 | --- | --- |
-| Extra Dry | Highest drying target |
-| Cupboard Dry | Target suitable for putting clothes away |
-| Iron Dry | Target suitable for ironing |
+| Extra dry | Highest drying target |
+| Cupboard dry | Target suitable for putting clothes away |
+| Iron dry | Target suitable for ironing |
 | 30, 60, 90, 120 minutes | Selected drying duration |
 
-Combined cycles offer these selections when supported by the catalog. For a wash-only cycle, choose Washing as the program type. For standalone drying, choose Drying and a compatible program.
+For washing only, choose **Washing**. For standalone drying, choose **Drying**, a compatible program and a target. If multiple standalone drying programs share the same selector position, VZ Candy rejects the start, including delayed starts. Choose the program on the appliance panel.
 
 The dry target sensor shows the confirmation received from the appliance. When the target becomes `cooldown`, the test dashboard reports the cooling phase communicated by Candy. The remaining cycle time sensor contains the overall estimated cycle time reported by the firmware. The last minute can remain visible across several updates during cooldown. The cycle is confirmed complete when the state becomes Finished.
 
 ### Counters and notifications
 
-For the cycle counters, inspect the `statistics_status` attribute when present. `firmware_rejected` indicates a rejected statistics preparation with no confirmed value available. `firmware_rejected_cached` indicates a rejection with the previous confirmed value retained. `cached` and `unknown` distinguish respectively a retained reading and an unknown value. Unknown counters require a successful appliance reading.
+The wash total adds the available temperature counters and can undercount cycles without heating. The drying total requires data for both cotton and synthetics. If an entire group is missing, the total stays unknown or retains the previous value. Valid readings saved by Home Assistant can reappear when the entry loads.
+
+Check the `statistics_status` attribute when present.
+
+| Value | Meaning |
+| --- | --- |
+| `firmware_rejected` | Appliance rejected preparation and no confirmed reading is available |
+| `firmware_rejected_cached` | Preparation rejected, previous reading retained |
+| `cached` | Stored value awaiting a new valid reading |
+| `unknown` | No known value |
 
 To create an end-of-cycle notification, choose the Washer dryer sensor as the source, use a transition from Running or Paused to Finished and select your phone's notification service. Use confirmed telemetry to verify completion. The remaining time may be zero while the machine is idle or has a scheduled start, so the state transition is important. The confirmed iPhone notification is documented in the [hardware validation record](validation.en.md).
 
 ## Commands and limitations
 
-For combined cycles the write field `Dry` uses 1 for Extra Dry, 2 for Cupboard Dry, 3 for Iron Dry, 5 for 120 minutes, 6 for 90 minutes, 7 for 60 minutes and 8 for 30 minutes. Standalone drying uses the `Option` path. Downloadable recipes are reserved for washing. The catalog determines the available choices. Duplicate display names cause the command to be rejected. Use the Home Assistant controls, where the component builds the command from the catalog. The component covers normal cycle control; autodosing, invasive diagnostics and maintenance resets are outside its scope.
+For combined cycles the write field `Dry` uses 1 for Extra dry, 2 for Cupboard dry, 3 for Iron dry, 5 for 120 minutes, 6 for 90 minutes, 7 for 60 minutes and 8 for 30 minutes. Standalone drying uses the `Option` path. Downloadable recipes are reserved for washing. The catalog determines the available choices. Duplicate display names cause the command to be rejected. Use the Home Assistant controls, where the component builds the command from the catalog. The component covers normal cycle control. Autodosing, invasive diagnostics and maintenance resets are outside its scope.
 
-Start commands require telemetry confirmed within the last 90 seconds. Stop commands can use a recent reading that is less than 360 seconds old when state, availability and remote control permit it. The integration checks a write again immediately before sending it. The client sends each write once. After a timeout, check the actual appliance state before another attempt. An HTTP 200 response may contain `ERROR` or `NO GET`. Always verify the subsequent telemetry, including when a request receives no explicit rejection.
+- **Start** requires remote control and a confirmed reading no more than 90 seconds old. In `Idle`, the phase must be `Stopped` or `End`. Unknown or error phases, contradictory idle data and a missing error code prevent a start.
+- **Stop** can also use a cached reading less than 360 seconds old when state, availability and remote control permit it. It may wait for a statistics request to complete.
+- Changes to selectors, delay and switches are blocked while a command is being sent. VZ Candy rechecks each command before sending it and does not automatically retry. If a reading reports a changed program or relevant settings while the command is waiting, the start is rejected. Review your selection. It normally waits 15 seconds before requesting a new reading.
+- An HTTP 200 response may contain `ERROR` or `NO GET`. Even after `OK` or `SUCCESS`, check the display and the next reading. Avoid automatic retries after a timeout.
+
+### If the appliance reports a fault
+
+Check the panel and follow the Candy manual. For recognised codes, Home Assistant may display a persistent notification. The attribute `error_code_source: cached` identifies a stored code. The meaning of `Err=255` is unknown. By itself it does not prevent a start, but it cannot clear a previous alarm. While the alarm is in memory, VZ Candy requires a consistent reading with `Err=0` and no error state or phase before it allows a start.
 
 ### If Start stays unavailable after a command
 
 An empty HTTP response leaves the outcome uncertain and produces a log warning. Even after a positive reply, VZ Candy blocks a second start if the washer continues to report Idle or Finished. This also covers delayed starts. Cached readings and connection failures cannot release this lock.
 
-Check the display and wait for fresh telemetry. When Candy reports a running, paused or scheduled cycle, the usual controls for that state remain available. If you have verified that the machine is idle with no scheduled cycle, disable remote control at the panel, wait for Home Assistant to show Idle with remote control off, then enable it again. A direct Off reading also clears the lock. The in-memory lock survives an integration reload but expires on a full Home Assistant restart. Always check the appliance after a restart.
+1. Check the display and wait for fresh telemetry. If Candy confirms a running, paused or scheduled cycle, use the controls for that state.
+2. Only after verifying in person that the machine is idle with no scheduled cycle, disable remote control at the panel. Wait for Home Assistant to show `Idle` with phase `Stopped` or `End` and remote control off. Then enable remote control again. A direct Off reading also releases the second-start lock.
 
-If the entire cotton or synthetic counter group is missing, the drying total stays unknown or retains its last confirmed value. A zero total requires explicit readings from both groups.
+**After a restart.** The second-start lock and the alarm lock both survive an entry reload. A full Home Assistant restart clears both. Before re-enabling remote control or starting a cycle, check in person that the fault has been resolved and the machine is idle with no scheduled start.
 
 ## Troubleshooting
 
 | Symptom | Check |
 | --- | --- |
-| Configuration rejected | Check the model, Core version, address, key and catalog for the model. |
+| Configuration rejected | Check the model, interface, Core version, address, key and catalog for the model. |
 | Conflict with Candy | Check the active integrations and ensure only one controls that address. |
-| Start unavailable | Check the door, remote control, Idle or Finished state and the time of the last confirmed reading. |
+| Start unavailable | Check the door, remote control, `Idle` or `Finished` state, phase, alarms and time of the last reading. See [commands and limitations](#commands-and-limitations). |
 | Last state unconfirmed | Wait for the next telemetry update. If the condition persists, use the refresh action once, if configured. |
 | Command unconfirmed or rejected | Check the physical display and subsequent state before trying again. |
-| Displayed program differs from selection | Compare the firmware code, duration and physical display. During hardware testing, Rapid 30 returned firmware code 4, which the sensor interpreted as Rapid 14. The test dashboard displays “Rapid · code 4” with an explanation of the discrepancy. |
+| Program sensor shows a number or differs from selection | During the historical test, the sensor displayed Rapid 14 after Rapid 30 was selected. This version shows just the selector number if the program is ambiguous. Compare the code, duration and display and [check your automations](#updating-an-existing-dashboard). |
 | Statistics unknown | The firmware may reject the request. Previously confirmed counters for the configuration entry are preserved when available. |
 | Drying indicator absent from the physical display | Check the combined cycle type, drying selection and target returned by Candy. |
 | Delayed start after a cancellation | Check the editable delay preview and set it to zero for an immediate start. |
 | Notification missing | Check the Finished state, sensor used by the automation, automation activation and the phone's notification service. |
 
-For the verified hardware results, see the [validation record](validation.en.md), which includes the [remaining-time and power chart from the actual cycle](images/ciclo-rapido-30.png). For reproducible engineering checks, see the [CI and Docker test guide](ci.en.md).
+For support, include the Core version, installed revision, mode, state and phase observed. You can download diagnostics from the integration entry. Review them for personal information before sharing. Omit credentials and any information that identifies your network or appliance.
+
+See the [validation record](validation.en.md), the [remaining-time and power chart from the actual cycle](images/ciclo-rapido-30.png) and the [Docker test guide](ci.en.md).

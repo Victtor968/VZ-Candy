@@ -1,9 +1,12 @@
 """Protect project boundaries and public documentation from drift."""
 
+import hashlib
+import html
 import json
 from pathlib import Path
 import re
 import tomllib
+from urllib.parse import unquote
 
 import pytest
 import yaml
@@ -124,13 +127,70 @@ def test_ci_matrix_uses_offline_services():
     assert "--cov-fail-under=99.50" in (ROOT / "pytest.ini").read_text()
 
 
+def _documentation_links(path):
+    """Include images and cross-language links, skipping fenced examples."""
+    text = re.sub(r"(?ms)^```.*?^```[^\n]*", "", path.read_text())
+    for match in re.finditer(r"""\]\(([^)]+)\)|(?:href|src)=["']([^"']+)["']""", text):
+        link = html.unescape(match[1] or match[2])
+        if not link.startswith("https://"):
+            yield unquote(link)
+
+
 def test_manual_and_local_links():
-    for path in (ROOT / "README.md", *sorted((ROOT / "docs").glob("*.md"))):
-        text = path.read_text()
-        for link in re.findall(r"\]\(([^)]+)\)", text):
-            if not link.startswith("https://"):
-                target = (path.parent / link.split("#")[0]).resolve()
-                assert target.is_relative_to(ROOT) and target.exists(), link
+    for path in (*ROOT.glob("README*.md"), *(ROOT / "docs").rglob("*.md")):
+        for link in _documentation_links(path):
+            relative, _, anchor = link.partition("#")
+            target = (path.parent / relative).resolve() if relative else path
+            assert target.is_relative_to(ROOT) and target.exists(), (path, link)
+            if anchor:
+                headings = re.findall(r"(?m)^#{1,6} +(.+)$", target.read_text())
+                assert anchor in {
+                    re.sub(r"[^\w -]", "", h.lower()).replace(" ", "-")
+                    for h in headings
+                }, (path, link)
+
+
+def test_sealed_evidence():
+    root = ROOT / "docs/evidence"
+    manifests = set(root.glob("*/SHA256SUMS"))
+    assert {
+        root / name / "SHA256SUMS"
+        for name in ("2026-12-25-performance", "2026-12-25-ccccb55")
+    } <= manifests
+    for manifest in manifests:
+        listed = set()
+        for row in manifest.read_text().splitlines():
+            digest, name = row.split(maxsplit=1)
+            target = (manifest.parent / name).resolve()
+            assert target.is_relative_to(manifest.parent) and target not in listed
+            assert hashlib.sha256(target.read_bytes()).hexdigest() == digest, name
+            listed.add(target)
+        assert listed == {
+            p
+            for p in manifest.parent.rglob("*")
+            if p.is_file() and p != manifest and not p.name.startswith(".")
+        }
+
+
+def test_translation_consistency_and_rating_plate_privacy():
+    assert read("strings.json") == read("translations/en.json")
+    image = ROOT / "docs/images/cbdo485twme-1-s-mod.png"
+    data = image.read_bytes()
+    # Pin the reviewed, redacted image so that an original or a file with
+    # metadata cannot be substituted without a deliberate new privacy review.
+    assert (
+        hashlib.sha256(data).hexdigest()
+        == "387daaaaf4a21dc297075854ca8e11d94543a0d9d8ab6382e00c50b50321a80d"
+    )
+    for manual in ["manuale.md", "manual.en.md"]:
+        source = (image.parent.parent / manual).read_text()
+        assert re.search(
+            rf'<img src="images/{re.escape(image.name)}" [^>]+alt="[^"]+CBDO485TWME/1-S[^"]*"',
+            source,
+        )
+    for path in (ROOT / "docs").glob("*.md"):
+        for code in re.findall(r"```json\n(.*?)\n```", path.read_text(), re.DOTALL):
+            json.loads(code)
 
 
 def test_catalog_documentation_and_translated_form(hass):

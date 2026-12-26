@@ -2,17 +2,17 @@
 
 [Catalogo italiano](catalogo.md) · [English user manual](manual.en.md)
 
-The catalog describes the programs of your Candy CBDO485TWME/1-S with the `3D_DUAL` interface. The component uses this information to display compatible selections and build local commands.
+This guide covers the [development version](../README.en.md). The catalog for the Candy CBDO485TWME/1-S with the `3D_DUAL` interface determines the available choices and local commands.
 
 ## Before filling in the form
 
 - For monitoring, the catalog can be left blank with **Enable local controls** unchecked.
-- To control the appliance, you need a trusted local copy of the exact model's catalog. The integration does not look up the catalog through the cloud.
+- To control the appliance, you need a trusted local copy of the exact model's catalog. Use configuration data you already have for this appliance. VZ Candy does not download the catalog. The included translations and test files cannot replace the original data.
 - Keep the local key in its separate form field and keep account data and credentials out of the JSON. Paste only the catalog relevant to the washer-dryer.
 
 ## Structure
 
-The catalog must be a JSON object with a maximum length of 1,000,000 characters. This example shows the minimal structure for read-only mode. The empty program list prevents local controls from being enabled.
+Paste a single JSON object up to 1,000,000 characters long. Each key must be unique within its object, including nested objects. The example below is valid in read-only mode. The empty lists prevent local controls from being enabled.
 
 ```json
 {
@@ -32,31 +32,41 @@ The catalog must be a JSON object with a maximum length of 1,000,000 characters.
 
 ### Standard programs
 
-Each program includes `name`, `position` and its parameters. The component accepts the object directly or wrapped in `program`. Parameters can be supplied under `command_parameters` or `parameters`, as a map of keys and values or a list containing `name` and `validation` fields (optionally wrapped in `command_parameter`).
+Each program includes `name`, `position` and its parameters. The component accepts the object directly or wrapped in `program`. Use just one field for the parameters, either `command_parameters` or `parameters`. Provide a map of keys and values or a list containing `name` and `validation` fields (optionally wrapped in `command_parameter`).
 
 | Catalog information | Use |
 | --- | --- |
-| `name` | Program identity, used to display the name in the selected language |
-| `position` | Catalog position; entries with position 0 are excluded from standard programs |
+| `name` | Original identifier used for translation. The display name must be nonempty and at most 255 characters long. Nonprintable characters and the reserved values `unknown` and `unavailable` are rejected |
+| `position` | Catalog position. Entries at position 0 are excluded from selection |
 | `selector_position` | Selector position used by the command. Validation requires a value from 1 to 255 |
-| `pr_code` | Code also used to match the program to telemetry |
-| `program_type`, `selector_position_dry`, `dry` | Program type (`W`, `D` or `WD` after normalization) and drying compatibility, according to the program-specific data |
-| `default_temperature`, `maximum_temperature`, `default_spin_speed`, `maximum_spin_speed` | Temperature and spin defaults and limits. Validation requires a default in the range 0–90 °C or 0–1,400 rpm respectively, or 255 when specified by the firmware |
-| `minimum_soil_level`, `maximum_soil_level`, `default_soil_level` | Stain-level range and default |
+| `pr_code` | Code from 0 to 255 used to match the program to telemetry |
+| `program_type`, `selector_position_dry`, `dry` | Program type (`W`, `D` or `WD`) and drying compatibility. The drying selector uses positions 1 to 255. A missing field, an empty string or 0 means no position is specified |
+| `default_temperature`, `maximum_temperature`, `default_spin_speed`, `maximum_spin_speed` | Defaults and maxima. Temperature in whole degrees from 0 to 90 °C and spin speed from 0 to 1,400 rpm in steps of 100. The default must stay within the maximum. The special code 255 is exempt. Preserve it only where present in the original |
+| `minimum_soil_level`, `maximum_soil_level`, `default_soil_level` | Ordered minimum and maximum from 0 to 3. The default must be within that range or use the special value 9 or 255. If both limits are 255, the default must also be 255 and the control is absent |
 | `available_options`, `steam`, `steam_type` | Options compatible with the program |
 | `default_duration`, `remaining_time_soil_max`, `remaining_time_soil_medium`, `remaining_time_soil_min` | Data used for duration estimates |
-| `max_cycle_capacity`, `liquid_detergent_dose`, `powder_detergent_dose` | Catalog metadata used for additional information, when available |
+| `max_cycle_capacity`, `liquid_detergent_dose`, `powder_detergent_dose` | Program capacity and indicative detergent levels from 1/4 to 4/4. Doses above 4 remain unknown |
 
-Values must come from the actual catalog for the model. In particular, `position`, `selector_position` and `pr_code` are distinct fields and must be preserved. Selector position and compatibility flags affect commands. Detergent metadata is informational and does not activate autodosing.
+Values must come from the actual catalog for the model. In particular, `position`, `selector_position` and `pr_code` are distinct fields and must be preserved. Avoid duplicate parameters. For numeric command fields, use the catalog’s integers or strings of decimal digits. Fractions and booleans are invalid. Detergent levels do not activate autodosing.
+
+The program determines the available settings. The temperature selector offers 0, 20, 30, 40, 60 and 90 °C up to the program maximum. The spin selector offers a subset of valid speeds. A maximum of 255 makes the corresponding selector unavailable. Stain levels 1, 2 and 3 correspond to Low, Normal and High. You can only select levels within the program’s adjustable range.
+
+**Stain level at 90 °C.** If Low is the default, it stays unchanged. If you select Low instead of a different default, both the command and the duration estimate use Normal. If the program excludes Normal, the integration rejects this override and shows the duration as unknown.
 
 ### Additional recipes
 
-The optional `simply_fi_downloadable_programs` list retains the `name`, `position`, `temperature`, `parent`, `spin_speed`, `soil_level`, `options` and `steam` attributes present in the catalog. The component matches recognised recipes with a translated name to a standard program for the model. An unrecognised or unmatched recipe may be excluded. Additional recipes are dedicated to washing.
+The optional `simply_fi_downloadable_programs` list retains the `name`, `position`, `temperature`, `parent`, `spin_speed`, `soil_level`, `options` and `steam` attributes present in the catalog. The `parent` field identifies a group in the [mapping table](../custom_components/vz_candy/client/parent_to_program.json). Preserve its original value even if it differs from the program position. Recognised recipes require a position from 1 to 255, temperature from 0 to 90 °C and stain level from 0 to 3. Spin speed accepts multiples of 100 from 0 to 1,400 rpm or `MAX` for the base program’s maximum.
+
+Each recognised recipe matched to a base needs a unique `position`. For example, `56` and `"056"` identify the same position. Duplicate positions prevent import for full control. If a previously saved catalog contains duplicates, the affected recipes cannot be started.
+
+To see recipes, select **Washing**, turn on **Special programs** and open **Wash program**. Recipes need a translation and a compatible `W` washing base.
+
+When you enable controls, a recipe that resolves to a drying (`D`) or combined (`WD`) base causes the import to fail. For previously saved entries, such recipes are hidden. The recipe fixes the temperature. The recipe and base determine spin speed and stain level. If you turn the filter off, recheck the selected program and settings before starting.
 
 ## Configuration and reconfiguration
 
 1. In **Settings → Devices & services**, open the VZ Candy configuration.
-2. Confirm the model, enter the local IPv4 address and enter the key in its own field.
+2. Confirm the model and interface, enter the local IPv4 address and enter the key in its own field.
 3. For full control, select **Enable local controls** and paste the JSON object into **Local JSON catalog**.
 4. Verify that the catalog is accepted, wait for a confirmed reading and check that the program list and available selections are consistent with the appliance.
 5. During reconfiguration use the same address, enter the key again and paste the JSON again if you want to retain the catalog.
@@ -70,8 +80,9 @@ Saving a read-only configuration without JSON removes the catalog from the entry
 | Model and interface | The catalog belongs exactly to the CBDO485TWME/1-S with the 3D_DUAL interface |
 | Document shape | The JSON object is syntactically valid, respects the length limit and lists use the expected format |
 | Programs | There is at least one valid standard program for full control, with the actual values from your catalog |
-| Connection | The address and key are correct, the washer-dryer responds and another controller is inactive at the same IPv4 address |
+| Connection | The address and key are correct, the washer-dryer responds and no other controller is active at the same IPv4 address |
 | Option unavailable | Check that the catalog supports the option for the selected program. Some programs have fixed temperature or spin speed |
-| Recipe absent | Check that it is recognised and can be matched to a standard program in the model's catalog |
+| Recipe absent | Check the Washing type, Special programs switch and availability of a compatible base |
+| Start rejected due to ambiguity | Check for identical display names, duplicate recipe bases or positions, or standalone drying programs sharing one `selector_position`. Choose a program you can identify unambiguously |
 
-Formal catalog validation and successful telemetry verify the input and the local response. The actual provenance of each program depends on the catalog you supply. If you are unsure about its values, use read-only mode and compare the catalog with your appliance. See the [requirements and scope](../README.en.md).
+A valid format and successful local response cannot establish the catalog’s origin. If you are unsure about its values, use read-only mode and compare the catalog with your appliance. See the [requirements and scope](../README.en.md).

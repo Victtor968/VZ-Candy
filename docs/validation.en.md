@@ -4,7 +4,7 @@
 
 ## Scope and timeline
 
-This record covers the documented tests for the Candy CBDO485TWME/1-S model with the `3D_DUAL` interface. The results below refer to the validation performed on 25 December 2026 and the revisions identified here. Each code update requires fresh verification to establish compatibility for the subsequent revision.
+This record covers the documented tests for the Candy CBDO485TWME/1-S model with the `3D_DUAL` interface. The results below refer to the validation performed on 25 December 2026 and the revisions identified here. These tests predate release `v1.0.0` and the subsequent development copy. For instructions on the development copy, see the [manual](manual.en.md).
 
 | Evidence from 25 December 2026 | Outcome |
 | --- | --- |
@@ -54,7 +54,7 @@ The Home Assistant configuration was checked before restarting. All 32 component
 | Temperature and spin | 30 °C and 1,200 rpm |
 | Drying | Iron Dry (Pronto stiro) confirmed by the sensor and physical display |
 | Delay | 120 minutes, display 02 |
-| Estimated cycle duration | 129 minutes |
+| Estimated cycle duration | 129 minutes reported by the appliance once scheduling was confirmed |
 | Scheduled start | 13:02 local time, unchanged across subsequent readings |
 | Dashboard cancellation | Idle confirmed, actual delay 0, preview 120 minutes |
 
@@ -66,7 +66,7 @@ On 25 December 2026 at 11:07 CET, the user started Rapid 30, confirming 30 °C, 
 
 During the cycle, the program sensor displayed Rapid 14 with firmware code 4, while the selection before starting was Rapid 30. The test dashboard was updated to show “Rapid · code 4” and identify the discrepancy. During Drying, the temperature and spin registers returned to zero, so the dashboard was updated to omit those two values. The rendering was verified with 65 minutes remaining and the user supplied the following screenshot at 60 minutes. The buttons and other cards were left intact.
 
-![Washer dashboard during drying: 60 minutes remaining, remote control active, start unavailable and stop available. The program is identified as Rapid with firmware code 4 and the drying target is 90 minutes.](images/plancia-asciugatura.jpg)
+![Washer dashboard during drying with 60 minutes remaining, remote control active, start unavailable and stop available. The program is identified as Rapid with firmware code 4 and the drying target is 90 minutes.](images/plancia-asciugatura.jpg)
 
 *Figure 1. Actual Italian-language dashboard from the 25 December 2026 validation. A cycle is running and Candy reports the Drying phase. Code 4 is shown explicitly because the Rapid 14 name reported by the sensor differs from the Rapid 30 selection made by the user.*
 
@@ -106,10 +106,10 @@ On 25 December, the optimized candidate 3029921 was installed with a verified ba
 
 ### Physical Rapid 14 cycle
 
-The user started Rapid 14 from the dashboard, wash only, 30 °C, 800 rpm, delay zero and drying target `no_dry`. The first confirmed Running read occurred at 18:38:25 CET; the Finished read, End phase, zero remaining time and notification automation trigger occurred at 18:59:46 CET. The measured interval was **21 min 20.9 s** compared with the firmware's initial estimate of 14 minutes. The user confirmed receipt of the notification.
+The user started Rapid 14 from the dashboard, wash only, 30 °C, 800 rpm, delay zero and drying target `no_dry`. The first confirmed Running read occurred at 18:38:25 CET. The Finished read, End phase, zero remaining time and notification automation trigger occurred at 18:59:46 CET. The measured interval was **21 min 20.9 s** compared with the firmware's initial estimate of 14 minutes. The user confirmed receipt of the notification.
 
 There were 76 observations overall, 64 during the cycle and 61 distinct confirmed reads, with no API failures or unconfirmed cycle observations. The median sampled interval between distinct reads was about 21 s (maximum 41.9 s). The reported sequence was Wash, Rinse, Last rinse, Wash and End. The user confirmed that the phase subsequently labelled Wash physically corresponded to draining and load distribution. Remaining time recalculated from 4 to 6 minutes, and the last minute lasted approximately 3 min 09 s. Telemetry accurately reflects the Candy firmware. Code 255 remained available as a code of unverified meaning. Both counters remained unknown with `firmware_rejected` status. No integration errors were reported after the cycle.
 
-The [telemetry sample record](evidence/2026-12-25-performance/hardware-samples.jsonl) gives times relative to the first Running read and appliance values without entity identifiers or other household information. Integration setup on the Pi took 3.85 s excluding import waits (16.85 s including 13 s of waits). The dashboard's code 4 informational note explains the previously documented firmware discrepancy; the actual selection was Rapid 14 and `DryT` indicated no drying.
+The [telemetry sample record](evidence/2026-12-25-performance/hardware-samples.jsonl) gives times relative to the first Running read and appliance values without entity identifiers or other household information. Integration setup on the Pi took 3.85 s excluding import waits (16.85 s including 13 s of waits). The dashboard's code 4 informational note explains the previously documented firmware discrepancy. The actual selection was Rapid 14 and `DryT` indicated no drying.
 
 [Full audit of candidate 3029921](audit.en.md).
