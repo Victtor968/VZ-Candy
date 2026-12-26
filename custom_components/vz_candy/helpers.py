@@ -159,11 +159,7 @@ def restore_last_known_statistics(
         state = counter_state(entity_id)
         if state is not None:
             wash_cycles = int(state.state)
-            _LOGGER.debug(
-                "Restored total_cycles from HA sensor state: %s = %s",
-                entity_id,
-                state.state,
-            )
+            _LOGGER.debug("Restored wash cycle counter from Home Assistant")
 
     dry_unique_id = UNIQUE_ID_WASH_DRY_TOTAL_CYCLES.format(config_entry_id)
     dry_entity_id = registry.async_get_entity_id("sensor", DOMAIN, dry_unique_id)
@@ -193,11 +189,7 @@ def restore_last_known_statistics(
                 )
             ):
                 cotton_cycles = synthetic_cycles = None
-            _LOGGER.debug(
-                "Restored total_drying_cycles from HA sensor state: %s = %s",
-                dry_entity_id,
-                dry_state.state,
-            )
+            _LOGGER.debug("Restored drying cycle counter from Home Assistant")
 
     if wash_cycles is None and dry_cycles is None:
         return None
