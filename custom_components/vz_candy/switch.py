@@ -140,6 +140,8 @@ class _WashSwitchBase(CoordinatorEntity, SwitchEntity):
         if entity_id is not None:
             state = self.hass.states.get(entity_id)
             if state is not None and state.state not in ("unavailable", "unknown"):
+                if state.attributes.get("ambiguous_program"):
+                    return None
                 return next(
                     (
                         p

@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+from dataclasses import dataclass
 import json
 import logging
 from pathlib import Path
@@ -9,7 +10,12 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
 
-from .client.model import WashingMachineStatistics, WashingMachineStatus
+from .client.model import (
+    DownloadableProgram,
+    WashingMachineStatistics,
+    WashingMachineStatus,
+    WashingMachineWashProgram,
+)
 from .const import (
     CONF_KEY_DEVICE_MODEL,
     DEVICE_NAME_WASHER_DRYER,
@@ -35,6 +41,39 @@ def localized_notification_text(key: str, language: str) -> str:
     """Return the notification string for key, falling back to English."""
     translations = _NOTIFICATION_STRINGS[key]
     return translations.get(language, translations["en"])
+
+
+@dataclass(frozen=True, slots=True)
+class ProgramSelection:
+    """A label may identify one standard program, one recipe, or neither."""
+
+    standard: WashingMachineWashProgram | None = None
+    recipe: tuple[DownloadableProgram, WashingMachineWashProgram] | None = None
+    ambiguity: str | None = None
+
+
+def resolve_program_label(
+    label: str | None,
+    lang: str,
+    programs: list[WashingMachineWashProgram],
+    recipes: list[tuple[DownloadableProgram, WashingMachineWashProgram]],
+) -> ProgramSelection:
+    """Resolve the same identity for controls and Start, before applying filters."""
+    standard = [p for p in programs if p.localized_name(lang) == label]
+    additional = [r for r in recipes if r[0].category_prefixed(lang) == label]
+    # A filter change must not reinterpret a selected recipe as a standard wash.
+    if len(standard) > 1 or (standard and additional):
+        return ProgramSelection(ambiguity="program")
+    # The parent map resolves recipes by API name. Duplicate bases would
+    # otherwise make the selected spin/program depend on catalog order.
+    if len(additional) > 1 or (
+        additional and sum(p.name == additional[0][1].name for p in programs) != 1
+    ):
+        return ProgramSelection(ambiguity="recipe")
+    return ProgramSelection(
+        standard=standard[0] if standard else None,
+        recipe=additional[0] if additional else None,
+    )
 
 
 def remote_control_enabled(data: object) -> bool:

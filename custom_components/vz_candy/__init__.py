@@ -19,15 +19,24 @@ from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.aiohttp_client import async_get_clientsession
+from homeassistant.helpers.aiohttp_client import (
+    async_create_clientsession,
+    async_get_clientsession,
+)
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator, UpdateFailed
 
-from .client import CandyClient, CandyStatisticsPrepareRejected, CandyStatusNotReady
+from .client import (
+    CandyClient,
+    CandyStatisticsPrepareRejected,
+    CandyStatusNotReady,
+    prevent_write_replay,
+)
 from .client.model import (
     MachineState,
     WashingMachineStatistics,
     WashingMachineStatus,
     WashProgramState,
+    confirmed_error_code,
 )
 from .compatibility import MINIMUM_HA, supported_core
 from .const import (
@@ -391,7 +400,14 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     use_encryption = config_entry.data.get(CONF_KEY_USE_ENCRYPTION, True)
     interface_type = config_entry.data.get(CONF_KEY_INTERFACE_TYPE, "")
 
-    session = async_get_clientsession(hass)
+    # Install middleware through HA so its redirect checks and cleanup remain
+    # in place. Per-request middlewares would replace the HA middleware chain.
+    control = config_entry.data.get(CONF_KEY_MODE) == MODE_FULL_CONTROL
+    session = (
+        async_create_clientsession(hass, middlewares=(prevent_write_replay,))
+        if control
+        else async_get_clientsession(hass)
+    )
     profile = washer_model_profile(config_entry.data)
     cbdo = uses_cbdo_profile(config_entry.data)
     client = CandyClient(
@@ -401,7 +417,7 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         use_encryption,
         profile.interface_type or interface_type,
         cbdo=cbdo,
-        write_enabled=config_entry.data.get(CONF_KEY_MODE) == MODE_FULL_CONTROL,
+        write_enabled=control,
         remaining_time_in_minutes=profile.remaining_time_in_minutes,
         delay_in_hours=profile.delay_in_hours,
         idle_delay_sentinel=profile.idle_delay_sentinel,
@@ -513,12 +529,6 @@ def _register_stats_refresh_listener(
     return coordinator.async_add_listener(_on_status_update)
 
 
-def _extract_error_code(status: Any) -> int | None:
-    if isinstance(status, WashingMachineStatus):
-        return status.error
-    return None
-
-
 def _register_appliance_error_listener(
     hass: HomeAssistant,
     config_entry: ConfigEntry,
@@ -541,44 +551,30 @@ def _register_appliance_error_listener(
         else:
             _LOGGER.warning(unknown_err_msg, code)
 
-    initial_error = _extract_error_code(coordinator.data)
-    prev_error: list[int | None] = [initial_error]
+    # A reload removes this listener, but not a persistent notification.
+    # Retain only the last code, never a cached permission to send commands.
+    error_key = f"{DOMAIN}_last_error_{entry_id}"
 
-    if initial_error is not None and initial_error > 0:
+    @callback
+    def _on_status_update() -> None:
+        curr_error = confirmed_error_code(coordinator.data)
+        if curr_error is None or curr_error == hass.data.get(error_key):
+            return
+        if curr_error == 0:
+            if hass.data.pop(error_key, None) is not None:
+                pn_async_dismiss(hass, notif_id)
+            return
+        hass.data[error_key] = curr_error
         notif_strings = get_appliance_error_notification_strings(
-            appliance_type, initial_error, lang
+            appliance_type, curr_error, lang
         )
         if notif_strings is not None:
             title, message = notif_strings
             pn_async_create(hass, message, title=title, notification_id=notif_id)
         else:
-            _log_unknown_error(initial_error)
+            _log_unknown_error(curr_error)
 
-    def _on_status_update() -> None:
-        status = coordinator.data
-        if status is None:
-            return
-        curr_error = _extract_error_code(status)
-        if profile.preserve_error_on_missing_read and curr_error is None:
-            return
-        prior_error = prev_error[0]
-        prev_error[0] = curr_error
-
-        if curr_error == prior_error:
-            return
-
-        if curr_error is not None and curr_error > 0:
-            notif_strings = get_appliance_error_notification_strings(
-                appliance_type, curr_error, lang
-            )
-            if notif_strings is not None:
-                title, message = notif_strings
-                pn_async_create(hass, message, title=title, notification_id=notif_id)
-            else:
-                _log_unknown_error(curr_error)
-        elif prior_error is not None and prior_error > 0:
-            pn_async_dismiss(hass, notif_id)
-
+    _on_status_update()
     return coordinator.async_add_listener(_on_status_update)
 
 
@@ -615,3 +611,4 @@ def _remove_entry_runtime(hass: HomeAssistant, entry_id: str) -> None:
 async def async_remove_entry(hass: HomeAssistant, entry: ConfigEntry) -> None:
     """Release the in-memory interlock when the entry itself is deleted."""
     hass.data.pop(f"{DOMAIN}_start_interlock_{entry.entry_id}", None)
+    hass.data.pop(f"{DOMAIN}_last_error_{entry.entry_id}", None)

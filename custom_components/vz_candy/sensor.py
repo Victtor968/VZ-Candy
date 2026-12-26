@@ -35,7 +35,13 @@ from .client import (
     load_downloadable_programs,
     parse_wash_programs,
 )
-from .client.model import MachineState, WasherDryerDryTarget, WashingMachineStatistics
+from .client.model import (
+    MachineState,
+    WasherDryerDryTarget,
+    WashingMachineStatistics,
+    confirmed_error_code,
+    valid_error_code,
+)
 from .const import (
     CONF_KEY_DOWNLOADABLE_PROGRAMS,
     CONF_KEY_INTERFACE_TYPE,
@@ -513,12 +519,22 @@ class CandyWashErrorSensor(CandyBaseSensor, RestoreSensor):
 
     _attr_translation_key = "wash_error_code"
     _restored_state: int | None = None
+    _last_reported: int | None = None
 
     async def async_added_to_hass(self) -> None:
         await super().async_added_to_hass()
         if (last := await self.async_get_last_sensor_data()) is not None:
-            if isinstance(last.native_value, int):
-                self._restored_state = last.native_value
+            self._restored_state = valid_error_code(last.native_value)
+        self._last_reported = confirmed_error_code(self.coordinator.data)
+
+    @callback
+    def _handle_coordinator_update(self) -> None:
+        # A partial report must never resurrect an older startup fault.
+        if (code := confirmed_error_code(self.coordinator.data)) is not None:
+            self._last_reported = code
+        if self._last_reported is not None:
+            self._restored_state = self._last_reported
+        super()._handle_coordinator_update()
 
     @property
     def available(self) -> bool:
@@ -534,20 +550,28 @@ class CandyWashErrorSensor(CandyBaseSensor, RestoreSensor):
 
     @property
     def native_value(self) -> StateType:
-        if self.coordinator.data is not None:
-            error = cast(WashingMachineStatus, self.coordinator.data).error
-            if error is not None:
-                return error
+        if self.coordinator.data is not None and self._last_reported is not None:
+            return self._last_reported
         return self._restored_state
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:
-        unverified_codes = self._washer_profile.unverified_error_codes
-        if unverified_codes and self.native_value in unverified_codes:
+        attrs: dict[str, Any] = {}
+        value = self.native_value
+        if value in self._washer_profile.unverified_error_codes:
             # Observed in normal cycles, but the vendor meaning is undocumented.
             # Preserve the raw numeric code; never treat it as a cleared fault.
-            return {"firmware_code_interpretation": "unknown"}
-        return {}
+            attrs["firmware_code_interpretation"] = "unknown"
+        if (
+            value is not None
+            and self.coordinator.data is not None
+            and (
+                confirmed_error_code(self.coordinator.data) is None
+                or not cast(CBDOCoordinator, self.coordinator).status_confirmed
+            )
+        ):
+            attrs["error_code_source"] = "cached"
+        return attrs
 
     @property
     def icon(self) -> str:
@@ -919,6 +943,8 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
             lang = self.config_entry.data.get(
                 CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
             )
+            if prog_state.attributes.get("ambiguous_program"):
+                return None
             matches = [
                 p for p in self._programs if p.localized_name(lang) == prog_state.state
             ]
@@ -1233,6 +1259,8 @@ def _resolve_program_from_select(
     )
     prog_state = hass.states.get(prog_eid) if prog_eid else None
     if prog_state is not None and prog_state.state not in ("unavailable", "unknown"):
+        if prog_state.attributes.get("ambiguous_program"):
+            return None
         return next(
             (p for p in programs if p.localized_name(lang) == prog_state.state),
             None,

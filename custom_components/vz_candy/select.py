@@ -53,9 +53,11 @@ from .const import (
     UNIQUE_ID_WASH_TEMP_SELECT,
 )
 from .helpers import (
+    ProgramSelection,
     dry_target_label_for_interface,
     is_dualtech,
     remote_control_enabled,
+    resolve_program_label,
     wash_device_info,
 )
 from .model_profiles import uses_cbdo_profile
@@ -525,24 +527,19 @@ class WashProgramSelect(CandyWashSelectBase):
         if self._dry_select is not None:
             self._dry_select.update_for_program_type(program_type)
 
-    @property
-    def extra_state_attributes(self) -> dict[str, Any] | None:
-        option = self.current_option
-        if option is None:
-            return None
+    def _resolve(self, option: str | None) -> ProgramSelection:
         lang = self.config_entry.data.get(
             CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
         )
-        nfc_match = next(
-            (
-                (nfc, base)
-                for nfc, base in self._nfc_entries
-                if nfc.category_prefixed(lang) == option
-            ),
-            None,
-        )
-        if nfc_match is not None:
-            nfc, base = nfc_match
+        return resolve_program_label(option, lang, self._programs, self._nfc_entries)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, Any] | None:
+        selection = self._resolve(self.current_option)
+        if selection.ambiguity:
+            return {"ambiguous_program": True}
+        if selection.recipe is not None:
+            nfc, base = selection.recipe
             duration = base.duration_for_soil(nfc.resolve_soil_target(base))
             if duration:
                 return {"duration_minutes": duration}
@@ -570,18 +567,9 @@ class WashProgramSelect(CandyWashSelectBase):
         self, option: str | None, *, publish: bool = False
     ) -> None:
         self._last_applied_option = option
-        lang = self.config_entry.data.get(
-            CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
-        )
-        nfc_match = next(
-            (
-                nfc
-                for nfc, _ in self._nfc_entries
-                if nfc.category_prefixed(lang) == option
-            ),
-            None,
-        )
-        if nfc_match is not None:
+        selection = self._resolve(option)
+        if selection.recipe is not None:
+            nfc_match, _ = selection.recipe
             self._temp_select.update_for_program(nfc_match)
             self._spin_select.update_for_program(None)
             self._soil_select.update_for_program(None)
@@ -589,9 +577,7 @@ class WashProgramSelect(CandyWashSelectBase):
             if self._dry_select is not None:
                 self._dry_select.update_for_program(None)
         else:
-            selected = next(
-                (p for p in self._programs if self._program_name(p) == option), None
-            )
+            selected = selection.standard
             if selected is not None:
                 self._temp_select.reset_for_standard_program(selected)
                 self._spin_select.update_for_program(selected)

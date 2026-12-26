@@ -45,6 +45,21 @@ def _wire_integer(value: Any) -> int:
     raise ValueError("Malformed numeric washer register")
 
 
+def valid_error_code(value: object) -> int | None:
+    """Accept only native integer codes in the firmware register range."""
+    return value if type(value) is int and 0 <= value <= 255 else None
+
+
+def _wire_error(value: object) -> int:
+    """Reject malformed reports instead of turning them into a zero alarm."""
+    if isinstance(value, str) and value.isascii() and value.isdecimal():
+        value = int(value)
+    code = valid_error_code(value)
+    if code is None:
+        raise ValueError("Invalid washer error register")
+    return code
+
+
 class StatusCode(Enum):
     def __init__(self, code: int, label: str):
         self.code = code
@@ -245,7 +260,7 @@ class WashingMachineStatus(_WasherRegisters):
             remote_control=json["WiFiStatus"] == "1"
             and program_state is not WashProgramState.UNKNOWN,
             fill_percent=int(json["FillR"]) if "FillR" in json else None,
-            error=int(json["Err"]) if "Err" in json else None,
+            error=_wire_error(json["Err"]) if "Err" in json else None,
             delay_value=delay,
             ntc_water=int(json["NtcW"]) if "NtcW" in json else None,
             ntc_drum=int(json["NtcD"]) if "NtcD" in json else None,
@@ -269,6 +284,19 @@ class WashingMachineStatus(_WasherRegisters):
             if program_state is WashProgramState.UNKNOWN
             else None,
         )
+
+
+def confirmed_error_code(status: object) -> int | None:
+    """Ignore a zero code while a fault state or phase persists."""
+    if not isinstance(status, WashingMachineStatus):
+        return None
+    code = valid_error_code(status.error)
+    if code == 0 and (
+        status.machine_state is MachineState.ERROR
+        or status.program_state is WashProgramState.ERROR
+    ):
+        return None
+    return code
 
 
 @dataclass

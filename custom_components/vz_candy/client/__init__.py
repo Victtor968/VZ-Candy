@@ -118,15 +118,50 @@ async def _read_limited_response(response: aiohttp.ClientResponse) -> bytes:
 STATISTICS_PREPARATION_DELAY = 10.0
 
 
+def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
+    """Reject duplicate fields, including nested and escaped spellings."""
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate field in appliance reply")
+    return result
+
+
+def _invalid_constant(_value: str) -> None:
+    """Reject non-JSON values such as NaN instead of treating them as numbers."""
+    raise ValueError("Non-finite number in appliance reply")
+
+
 def _parse_json_safe(text: str | bytes) -> dict[str, Any]:
     """Safely decode and parse JSON, stripping leading/trailing whitespace and null bytes."""
     if isinstance(text, bytes):
-        text = text.decode("utf-8", errors="ignore")
+        text = text.decode("utf-8")
     text = text.strip().strip("\x00").strip()
-    decoded = json.loads(text)
+    decoded = json.loads(
+        text, object_pairs_hook=_unique_fields, parse_constant=_invalid_constant
+    )
     if not isinstance(decoded, dict):
         raise TypeError("Unexpected response type")
     return decoded
+
+
+async def prevent_write_replay(
+    request: aiohttp.ClientRequest,
+    handler: aiohttp.ClientHandlerType,
+) -> aiohttp.ClientResponse:
+    """Make post-connect failures final for the firmware's state-changing GET.
+
+    aiohttp treats GET as idempotent and can resend it *inside* one get() call.
+    Stop this at the middleware boundary, before the session's retry loop.
+    Preserve a definite connection failure and normal read retry semantics.
+    """
+    if request.url.path != "/http-write.json":
+        return await handler(request)
+    try:
+        return await handler(request)
+    except aiohttp.ClientConnectorError:
+        raise
+    except aiohttp.ClientOSError, aiohttp.ServerDisconnectedError:
+        raise aiohttp.ClientError("Appliance command outcome unknown") from None
 
 
 class CandyClient:
@@ -145,9 +180,8 @@ class CandyClient:
         strict_legacy_statistics_prepare: bool = True,
         idle_delay_sentinel: int | None = HOURLY_DELAY_IDLE_SENTINEL,
     ):
-        self.session = (
-            session  # Session is the default HA session, shouldn't be cleaned up
-        )
+        # Owned by HA. Control entries inject prevent_write_replay at creation.
+        self.session = session
         self.device_ip = device_ip
         self.encryption_key = encryption_key
         self.use_encryption = use_encryption
@@ -213,6 +247,13 @@ class CandyClient:
         """Fetch raw JSON telemetry payload from /http-read.json."""
         url = _status_url(self.device_ip, self.use_encryption)
         payload = await self._fetch_and_decode_endpoint(url)
+        if "statusLavatrice" in payload and "response" in payload:
+            reply = payload["response"]
+            if not isinstance(reply, str) or reply.strip(" \t\r\n\x00").upper() not in (
+                "OK",
+                "SUCCESS",
+            ):
+                raise ValueError("Conflicting appliance status and response")
         self._washer_start_diagnostics.observe(payload, monotonic)
         return payload
 
@@ -330,8 +371,12 @@ class CandyClient:
                     raise CandyCommandHTTPError(resp.status)
                 resp_bytes = await _read_limited_response(resp)
 
+            try:
+                reply = resp_bytes.decode("utf-8")
+            except UnicodeDecodeError:
+                raise aiohttp.ClientError("Invalid command response encoding") from None
             return validate_write_response(
-                resp_bytes.decode("utf-8", errors="replace"),
+                reply,
                 self._decode_response_payload,
                 require_ack=False,
             )

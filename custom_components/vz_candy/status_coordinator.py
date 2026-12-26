@@ -13,7 +13,13 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .client import CandyClient
-from .client.model import MachineState, WashingMachineStatus
+from .client.model import (
+    MachineState,
+    WashingMachineStatus,
+    WashProgramState,
+    confirmed_error_code,
+)
+from .model_profiles import CBDO485TWME_PROFILE
 
 COMMAND_STATUS_MAX_AGE = 90
 STATUS_CACHE_MAX_AGE = 360
@@ -24,9 +30,33 @@ class StartInterlock:
     """Hold an attempted START until the washer leaves standby or is disarmed."""
 
     pending: bool = False
+    fault_active: bool = False
+
+    def allows_start(self, status: WashingMachineStatus) -> bool:
+        """Check the current reading again after any time spent in the queue."""
+        error = confirmed_error_code(status)
+        return (
+            not self.pending
+            and not self.fault_active
+            and status.program_state is not WashProgramState.ERROR
+            and (error == 0 or error in CBDO485TWME_PROFILE.unverified_error_codes)
+            and status.machine_state
+            in {
+                MachineState.IDLE,
+                MachineState.FINISHED1,
+                MachineState.FINISHED2,
+            }
+        )
 
     def observe(self, status: WashingMachineStatus) -> None:
         """Only direct telemetry can rearm START. Never use inferred offline data."""
+        # A missing code or the CBDO sentinel cannot clear an earlier alarm.
+        error = confirmed_error_code(status)
+        if (
+            error is not None
+            and error not in CBDO485TWME_PROFILE.unverified_error_codes
+        ):
+            self.fault_active = error != 0
         if status.machine_state in {
             MachineState.RUNNING,
             MachineState.PAUSED,

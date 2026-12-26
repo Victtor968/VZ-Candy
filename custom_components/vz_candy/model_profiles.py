@@ -24,7 +24,6 @@ class WasherModelProfile:
     active_poll_interval: timedelta | None = None
     strict_legacy_statistics_prepare: bool = False
     unverified_error_codes: frozenset[int] = frozenset()
-    preserve_error_on_missing_read: bool = False
     combined_dry_targets: frozenset[int] = frozenset()
 
 
@@ -43,7 +42,6 @@ CBDO485TWME_PROFILE = WasherModelProfile(
     strict_legacy_statistics_prepare=True,
     # Keep the error code visible while its vendor meaning is unverified.
     unverified_error_codes=frozenset({255}),
-    preserve_error_on_missing_read=True,
     # Automatic levels and fixed durations accepted in the combined-cycle Dry field.
     combined_dry_targets=frozenset({1, 2, 3, 5, 6, 7, 8}),
 )

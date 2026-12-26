@@ -51,7 +51,11 @@ from .const import (
     UNIQUE_ID_WASH_TEMP_SELECT,
     WASH_OPTIONS,
 )
-from .helpers import dry_target_value_for_interface, wash_device_info
+from .helpers import (
+    dry_target_value_for_interface,
+    resolve_program_label,
+    wash_device_info,
+)
 from .model_profiles import uses_cbdo_profile, washer_model_profile
 from .provisioning import validate_program
 from .remote_button import CandyRemoteButton
@@ -229,14 +233,8 @@ class WashStartButton(CandyWashButtonBase):
         if not super().available:
             return False
         status = cast(WashingMachineStatus, self.coordinator.data)
-        # Simply-Fi app allows cycle start in IDLE or FINISHED states (CandyWasher.updateWithStatus, credit: Cessibear)
-        return not cast(
-            CandyStatusCoordinator, self.coordinator
-        ).start_interlock.pending and status.machine_state in {
-            MachineState.IDLE,
-            MachineState.FINISHED1,
-            MachineState.FINISHED2,
-        }
+        coordinator = cast(CandyStatusCoordinator, self.coordinator)
+        return coordinator.start_interlock.allows_start(status)
 
     def _get_dry_target(self, registry: er.EntityRegistry) -> int:
         entity_id = registry.async_get_entity_id(
@@ -304,7 +302,7 @@ class WashStartButton(CandyWashButtonBase):
         self,
         registry: er.EntityRegistry,
         program_name: str | None,
-        lang: str,
+        recipe: tuple[DownloadableProgram, WashingMachineWashProgram] | None,
         program_type: str,
         dry: int,
     ) -> dict[str, str | int]:
@@ -316,20 +314,13 @@ class WashStartButton(CandyWashButtonBase):
             self.hass.states.get(nfc_switch_id) if nfc_switch_id else None
         )
         nfc_active = nfc_switch_state is not None and nfc_switch_state.state == "on"
-        matches = [
-            (nfc, base)
-            for nfc, base in self._nfc_entries
-            if nfc_active and nfc.category_prefixed(lang) == program_name
-        ]
-        if not matches:
+        if not nfc_active or recipe is None:
             raise ValueError(
                 f"Cannot start: program '{program_name}' not found in catalog"
             )
         if program_type != PROGRAM_TYPE_WASHING:
             raise HomeAssistantError("Downloadable recipes only support washing")
-        if len(matches) != 1:
-            raise HomeAssistantError("Ambiguous recipe label in local catalog")
-        nfc, base = matches[0]
+        nfc, base = recipe
         _validate_recipe_settings(nfc, base)
         delay = self._get_delay(registry)
         opt_mask, steam = self._selected_options(registry, base)
@@ -481,10 +472,14 @@ class WashStartButton(CandyWashButtonBase):
         lang = self.config_entry.data.get(
             CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
         )
-        matches = [p for p in self._programs if p.localized_name(lang) == program_name]
-        if len(matches) > 1:
-            raise HomeAssistantError("Ambiguous program label in local catalog")
-        program = matches[0] if matches else None
+        selection = resolve_program_label(
+            program_name, lang, self._programs, self._nfc_entries
+        )
+        if selection.ambiguity:
+            raise HomeAssistantError(
+                f"Ambiguous {selection.ambiguity} label in local catalog"
+            )
+        program = selection.standard
         if program and (
             program.name in FLANGIA_PROGRAMS_TO_HIDE
             or "autoclean" in program.name.lower()
@@ -493,7 +488,7 @@ class WashStartButton(CandyWashButtonBase):
 
         if program is None:
             params = self._recipe_params(
-                registry, program_name, lang, program_type, dry
+                registry, program_name, selection.recipe, program_type, dry
             )
         else:
             params = self._program_params(registry, program, program_type, dry)
