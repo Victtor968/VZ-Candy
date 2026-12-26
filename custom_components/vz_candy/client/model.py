@@ -35,8 +35,14 @@ _DOWNLOADABLE_PROGRAM_TRANSLATIONS: dict[str, dict[str, Any]] = {
 _MAX_REMAINING_MINUTES = (datetime.max - datetime.min) // timedelta(minutes=1)
 
 
+# Fixed table for canonical byte strings. Never retain arbitrary wire input.
+_BYTE_VALUES = {str(n): n for n in range(256)}
+
+
 def _wire_integer(value: Any) -> int:
     """Decode decimal firmware integers without truncating floats or accepting booleans."""
+    if type(value) is str and (byte := _BYTE_VALUES.get(value)) is not None:
+        return byte
     if type(value) is int:
         return value
     if isinstance(value, str) and value.isascii():
@@ -58,6 +64,16 @@ def _wire_error(value: object) -> int:
     if code is None:
         raise ValueError("Invalid washer error register")
     return code
+
+
+def _diagnostic(
+    data: dict[str, Any], key: str, minimum: int = -(2**63), maximum: int = 2**63 - 1
+) -> int | None:
+    """Keep optional integers within signed 64-bit JSON storage limits."""
+    if key not in data:
+        return None
+    value = _wire_integer(data[key])
+    return value if minimum <= value <= maximum else None
 
 
 class StatusCode(Enum):
@@ -246,20 +262,11 @@ class WashingMachineStatus(_WasherRegisters):
             else:
                 delay = None
 
-        def diagnostic(
-            key: str, *, minimum: int = -(2**63), maximum: int = 2**63 - 1
-        ) -> int | None:
-            """Keep optional integers within signed 64-bit JSON storage limits."""
-            if key not in json:
-                return None
-            value = _wire_integer(json[key])
-            return value if minimum <= value <= maximum else None
-
         return cls(
             machine_state=machine_state,
             program_state=program_state,
             program=program,
-            program_code=diagnostic("PrCode", minimum=0, maximum=255),
+            program_code=_diagnostic(json, "PrCode", minimum=0, maximum=255),
             temp=temp,
             spin_speed=spin * 100,
             remaining_minutes=raw_remaining
@@ -271,13 +278,13 @@ class WashingMachineStatus(_WasherRegisters):
             fill_percent=_wire_integer(json["FillR"]) if "FillR" in json else None,
             error=_wire_error(json["Err"]) if "Err" in json else None,
             delay_value=delay,
-            ntc_water=diagnostic("NtcW"),
-            ntc_drum=diagnostic("NtcD"),
-            motor_speed_freq=diagnostic("APSfreq"),
-            motor_state=diagnostic("motS"),
-            unbalance_fault=diagnostic("unbF"),
-            unbalance_count=diagnostic("unbC"),
-            fault_count=diagnostic("numF"),
+            ntc_water=_diagnostic(json, "NtcW"),
+            ntc_drum=_diagnostic(json, "NtcD"),
+            motor_speed_freq=_diagnostic(json, "APSfreq"),
+            motor_state=_diagnostic(json, "motS"),
+            unbalance_fault=_diagnostic(json, "unbF"),
+            unbalance_count=_diagnostic(json, "unbC"),
+            fault_count=_diagnostic(json, "numF"),
             dis_test_res=CheckUpResult.from_code(int(json["DisTestRes"]))
             if "DisTestRes" in json
             else None,

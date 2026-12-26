@@ -56,6 +56,7 @@ from .helpers import (
     ProgramSelection,
     dry_target_label_for_interface,
     ensure_selection_editable,
+    has_drying_collision,
     is_dualtech,
     remote_control_enabled,
     resolve_program_label,
@@ -559,6 +560,11 @@ class WashProgramSelect(CandyWashSelectBase):
         selection = self._resolve(self.current_option)
         if selection.ambiguity:
             return {"ambiguous_program": True}
+        if has_drying_collision(selection.standard, self._programs):
+            return {
+                "ambiguous_program": True,
+                "start_blocked_reason": "ambiguous_drying_program",
+            }
         if selection.recipe is not None:
             nfc, base = selection.recipe
             soil = nfc.resolve_soil_target(base)
@@ -690,6 +696,11 @@ class CandyWashProgramDescriptionSensor(CoordinatorEntity, SensorEntity):
             }
             if self._observed != identity or (active and self._preview):
                 self._seed_from_coordinator()
+        else:
+            # Do not keep a stale description when a confirmed sample is lost.
+            self._observed = None
+            self._description = None
+            self._preview = False
         super()._handle_coordinator_update()
 
     _preview = False

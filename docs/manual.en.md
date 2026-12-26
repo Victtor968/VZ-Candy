@@ -88,6 +88,10 @@ In full-control mode, **Program description** moves from the `select` domain to 
 
 Also review automations that match text on the **Wash program sensor**. If several standard programs share a selector and the reported data cannot identify a single program, the sensor shows the selector number and the attribute `ambiguous_program: true`. For example, a comparison with `Rapid 14` may stop working. Avoid assigning the number `4` to one specific variant. For end-of-cycle notifications, use the Washer dryer sensor state.
 
+**Before pressing Start**, check the program selector’s `start_blocked_reason` attribute. If it reads `ambiguous_drying_program`, two standalone drying programs share a dial position. Changing the target or delay cannot resolve the conflict. The integration blocks dispatch. Check the original catalog before retrying. Never edit codes by hand.
+
+For a custom dashboard use the new description ID only in display rows. Keep the program selector and main sensor unchanged. Use a generic Rapid label when position 4 is ambiguous. The [local helper](../scripts/dashboard_compat.py) prepares an in-memory copy of the reference Italian view. It requires verified IDs, rejects unexpected layouts and never installs changes.
+
 ## Single controller
 
 If the original `candy` integration is enabled or still loaded at the same IPv4 address, `vz_candy` blocks configuration and setup. The check is repeated before commands are sent, including after any wait for access to the appliance. To resolve a conflict, make sure the machine is idle with no scheduled start, then keep one integration active for the washer-dryer.

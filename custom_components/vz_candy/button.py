@@ -53,6 +53,7 @@ from .const import (
 )
 from .helpers import (
     dry_target_value_for_interface,
+    has_drying_collision,
     resolve_program_label,
     wash_device_info,
 )
@@ -428,12 +429,7 @@ class WashStartButton(CandyWashButtonBase):
         if program.is_dry:
             # The write only identifies the program by PrNm. Option is a
             # user-selected target, and PrCode only disambiguates telemetry.
-            if any(
-                other is not program
-                and other.is_dry
-                and other.selector_position == program.selector_position
-                for other in self._programs
-            ):
+            if has_drying_collision(program, self._programs):
                 raise ServiceValidationError(
                     translation_domain=DOMAIN,
                     translation_key="ambiguous_drying_program",

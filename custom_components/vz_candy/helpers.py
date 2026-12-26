@@ -55,6 +55,23 @@ class ProgramSelection:
     ambiguity: str | None = None
 
 
+def has_drying_collision(
+    selected: WashingMachineWashProgram | None,
+    programs: list[WashingMachineWashProgram],
+) -> bool:
+    """Standalone drying identifies heat by dial position, never by target."""
+    return (
+        selected is not None
+        and selected.is_dry
+        and any(
+            other is not selected
+            and other.is_dry
+            and other.selector_position == selected.selector_position
+            for other in programs
+        )
+    )
+
+
 def resolve_program_label(
     label: str | None,
     lang: str,

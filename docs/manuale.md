@@ -88,6 +88,10 @@ In controllo completo, **Descrizione programma** passa dal dominio `select` a `s
 
 Controlla anche le automazioni che confrontano il testo del **sensore Programma di lavaggio**. Se più programmi standard condividono il selettore e i dati ricevuti non ne identificano uno solo, il sensore mostra il numero del selettore e l’attributo `ambiguous_program: true`. Per esempio, un confronto con `Rapid 14` può smettere di funzionare. Non attribuire il numero `4` a una variante precisa. Per le notifiche di fine ciclo usa lo stato del sensore Lavasciuga.
 
+**Prima di premere Avvia**, verifica sul selettore del programma l’attributo `start_blocked_reason`. Se vale `ambiguous_drying_program`, due programmi di sola asciugatura condividono la stessa posizione. Scegliere un livello diverso o impostare il ritardo non risolve il conflitto. L’integrazione blocca l’invio. Verifica il catalogo originale prima di riprovare. Non modificare i codici a mano.
+
+Per una plancia personalizzata usa il nuovo ID della descrizione solo nelle righe di lettura. Lascia invariati il selettore del programma e il sensore principale. Per il Rapido mostra una dicitura generica quando la posizione è 4 e il sensore numerico segnala ambiguità. Lo [strumento locale](../scripts/dashboard_compat.py) prepara in memoria una copia della vista italiana di riferimento. Richiede gli ID verificati e rifiuta strutture diverse. Non installa nulla.
+
 ## Un solo controllore
 
 Se `candy` è abilitata o ancora caricata allo stesso IPv4, `vz_candy` blocca la configurazione e il caricamento. Il controllo si ripete prima dell’invio dei comandi, anche dopo un’attesa. Per risolvere il conflitto verifica che la macchina sia ferma e senza avvii programmati, poi mantieni attiva una sola integrazione per la lavasciuga. La verifica riguarda lo stesso indirizzo in questa istanza di Home Assistant. Alias, app esterne e altri server rimangono fuori dal suo controllo.
