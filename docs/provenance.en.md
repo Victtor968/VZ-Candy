@@ -18,3 +18,7 @@ The component manifest points to the independent VZ-Candy repository. The histor
 ## License and attribution
 
 The reused code retains the MIT license and original attribution. See [LICENSE.md](../LICENSE.md), included at the repository root and in the distributed component directory, for the full text and attribution. VZ Candy support requests and compatibility checks concern the `vz_candy` integration and the CBDO485TWME/1-S model.
+
+## Rating plate photograph
+
+The [rating plate photo](images/cbdo485twme-1-s-mod.png) is an original photograph used with the photographer’s permission for the VZ Candy manual. The serial number and QR code have been masked and the metadata removed. The MIT license for the code does not cover this photograph.

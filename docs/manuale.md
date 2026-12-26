@@ -4,6 +4,21 @@
 
 VZ Candy integra questa lavasciuga in Home Assistant per consultare lo stato, scegliere il programma e, se abilitati, inviare comandi locali.
 
+## Dove trovare la targhetta
+
+1. A macchina ferma e con l’oblò sbloccato, apri lo sportello.
+2. Guarda **in alto a sinistra sul bordo fisso dell’apertura**, sotto il cassetto del detersivo. La targhetta è appena sopra la cerniera, accanto alla guarnizione.
+3. Cerca la voce **Mod.** e confronta il codice completo, incluso il suffisso **/1-S**. VZ Candy supporta solo **CBDO485TWME/1-S**.
+
+<p align="center">
+  <a href="images/cbdo485twme-1-s-mod.png"><img src="images/cbdo485twme-1-s-mod.png" width="324" alt="Targhetta sul bordo in alto a sinistra dell’apertura dell’oblò, sotto il cassetto del detersivo. Il campo Mod. riporta CBDO485TWME/1-S."></a><br>
+  <em>Targhetta della lavasciuga · Mod. CBDO485TWME/1-S</em>
+</p>
+
+Per verificare la compatibilità basta il modello. Se condividi una foto, copri il numero di serie e il codice QR.
+
+[Scheda ufficiale Candy](https://www.candy-home.com/it_IT/products/31800947-cbdo485twme-1-s) · [Provenienza della foto](provenienza.md#fotografia-della-targhetta)
+
 ## Requisiti
 
 | Requisito | Valore |

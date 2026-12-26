@@ -18,3 +18,7 @@ Il manifest del componente rimanda al repository indipendente VZ-Candy. Il repos
 ## Licenza e attribuzioni
 
 Il codice riutilizzato conserva la licenza MIT e le attribuzioni originali. Consulta [LICENSE.md](../LICENSE.md), presente nella radice del repository e nella cartella del componente distribuito, per il testo completo e le attribuzioni. Le richieste di supporto e le verifiche di compatibilità di VZ Candy riguardano l’integrazione `vz_candy` e il modello CBDO485TWME/1-S.
+
+## Fotografia della targhetta
+
+La [foto della targhetta](images/cbdo485twme-1-s-mod.png) è uno scatto originale pubblicato con il permesso dell’autore per il manuale di VZ Candy. Il numero di serie e il codice QR sono stati oscurati e i metadati rimossi. La licenza MIT del codice non si estende alla fotografia.

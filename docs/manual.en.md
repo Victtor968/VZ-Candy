@@ -4,6 +4,21 @@
 
 VZ Candy adds this washer-dryer to Home Assistant for monitoring, program selection and, when enabled, local control.
 
+## Where to find the rating plate
+
+1. Once the machine has stopped and the door has unlocked, open the door.
+2. Look at the **upper left rim of the door opening**, below the detergent drawer. The plate sits on the fixed frame just above the hinge, next to the door seal.
+3. Find **Mod.** on the plate. VZ Candy supports only **CBDO485TWME/1-S**, including the **/1-S** suffix.
+
+<p align="center">
+  <a href="images/cbdo485twme-1-s-mod.png"><img src="images/cbdo485twme-1-s-mod.png" width="324" alt="Rating plate on the upper left rim of the door opening, below the detergent drawer. The Mod. field reads CBDO485TWME/1-S."></a><br>
+  <em>Washer-dryer rating plate · Mod. CBDO485TWME/1-S</em>
+</p>
+
+The model number is all you need to check compatibility. If you share a photo, cover the serial number and QR code.
+
+[Candy product page (in Italian)](https://www.candy-home.com/it_IT/products/31800947-cbdo485twme-1-s) · [Photo credit](provenance.en.md#rating-plate-photograph)
+
 ## Requirements
 
 | Requirement | Value |
