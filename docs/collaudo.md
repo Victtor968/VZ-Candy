@@ -113,3 +113,9 @@ Sono stati acquisiti 76 campioni complessivi, 64 durante il ciclo e 61 letture c
 Il [campionamento della telemetria](evidence/2026-12-25-performance/hardware-samples.jsonl) riporta i tempi relativi alla prima lettura Running e i valori del dispositivo, senza identificativi delle entità o altre informazioni domestiche. I tempi di setup dell'integrazione sul Pi, esclusa l'attesa per le importazioni, sono stati 3,85 s (16,85 s compresa l'attesa di 13 s). La nota informativa del codice 4 della plancia spiega una discrepanza firmware già documentata. L'effettiva selezione del ciclo era Rapido 14 e `DryT` indicava assenza di asciugatura.
 
 [Audit completo della candidata 3029921](audit.md).
+
+## 5. Ciclo Special 49′ con partenza ritardata e Pronto stiro
+
+Il 26 dicembre 2026 la revisione 6a41855 è stata collaudata sulla CBDO485TWME/1-S con Special 49′, lavaggio e asciugatura, 30 °C e 1.200 giri/min, Pronto stiro e due ore di ritardo. La macchina ha confermato 129 minuti stimati e una partenza alle 18:58, rimasta fissa durante l'attesa. Il proprietario ha confermato l'indicatore 02 e l'icona Pronto stiro. L'avvio automatico è stato osservato alle 18:58 e il termine alle 22:17. Durante l'asciugatura il firmware ha ricalcolato il tempo da 65 a 113 minuti. Il display fisico ha poi confermato i 48 minuti mostrati da Home Assistant. Il raffreddamento e la fine sono stati osservati. La traccia dell'automazione di notifica è terminata regolarmente. È stato registrato un campione di telemetria indisponibile durante il lavaggio, recuperato alla lettura successiva.
+
+Il [rapporto dettagliato del collaudo](evidence/2026-12-26-6a41855-special49/report.it.md) contiene la cronologia, 1.270 campioni delle 32 entità, 906 letture confermate distinte, 76 osservazioni delle schede della plancia, i limiti e le evidenze riproducibili.

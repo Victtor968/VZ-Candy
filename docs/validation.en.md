@@ -113,3 +113,9 @@ There were 76 observations overall, 64 during the cycle and 61 distinct confirme
 The [telemetry sample record](evidence/2026-12-25-performance/hardware-samples.jsonl) gives times relative to the first Running read and appliance values without entity identifiers or other household information. Integration setup on the Pi took 3.85 s excluding import waits (16.85 s including 13 s of waits). The dashboard's code 4 informational note explains the previously documented firmware discrepancy. The actual selection was Rapid 14 and `DryT` indicated no drying.
 
 [Full audit of candidate 3029921](audit.en.md).
+
+## 5. Special 49′ delayed start and Iron Dry cycle
+
+On 26 December 2026, revision 6a41855 was tested on the CBDO485TWME/1-S with Special 49′ wash and dry, 30 °C, 1,200 rpm, Iron Dry and a two-hour delay. The appliance confirmed a 129-minute estimate and a scheduled start at 18:58, held constant during the delay. The owner confirmed 02 and Iron Dry on the physical display. Automatic start was observed at 18:58 and completion at 22:17. During drying the firmware recalculated the remaining time from 65 to 113 minutes. The physical display subsequently confirmed the 48-minute remaining time in Home Assistant. Cooldown and cycle completion were observed. The notification automation trace finished successfully. One unavailable telemetry sample during washing recovered at the next observation.
+
+The [detailed validation report](evidence/2026-12-26-6a41855-special49/report.en.md) includes the timeline, 1,270 snapshots of the 32 entities, 906 distinct confirmed reads, 76 dashboard observations, limitations and reproducible evidence.

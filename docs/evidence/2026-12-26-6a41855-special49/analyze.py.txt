@@ -1,0 +1,146 @@
+"""Summarize the locally sampled Candy entity states without external dependencies."""
+from collections import Counter
+import csv
+from datetime import datetime
+import gzip
+import json
+from pathlib import Path
+import statistics
+
+ROOT = Path(__file__).resolve().parent
+
+
+def read_time(value):
+    return datetime.fromisoformat(value)
+
+
+def main():
+    with gzip.open(ROOT / "telemetry.jsonl.gz", "rt", encoding="utf-8") as file:
+        rows = [json.loads(line) for line in file]
+    assert rows and all(len(row["entities"]) == 32 for row in rows)
+    times = [read_time(row["timestamp"]) for row in rows]
+    assert all(a <= b for a, b in zip(times, times[1:]))
+
+    def washer(row):
+        return row["entities"]["sensor.washer"]
+
+    def field(row, name):
+        return row["entities"]["sensor.washer_" + name]["state"]
+
+    def attr(row, name):
+        return washer(row)["attributes"].get(name)
+
+    def confirmed(row):
+        return attr(row, "telemetry_confirmed") is True
+
+    def state(row):
+        return washer(row)["state"]
+
+    def phase(row):
+        return field(row, "stato_ciclo_di_lavaggio")
+
+    confirmed_rows = [r for r in rows if confirmed(r)]
+    planned = [r for r in confirmed_rows if state(r) == "Delayed start programmed"]
+    active = [r for r in confirmed_rows if state(r) == "Running"]
+    finished = [r for r in confirmed_rows if state(r) == "Finished" and phase(r) == "End"]
+    assert planned and active and finished
+    end = read_time(attr(finished[0], "last_successful_read"))
+    start = read_time(attr(active[0], "last_successful_read"))
+    schedules = sorted({field(r, "wash_scheduled_start") for r in planned})
+    finishes = sorted({field(r, "wash_scheduled_finish") for r in planned})
+    assert len(schedules) == len(finishes) == 1
+    drying = [r for r in active if phase(r) == "Drying"]
+    cool = [r for r in drying if field(r, "target_asciugatura") == "cooldown"]
+    one = [r for r in active if field(r, "tempo_rimanente_ciclo") == "1"]
+    increases = []
+    previous = None
+    for row in active:
+        left = int(field(row, "tempo_rimanente_ciclo"))
+        if previous is not None and left > previous:
+            increases.append({
+                "sample_at": row["timestamp"],
+                "read_at": attr(row,"last_successful_read"),
+                "from_minutes": previous,
+                "to_minutes": left,
+                "phase": phase(row),
+                "power_w": row.get("power_w"),
+            })
+        previous = left
+
+    events = []
+    last = None
+    for row in rows:
+        key = (state(row), phase(row), field(row, "target_asciugatura"), field(row, "ritardo_partenza"), confirmed(row))
+        if key != last:
+            events.append({
+                "sample_at": row["timestamp"],
+                "read_at": attr(row, "last_successful_read"),
+                "state": state(row),
+                "phase": phase(row),
+                "target": field(row, "target_asciugatura"),
+                "delay_min": field(row, "ritardo_partenza"),
+                "remaining_min": field(row, "tempo_rimanente_ciclo"),
+                "estimated_min": field(row, "durata_stimata_lavaggio"),
+                "confirmed": confirmed(row),
+                "power_w": row.get("power_w"),
+            })
+            last = key
+
+    active_wall = [r for r in rows if start <= read_time(r["timestamp"]) <= end]
+    intervals = [(b-a).total_seconds() for a,b in zip(times,times[1:])]
+    active_times = [read_time(r["timestamp"]) for r in active_wall]
+    active_intervals = [(b-a).total_seconds() for a,b in zip(active_times,active_times[1:])]
+    power = []
+    for row in active:
+        try:
+            power.append(float(row["power_w"]))
+        except (ValueError, KeyError, TypeError):
+            pass
+
+    summary = {
+        "commit": "6a4185595b000836da96e3e00e236249ebfbde6f",
+        "first_sample": rows[0]["timestamp"],
+        "last_sample": rows[-1]["timestamp"],
+        "samples": len(rows),
+        "entities_per_sample": 32,
+        "confirmed_samples": len(confirmed_rows),
+        "distinct_confirmed_reads": len({attr(r, "last_successful_read") for r in confirmed_rows}),
+        "unconfirmed_samples": len(rows) - len(confirmed_rows),
+        "confirmed_active_samples": len(active),
+        "distinct_confirmed_active_reads": len({attr(r,"last_successful_read") for r in active}),
+        "unavailable_samples": sum(state(r) == "unavailable" for r in rows),
+        "rendered_dashboard_observations": len((ROOT / "dashboard.jsonl").read_text().splitlines()),
+        "median_sampling_interval_s": round(statistics.median(intervals),3),
+        "max_sampling_interval_s": round(max(intervals),3),
+        "max_active_sampling_interval_s": round(max(active_intervals),3),
+        "state_counts": dict(Counter(state(r) for r in rows)),
+        "phase_counts": dict(Counter(phase(r) for r in rows)),
+        "planned_start": schedules[0],
+        "planned_end_initial": finishes[0],
+        "delay_values_in_order": list(dict.fromkeys(field(r,"ritardo_partenza") for r in planned)),
+        "first_confirmed_running": start.isoformat(),
+        "first_confirmed_drying": attr(drying[0],"last_successful_read"),
+        "first_confirmed_cooldown": attr(cool[0],"last_successful_read"),
+        "first_confirmed_end": end.isoformat(),
+        "elapsed_running_to_end_s": round((end-start).total_seconds(),3),
+        "start_minus_planned_s": round((start-read_time(schedules[0])).total_seconds(),3),
+        "end_minus_initial_estimate_s": round((end-read_time(finishes[0])).total_seconds(),3),
+        "drying_to_end_s": round((end-read_time(attr(drying[0],"last_successful_read"))).total_seconds(),3),
+        "cooldown_to_end_s": round((end-read_time(attr(cool[0],"last_successful_read"))).total_seconds(),3),
+        "last_minute_to_end_s": round((end-read_time(attr(one[0],"last_successful_read"))).total_seconds(),3),
+        "remaining_time_increases": increases,
+        "power_active_min_max_median_w": [min(power), max(power), statistics.median(power)],
+        "counters": {name: dict(Counter(field(r,name) for r in rows)) for name in ("cicli_totali","cicli_di_asciugatura_totali")},
+    }
+    with (ROOT / "summary.json").open("w",encoding="utf-8") as file:
+        json.dump(summary, file, indent=2, ensure_ascii=False)
+        file.write("\n")
+    with (ROOT / "events.csv").open("w",encoding="utf-8",newline="") as file:
+        writer=csv.DictWriter(file,fieldnames=list(events[0]),lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(events)
+    print(json.dumps(summary,indent=2,ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

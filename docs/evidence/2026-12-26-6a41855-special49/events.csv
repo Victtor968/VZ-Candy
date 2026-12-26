@@ -1,0 +1,16 @@
+sample_at,read_at,state,phase,target,delay_min,remaining_min,estimated_min,confirmed,power_w
+2026-12-26T16:57:19.268052+01:00,2026-12-26T15:56:09.295266+00:00,Idle,Stopped,no_dry,0,0,129,False,
+2026-12-26T16:57:42.801426+01:00,2026-12-26T15:57:30.292161+00:00,Idle,Stopped,no_dry,0,0,129,True,
+2026-12-26T16:58:05.243703+01:00,2026-12-26T15:57:30.292161+00:00,Sending command,Stopped,no_dry,0,0,129,False,
+2026-12-26T16:58:19.612707+01:00,2026-12-26T15:57:30.292161+00:00,Idle,Stopped,no_dry,0,0,129,False,
+2026-12-26T16:58:27.510867+01:00,2026-12-26T15:58:20.120492+00:00,Delayed start programmed,Stopped,iron_dry,120,0,129,True,
+2026-12-26T17:28:17.922480+01:00,2026-12-26T16:28:05.324272+00:00,Delayed start programmed,Stopped,iron_dry,60,0,129,True,3.2
+2026-12-26T18:58:19.142574+01:00,2026-12-26T17:58:04.290822+00:00,Running,Wash,iron_dry,unknown,129,unavailable,True,7.7
+2026-12-26T19:22:58.636906+01:00,,unavailable,unavailable,unavailable,unavailable,unavailable,unavailable,False,76.6
+2026-12-26T19:23:13.897094+01:00,2026-12-26T18:23:02.495794+00:00,Running,Wash,iron_dry,unknown,106,unavailable,True,3.1
+2026-12-26T19:24:59.846407+01:00,2026-12-26T18:24:48.310103+00:00,Running,Rinse,iron_dry,unknown,99,unavailable,True,93.1
+2026-12-26T19:32:34.100489+01:00,2026-12-26T18:32:31.302951+00:00,Running,Last rinse,iron_dry,unknown,94,unavailable,True,37.5
+2026-12-26T19:37:06.554864+01:00,2026-12-26T18:37:04.288423+00:00,Running,Wash,iron_dry,unknown,91,unavailable,True,132.5
+2026-12-26T19:53:14.967913+01:00,2026-12-26T18:53:12.289054+00:00,Running,Drying,iron_dry,unknown,80,unavailable,True,19.1
+2026-12-26T21:57:53.040968+01:00,2026-12-26T20:57:48.292424+00:00,Running,Drying,cooldown,unknown,10,unavailable,True,50.0
+2026-12-26T22:17:21.490958+01:00,2026-12-26T21:17:15.354317+00:00,Finished,End,cooldown,unknown,0,unavailable,True,2.9

@@ -1,0 +1,81 @@
+{
+  "commit": "6a4185595b000836da96e3e00e236249ebfbde6f",
+  "first_sample": "2026-12-26T16:57:19.268052+01:00",
+  "last_sample": "2026-12-26T22:18:44.795408+01:00",
+  "samples": 1270,
+  "entities_per_sample": 32,
+  "confirmed_samples": 1263,
+  "distinct_confirmed_reads": 906,
+  "unconfirmed_samples": 7,
+  "confirmed_active_samples": 788,
+  "distinct_confirmed_active_reads": 566,
+  "unavailable_samples": 1,
+  "rendered_dashboard_observations": 76,
+  "median_sampling_interval_s": 15.125,
+  "max_sampling_interval_s": 106.593,
+  "max_active_sampling_interval_s": 27.285,
+  "state_counts": {
+    "Idle": 7,
+    "Sending command": 4,
+    "Delayed start programmed": 468,
+    "Running": 788,
+    "unavailable": 1,
+    "Finished": 2
+  },
+  "phase_counts": {
+    "Stopped": 479,
+    "Wash": 169,
+    "unavailable": 1,
+    "Rinse": 30,
+    "Last rinse": 18,
+    "Drying": 571,
+    "End": 2
+  },
+  "planned_start": "2026-12-26T17:58:20+00:00",
+  "planned_end_initial": "2026-12-26T20:07:20+00:00",
+  "delay_values_in_order": [
+    "120",
+    "60"
+  ],
+  "first_confirmed_running": "2026-12-26T17:58:04.290822+00:00",
+  "first_confirmed_drying": "2026-12-26T18:53:12.289054+00:00",
+  "first_confirmed_cooldown": "2026-12-26T20:57:48.292424+00:00",
+  "first_confirmed_end": "2026-12-26T21:17:15.354317+00:00",
+  "elapsed_running_to_end_s": 11951.063,
+  "start_minus_planned_s": -15.709,
+  "end_minus_initial_estimate_s": 4195.354,
+  "drying_to_end_s": 8643.065,
+  "cooldown_to_end_s": 1167.062,
+  "last_minute_to_end_s": 588.066,
+  "remaining_time_increases": [
+    {
+      "sample_at": "2026-12-26T19:24:59.846407+01:00",
+      "read_at": "2026-12-26T18:24:48.310103+00:00",
+      "from_minutes": 98,
+      "to_minutes": 99,
+      "phase": "Rinse",
+      "power_w": "93.1"
+    },
+    {
+      "sample_at": "2026-12-26T20:09:22.594678+01:00",
+      "read_at": "2026-12-26T19:09:18.324786+00:00",
+      "from_minutes": 65,
+      "to_minutes": 113,
+      "phase": "Drying",
+      "power_w": "918.1"
+    }
+  ],
+  "power_active_min_max_median_w": [
+    2.9,
+    1450.9,
+    900.6
+  ],
+  "counters": {
+    "cicli_totali": {
+      "unknown": 1270
+    },
+    "cicli_di_asciugatura_totali": {
+      "unknown": 1270
+    }
+  }
+}
