@@ -337,8 +337,9 @@ class _StatisticsPoll:
             return await self._async_fetch()
         finally:
             domain_data[DATA_KEY_WRITE_PENDING] -= 1
-            self.status.statistics_pending = False
-            self.status.async_update_listeners()
+            self.status.finish_statistics(
+                command_pending=domain_data[DATA_KEY_WRITE_PENDING] > 0
+            )
 
     async def _async_fetch(self) -> WashingMachineStatistics | None:
         stats_coordinator = self.coordinator

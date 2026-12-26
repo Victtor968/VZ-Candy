@@ -10,6 +10,7 @@ import time
 from typing import Any
 
 from homeassistant.core import HomeAssistant
+from homeassistant.helpers.debounce import Debouncer
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
 
 from .client import CandyClient
@@ -94,8 +95,44 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         self._last_successful_read_monotonic: float | None = None
         self.wash_scheduled_start: datetime | None = None
         self.statistics_pending = False
+        self._refresh_after_statistics = False
+        # Give the firmware a request interval after the statistics exchange.
+        # Route through HA's normal refresh so simultaneous requests coalesce.
+        self._readback = Debouncer(
+            hass,
+            logger,
+            cooldown=3,
+            immediate=False,
+            function=self._async_readback,
+        )
         self._schedule_identity: tuple[Any, ...] | None = None
         self._schedule_delay: int = 0
+
+    async def async_shutdown(self) -> None:
+        """Cancel the deferred read before unloading the entry."""
+        self._readback.async_shutdown()
+        await super().async_shutdown()
+
+    async def _async_readback(self) -> None:
+        """Defer the read again if a new statistics exchange has started."""
+        if self.statistics_pending:
+            self._refresh_after_statistics = True
+            return
+        await self.async_request_refresh()
+
+    def before_write(self) -> None:
+        """Invalidate the old sample only after the final command checks."""
+        self.status_confirmed = False
+        self._refresh_after_statistics = self.statistics_pending
+
+    def finish_statistics(self, *, command_pending: bool) -> None:
+        """Reconcile a Stop completed between statistics retries."""
+        self.statistics_pending = False
+        # If Stop is still running, its own finally block owns the refresh.
+        if self._refresh_after_statistics and not command_pending:
+            self._readback.async_schedule_call()
+        self._refresh_after_statistics = False
+        self.async_update_listeners()
 
     @property
     def status_confirmed(self) -> bool:
@@ -119,6 +156,7 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         if not isinstance(status, WashingMachineStatus):
             self.status_confirmed = False
             raise TypeError("Missing or invalid decoded CBDO status")
+        self._readback.async_cancel()
         self.last_successful_read = datetime.now(UTC)
         self._last_successful_read_monotonic = time.monotonic()
         self.status_confirmed = True

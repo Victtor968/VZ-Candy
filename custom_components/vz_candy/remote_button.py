@@ -131,6 +131,7 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
 
         def validate() -> None:
             self._validate_queued_command(snapshot, program)
+            cast(CBDOCoordinator, self.coordinator).before_write()
             if start:
                 # The client calls this after its lock and limiter, immediately
                 # before HTTP. A timeout or cancellation can still mean delivery.
@@ -176,5 +177,6 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
             raise
         finally:
             data[DATA_KEY_WRITE_PENDING] -= 1
+            self.coordinator.async_update_listeners()
             if data[DATA_KEY_WRITE_PENDING] == 0:
                 await self.coordinator.async_request_refresh()

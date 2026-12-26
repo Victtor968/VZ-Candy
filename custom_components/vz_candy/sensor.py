@@ -1,6 +1,7 @@
 from collections.abc import Mapping
 import contextlib
 import datetime as dt
+from math import isclose
 from typing import Any, cast
 
 from homeassistant.components.sensor import (
@@ -11,6 +12,7 @@ from homeassistant.components.sensor import (
 )
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import (
+    ATTR_UNIT_OF_MEASUREMENT,
     EVENT_STATE_CHANGED,
     PERCENTAGE,
     EntityCategory,
@@ -27,6 +29,7 @@ from homeassistant.helpers.update_coordinator import (
     DataUpdateCoordinator,
 )
 from homeassistant.util import dt as dt_util
+from homeassistant.util.unit_conversion import DurationConverter
 
 from .client import (
     DownloadableProgram,
@@ -239,10 +242,14 @@ class CandyWashingMachineSensor(CandyBaseSensor):
         return UNIQUE_ID_WASHER_DRYER.format(self.config_id)
 
     @property
+    def _command_pending(self) -> bool:
+        # A statistics read holds one slot. A queued Stop holds another.
+        slots = self.hass.data[DOMAIN][self.config_id].get(DATA_KEY_WRITE_PENDING, 0)
+        return slots > int(getattr(self.coordinator, "statistics_pending", False))
+
+    @property
     def native_value(self) -> StateType:
-        if self.hass.data[DOMAIN][self.config_id].get(
-            DATA_KEY_WRITE_PENDING, 0
-        ) and not getattr(self.coordinator, "statistics_pending", False):
+        if self._command_pending:
             return "Sending command"
         status = cast(WashingMachineStatus, self.coordinator.data)
         return str(status.machine_state)
@@ -257,9 +264,7 @@ class CandyWashingMachineSensor(CandyBaseSensor):
 
         last_read = getattr(self.coordinator, "last_successful_read", None)
         statistics_pending = getattr(self.coordinator, "statistics_pending", False)
-        command_pending = bool(
-            self.hass.data[DOMAIN][self.config_id].get(DATA_KEY_WRITE_PENDING, 0)
-        )
+        command_pending = self._command_pending
         attributes: dict[str, Any] = {
             "program": status.program,
             "temperature": status.temp,
@@ -269,9 +274,10 @@ class CandyWashingMachineSensor(CandyBaseSensor):
             else 0,
             "remote_control": status.remote_control,
             "last_successful_read": last_read.isoformat() if last_read else None,
-            "telemetry_confirmed": getattr(self.coordinator, "status_fresh", False),
+            "telemetry_confirmed": not command_pending
+            and getattr(self.coordinator, "status_fresh", False),
             "statistics_pending": statistics_pending,
-            "command_pending": command_pending and not statistics_pending,
+            "command_pending": command_pending,
         }
 
         if status.fill_percent is not None:
@@ -1126,7 +1132,7 @@ class CandyWashScheduledStartSensor(CandyBaseSensor):
         delay = _read_delay_minutes(self.hass, self.config_id)
         if delay is None or delay <= 0:
             return None
-        return dt_util.now() + dt.timedelta(minutes=delay)
+        return _safe_finish(dt_util.now(), delay)
 
     @property
     def device_class(self) -> SensorDeviceClass:
@@ -1142,9 +1148,9 @@ class CandyWashScheduledStartSensor(CandyBaseSensor):
 
 
 def _safe_finish(start: dt.datetime, minutes: int) -> dt.datetime | None:
-    """Avoid leaving a previous finish on the dashboard after an invalid duration."""
+    """Add elapsed minutes in UTC, including across local clock changes."""
     try:
-        return start + dt.timedelta(minutes=minutes)
+        return start.astimezone(dt.UTC) + dt.timedelta(minutes=minutes)
     except OverflowError:
         return None
 
@@ -1190,11 +1196,21 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
             "sensor", DOMAIN, UNIQUE_ID_WASH_ESTIMATED_DURATION.format(self.config_id)
         )
         state = self.hass.states.get(eid) if eid else None
-        if state is not None and state.state not in ("unavailable", "unknown"):
-            with contextlib.suppress(ValueError, OverflowError):
-                minutes = int(float(state.state))
-                if minutes > 0:
-                    return minutes
+        if state is None:
+            return None
+        # Core publishes the user-selected duration unit. Unitless legacy
+        # states use native minutes. Accept only whole cycle minutes after
+        # conversion, allowing for floating-point round trips (e.g. 199 min).
+        unit = state.attributes.get(ATTR_UNIT_OF_MEASUREMENT, UnitOfTime.MINUTES)
+        if not isinstance(unit, str) or unit not in DurationConverter.VALID_UNITS:
+            return None
+        with contextlib.suppress(ValueError, OverflowError):
+            minutes = DurationConverter.convert(
+                float(state.state), unit, UnitOfTime.MINUTES
+            )
+            whole = round(minutes)
+            if whole > 0 and isclose(minutes, whole, rel_tol=0, abs_tol=1e-7):
+                return whole
         return None
 
     @property
@@ -1208,9 +1224,11 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
             return None
         if status.machine_state in (MachineState.RUNNING, MachineState.PAUSED):
             remaining = status.remaining_minutes or 0
-            if remaining <= 0:
+            # A cached RemTime is relative to the read that supplied it.
+            observed = cast(CBDOCoordinator, self.coordinator).last_successful_read
+            if observed is None or remaining <= 0:
                 return None
-            return _safe_finish(dt_util.now(), remaining)
+            return _safe_finish(observed, remaining)
         if status.machine_state == MachineState.DELAYED_START_PROGRAMMED:
             coordinator = cast(CBDOCoordinator, self.coordinator)
             start = coordinator.wash_scheduled_start
