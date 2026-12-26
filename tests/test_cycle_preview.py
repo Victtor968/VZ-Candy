@@ -4,10 +4,12 @@ from datetime import UTC, datetime, timedelta
 import json
 from unittest.mock import patch
 
+from homeassistant.exceptions import HomeAssistantError
 import pytest
 
 from custom_components.vz_candy import const as c
 
+from .test_release_guardrails import _press
 from .test_remote_button_guards import _writes
 from .test_review_findings import _get_state
 from .test_write_entities_washing_machine import _IDLE_JSON, _init_full_control_custom
@@ -199,3 +201,50 @@ async def test_rapid_30_timed_preview_uses_its_own_catalog(hass, aioclient_mock)
     await choose(c.UNIQUE_ID_WASH_PROGRAM_TYPE_SELECT, "wash_and_dry")
     await choose(c.UNIQUE_ID_WASH_DRY_SELECT, "90_minutes")
     assert read(c.UNIQUE_ID_WASH_ESTIMATED_DURATION) == "120"
+
+
+@pytest.mark.parametrize(("default", "hot"), [("3", "90"), ("1", "60")])
+async def test_duration_tracks_temperature_dependent_soil(
+    hass, aioclient_mock, default, hot
+):
+    """The preview follows SLevTgt, including when Low is already the default."""
+    program = _program(
+        "COTTON",
+        maximum_temperature="90",
+        minimum_soil_level="1",
+        maximum_soil_level="3",
+        default_soil_level=default,
+        remaining_time_soil_min="60",
+        remaining_time_soil_medium="90",
+        remaining_time_soil_max="120",
+    )
+    _, read, choose = await _preview(hass, aioclient_mock, program)
+    await choose(c.UNIQUE_ID_WASH_SOIL_SELECT, "low")
+    assert read(c.UNIQUE_ID_WASH_ESTIMATED_DURATION) == "60"
+    await choose(c.UNIQUE_ID_WASH_TEMP_SELECT, "90")
+    assert read(c.UNIQUE_ID_WASH_ESTIMATED_DURATION) == hot
+    await choose(c.UNIQUE_ID_WASH_TEMP_SELECT, "40")
+    assert read(c.UNIQUE_ID_WASH_ESTIMATED_DURATION) == "60"
+
+
+async def test_hot_override_outside_range_has_no_estimate_or_write(
+    hass, aioclient_mock
+):
+    """The range allows Low, yet excludes the Normal override at 90 °C."""
+    program = _program(
+        "COTTON",
+        maximum_temperature="90",
+        minimum_soil_level="0",
+        maximum_soil_level="1",
+        default_soil_level="0",
+        remaining_time_soil_min="60",
+    )
+    entry, read, choose = await _preview(hass, aioclient_mock, program)
+    await choose(c.UNIQUE_ID_WASH_SOIL_SELECT, "low")
+    assert read(c.UNIQUE_ID_WASH_ESTIMATED_DURATION) == "60"
+    await choose(c.UNIQUE_ID_WASH_TEMP_SELECT, "90")
+    assert read(c.UNIQUE_ID_WASH_ESTIMATED_DURATION) == "unknown"
+    assert read(c.UNIQUE_ID_WASH_SCHEDULED_FINISH) == "unavailable"
+    with pytest.raises(HomeAssistantError, match="Invalid soil level"):
+        await _press(hass, entry)
+    assert not _writes(aioclient_mock)

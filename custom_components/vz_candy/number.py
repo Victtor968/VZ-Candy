@@ -23,7 +23,7 @@ from .const import (
     MODE_FULL_CONTROL,
     UNIQUE_ID_WASH_DELAY_NUMBER,
 )
-from .helpers import remote_control_enabled, wash_device_info
+from .helpers import ensure_selection_editable, remote_control_enabled, wash_device_info
 
 
 async def async_setup_entry(
@@ -93,5 +93,6 @@ class WashDelayNumber(CoordinatorEntity, NumberEntity):
     async def async_set_native_value(self, value: float) -> None:
         if not 0 <= value <= 1380 or value % 60:
             raise ServiceValidationError("Delay must be 0–23 whole hours in minutes")
+        ensure_selection_editable(self.hass, self.config_id)
         self._delay_minutes = int(value)
         self.async_write_ha_state()

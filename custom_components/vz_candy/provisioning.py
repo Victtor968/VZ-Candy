@@ -2,14 +2,24 @@
 
 from collections.abc import Mapping
 from ipaddress import IPv4Address, IPv4Network
-import json
 from typing import Any
 
 from homeassistant.config_entries import ConfigEntryState
-from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
+from homeassistant.const import (
+    CONF_IP_ADDRESS,
+    CONF_PASSWORD,
+    MAX_LENGTH_STATE_STATE,
+    STATE_UNAVAILABLE,
+    STATE_UNKNOWN,
+)
 from homeassistant.core import HomeAssistant
 
-from .client import load_downloadable_programs, parse_wash_programs
+from .client import (
+    load_downloadable_programs,
+    parse_json_object,
+    parse_wash_programs,
+    resolve_downloadable_programs,
+)
 from .client.model import WashingMachineWashProgram, is_downloadable_program_name
 from .const import (
     CONF_KEY_BRAND,
@@ -63,7 +73,9 @@ def _catalog_rows(data: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     return rows
 
 
-def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
+def validate_entry(
+    hass: HomeAssistant, data: Mapping[str, Any], *, importing: bool = False
+) -> None:
     """Check user input again before constructing a client at startup."""
     _check_model(data)
     address = str(data.get(CONF_IP_ADDRESS, ""))
@@ -90,6 +102,17 @@ def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
         catalog = _catalog_rows(data, CONF_KEY_PROGRAMS)
         recipes = _catalog_rows(data, CONF_KEY_DOWNLOADABLE_PROGRAMS)
         programs = parse_wash_programs([_program(row) for row in catalog])
+        language = data.get(CONF_KEY_PROGRAM_LANGUAGE, hass.config.language)
+        for program in programs:
+            # HA publishes the translated name after prefix removal and fallback
+            # formatting. Validate that final value without truncating identities.
+            label = program.localized_name(language)
+            if (
+                not program.name.isprintable()
+                or len(label) > MAX_LENGTH_STATE_STATE
+                or label.strip().casefold() in ("", STATE_UNKNOWN, STATE_UNAVAILABLE)
+            ):
+                raise ValueError("Invalid program label")
         if mode == MODE_FULL_CONTROL:
             if not programs:
                 raise ValueError("No valid program")
@@ -97,7 +120,13 @@ def validate_entry(hass: HomeAssistant, data: Mapping[str, Any]) -> None:
                 validate_program(program)
             for recipe in recipes:
                 _validate_recipe(recipe)
-        load_downloadable_programs(recipes)
+        additions = load_downloadable_programs(recipes)
+        if importing and mode == MODE_FULL_CONTROL:
+            selectable = resolve_downloadable_programs(
+                additions, programs, cbdo=True, reject_nonwashing=True
+            )
+            if len({recipe.position for recipe, _ in selectable}) != len(selectable):
+                raise ValueError("Duplicate downloadable recipe ID")
     except (AttributeError, KeyError, TypeError, IndexError) as exc:
         raise ValueError("Malformed program catalog") from exc
 
@@ -235,25 +264,21 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
             ]
         except (KeyError, AttributeError, TypeError) as exc:
             raise ValueError("Invalid program metadata") from exc
-    validate_entry(hass, data)
+    validate_entry(hass, data, importing=True)
     return data
 
 
 def _read_catalog(raw: str) -> Mapping[str, Any]:
     if len(raw) > 1_000_000:
         raise ValueError("Catalog too large")
-    try:
-        obj = json.loads(raw)
-    except (RecursionError, OverflowError) as err:
-        raise ValueError("Invalid catalog") from err
-    if not isinstance(obj, dict):
-        raise TypeError("Expected a catalog object")
-    return obj
+    return parse_json_object(raw)
 
 
 def _program(row: dict[str, Any]) -> dict[str, Any]:
     """Accept the two catalog layouts. Retain only public program parameters."""
     obj = row.get("program", row)
+    if obj.get("command_parameters") and obj.get("parameters"):
+        raise ValueError("Duplicate program parameter layouts")
     args = obj.get("command_parameters") or obj.get("parameters") or {}
     if isinstance(args, list):
         params = [cp.get("command_parameter", cp) for cp in args]

@@ -48,6 +48,7 @@ from .client.model import (
 from .const import (
     CONF_KEY_DOWNLOADABLE_PROGRAMS,
     CONF_KEY_INTERFACE_TYPE,
+    CONF_KEY_MODE,
     CONF_KEY_PROGRAM_LANGUAGE,
     CONF_KEY_PROGRAMS,
     DATA_KEY_COORDINATOR,
@@ -55,6 +56,7 @@ from .const import (
     DATA_KEY_WRITE_PENDING,
     DOMAIN,
     DRY_TARGET_DURATIONS,
+    MODE_FULL_CONTROL,
     SOIL_LABELS,
     SOIL_LABELS_REVERSE,
     SPECIAL_49_COMBINED_MINUTES,
@@ -76,6 +78,7 @@ from .const import (
     UNIQUE_ID_WASH_NTC_WATER,
     UNIQUE_ID_WASH_POWDER_DETERGENT,
     UNIQUE_ID_WASH_PROGRAM,
+    UNIQUE_ID_WASH_PROGRAM_DESCRIPTION,
     UNIQUE_ID_WASH_PROGRAM_SELECT,
     UNIQUE_ID_WASH_PROGRAM_TYPE_SELECT,
     UNIQUE_ID_WASH_REMAINING_TIME,
@@ -85,6 +88,7 @@ from .const import (
     UNIQUE_ID_WASH_SOIL_SELECT,
     UNIQUE_ID_WASH_SPIN_SPEED,
     UNIQUE_ID_WASH_STEAM_SWITCH,
+    UNIQUE_ID_WASH_TEMP_SELECT,
     UNIQUE_ID_WASH_TEMPERATURE,
     UNIQUE_ID_WASH_TOTAL_CYCLES,
     UNIQUE_ID_WASHER_DRYER,
@@ -96,9 +100,44 @@ from .helpers import device_info_for, dry_target_label_for_interface, wash_devic
 from .model_profiles import (
     CBDO485TWME_PROFILE,
     WasherModelProfile,
+    uses_cbdo_profile,
     washer_model_profile,
 )
+from .select import program_description, reported_programs
 from .status_coordinator import CandyStatusCoordinator as CBDOCoordinator
+
+
+def _move_legacy_description(registry: er.EntityRegistry, entry: ConfigEntry) -> None:
+    """Preserve user choices when moving the old read-only select to sensor."""
+    uid = UNIQUE_ID_WASH_PROGRAM_DESCRIPTION.format(entry.entry_id)
+    old_id = registry.async_get_entity_id("select", DOMAIN, uid)
+    if old_id is None or registry.async_get_entity_id("sensor", DOMAIN, uid):
+        return
+    old = registry.async_get(old_id)
+    if old is None or old.config_entry_id != entry.entry_id:
+        return
+    # HA forbids changing the domain in place. Create and configure the new
+    # registry entry first. Never overwrite an existing sensor or its settings.
+    new = registry.async_get_or_create(
+        "sensor",
+        DOMAIN,
+        uid,
+        config_entry=entry,
+        suggested_object_id=old_id.partition(".")[2],
+        disabled_by=old.disabled_by,
+        hidden_by=old.hidden_by,
+        device_id=old.device_id,
+    )
+    registry.async_update_entity(
+        new.entity_id,
+        name=old.name,
+        icon=old.icon,
+        area_id=old.area_id,
+        labels=set(old.labels),
+        aliases=list(old.aliases),
+        categories=dict(old.categories),
+    )
+    registry.async_remove(old_id)
 
 
 async def async_setup_entry(
@@ -115,7 +154,7 @@ async def async_setup_entry(
         dl_programs = load_downloadable_programs(
             config_entry.data.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
         )
-        entities: list[CandyBaseSensor] = [
+        entities: list[SensorEntity] = [
             CandyWashingMachineSensor(coordinator, config_entry),
             CandyWashProgramSensor(coordinator, config_entry, programs, dl_programs),
             CandyWashCycleStatusSensor(coordinator, config_entry),
@@ -123,6 +162,7 @@ async def async_setup_entry(
             CandyWashTemperatureSensor(coordinator, config_entry),
             CandyWashSpinSpeedSensor(coordinator, config_entry),
             CandyWashErrorSensor(coordinator, config_entry),
+            CandyWashDelaySensor(coordinator, config_entry),
         ]
         registry = er.async_get(hass)
 
@@ -138,8 +178,11 @@ async def async_setup_entry(
             UNIQUE_ID_WASH_FILL_PERCENT
         ):
             entities.append(CandyWashFillPercentSensor(coordinator, config_entry))
-        if status.delay_value is not None or _was_registered(UNIQUE_ID_WASH_DELAY):
-            entities.append(CandyWashDelaySensor(coordinator, config_entry))
+        if config_entry.data.get(
+            CONF_KEY_MODE
+        ) == MODE_FULL_CONTROL and uses_cbdo_profile(config_entry.data):
+            _move_legacy_description(registry, config_entry)
+            entities.append(program_description(hass, coordinator, config_entry))
         if status.ntc_water is not None or _was_registered(UNIQUE_ID_WASH_NTC_WATER):
             entities.append(CandyWashNtcWaterSensor(coordinator, config_entry))
         if status.ntc_drum is not None or _was_registered(UNIQUE_ID_WASH_NTC_DRUM):
@@ -280,7 +323,7 @@ class CandyWashingMachineSensor(CandyBaseSensor):
             "command_pending": command_pending,
         }
 
-        if status.fill_percent is not None:
+        if status.fill_percent is not None and 0 <= status.fill_percent <= 100:
             attributes["fill_percent"] = status.fill_percent
 
         if status.program_code is not None:
@@ -335,48 +378,34 @@ class CandyWashProgramSensor(CandyBaseSensor):
     def unique_id(self) -> str:
         return UNIQUE_ID_WASH_PROGRAM.format(self.config_id)
 
+    def _matches(
+        self, status: WashingMachineStatus
+    ) -> list[WashingMachineWashProgram] | list[DownloadableProgram]:
+        if status.recipe_id and status.recipe_id != "0":
+            recipes = [
+                p
+                for p in self._dl_programs
+                if status.recipe_id in (p.recipe_id, str(p.position))
+            ]
+            if recipes:
+                return recipes
+        return reported_programs(status, self._programs) or [
+            p for p in self._dl_programs if p.position == status.program
+        ]
+
     @property
     def native_value(self) -> StateType:
         status = cast(WashingMachineStatus, self.coordinator.data)
+        matches = self._matches(status)
+        if len(matches) != 1:
+            return status.program
         lang = self.config_entry.data.get(
             CONF_KEY_PROGRAM_LANGUAGE, self.hass.config.language
         )
-        if status.recipe_id and status.recipe_id not in ("0", ""):
-            dl_match = next(
-                (
-                    p
-                    for p in self._dl_programs
-                    if p.recipe_id == status.recipe_id
-                    or str(p.position) == status.recipe_id
-                ),
-                None,
-            )
-            if dl_match is not None:
-                return dl_match.display_name(lang)
-        if status.program_code is not None:
-            match = next(
-                (
-                    p
-                    for p in self._programs
-                    if p.selector_position == status.program
-                    and p.pr_code == status.program_code
-                ),
-                None,
-            )
-            if match is not None:
-                return match.localized_name(lang)
-        match = next(
-            (p for p in self._programs if p.selector_position == status.program),
-            None,
-        )
-        if match is not None:
-            return match.localized_name(lang)
-        dl_match = next(
-            (p for p in self._dl_programs if p.position == status.program), None
-        )
-        if dl_match is not None:
-            return dl_match.display_name(lang)
-        return status.program
+        program = matches[0]
+        if isinstance(program, DownloadableProgram):
+            return program.display_name(lang)
+        return program.localized_name(lang)
 
     @property
     def extra_state_attributes(self) -> Mapping[str, Any]:
@@ -384,8 +413,10 @@ class CandyWashProgramSensor(CandyBaseSensor):
         attrs: dict[str, Any] = {}
         if status.program_code is not None:
             attrs["program_code"] = status.program_code
-        if status.recipe_id and status.recipe_id not in ("0", ""):
+        if status.recipe_id and status.recipe_id != "0":
             attrs["recipe_id"] = status.recipe_id
+        if len(self._matches(status)) > 1:
+            attrs["ambiguous_program"] = True
         return attrs
 
     @property
@@ -509,7 +540,8 @@ class CandyWashFillPercentSensor(CandyBaseSensor):
 
     @property
     def native_value(self) -> StateType:
-        return cast(WashingMachineStatus, self.coordinator.data).fill_percent
+        value = cast(WashingMachineStatus, self.coordinator.data).fill_percent
+        return value if value is not None and 0 <= value <= 100 else None
 
     @property
     def native_unit_of_measurement(self) -> str:
@@ -709,18 +741,7 @@ class CandyWashTotalCyclesSensor(CandyBaseSensor, RestoreSensor):
     """Total number of wash cycles completed by the washing machine."""
 
     _attr_translation_key = "wash_total_cycles"
-    _restored_cycles: int | None = None
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        if (last := await self.async_get_last_sensor_data()) is not None:
-            with contextlib.suppress(TypeError, ValueError):
-                self._restored_cycles = int(str(last.native_value))
-
-    @property
-    def available(self) -> bool:
-        return super().available or self._restored_cycles is not None
 
     @property
     def entity_category(self) -> EntityCategory:
@@ -734,7 +755,7 @@ class CandyWashTotalCyclesSensor(CandyBaseSensor, RestoreSensor):
     def native_value(self) -> StateType:
         if self.coordinator.data is not None:
             return cast(WashingMachineStatistics, self.coordinator.data).total_cycles
-        return self._restored_cycles
+        return None
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
@@ -769,18 +790,7 @@ class CandyWashTotalDryingCyclesSensor(CandyBaseSensor, RestoreSensor):
 
     _attr_has_entity_name = True
     _attr_translation_key = "wash_dry_total_cycles"
-    _restored_cycles: int | None = None
     _attr_state_class = SensorStateClass.TOTAL_INCREASING
-
-    async def async_added_to_hass(self) -> None:
-        await super().async_added_to_hass()
-        if (last := await self.async_get_last_sensor_data()) is not None:
-            with contextlib.suppress(TypeError, ValueError):
-                self._restored_cycles = int(str(last.native_value))
-
-    @property
-    def available(self) -> bool:
-        return super().available or self._restored_cycles is not None
 
     @property
     def entity_category(self) -> EntityCategory:
@@ -796,7 +806,7 @@ class CandyWashTotalDryingCyclesSensor(CandyBaseSensor, RestoreSensor):
             return cast(
                 WashingMachineStatistics, self.coordinator.data
             ).total_drying_cycles
-        return self._restored_cycles
+        return None
 
     @property
     def icon(self) -> str:
@@ -865,6 +875,7 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
             UNIQUE_ID_WASH_DRY_SELECT.format(self.config_id),
             UNIQUE_ID_WASH_SOIL_SELECT.format(self.config_id),
             UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id),
+            UNIQUE_ID_WASH_TEMP_SELECT.format(self.config_id),
         }
         for _, _, uid_suffix, _ in WASH_OPTIONS:
             target_unique_ids.add(f"{self.config_id}-{uid_suffix}")
@@ -896,6 +907,17 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
         )
         state = self.hass.states.get(eid) if eid else None
         return state is not None and state.state == "on"
+
+    def _at_90(
+        self, registry: er.EntityRegistry, program: WashingMachineWashProgram
+    ) -> bool:
+        eid = registry.async_get_entity_id(
+            "select", DOMAIN, UNIQUE_ID_WASH_TEMP_SELECT.format(self.config_id)
+        )
+        state = self.hass.states.get(eid) if eid else None
+        if state is None or state.state in ("unavailable", "unknown"):
+            return program.default_temperature == 90
+        return state.state == "90"
 
     def _cycle_minutes(
         self,
@@ -955,12 +977,7 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
                 p for p in self._programs if p.localized_name(lang) == prog_state.state
             ]
         else:
-            matches = [
-                p for p in self._programs if p.selector_position == status.program
-            ]
-            if status.program_code is not None:
-                exact = [p for p in matches if p.pr_code == status.program_code]
-                matches = exact or matches
+            matches = reported_programs(status, self._programs)
 
         # Different programs can share a translated name or a selector position.
         if len(matches) > 1:
@@ -1029,7 +1046,10 @@ class CandyWashEstimatedDurationSensor(CandyBaseSensor):
                 else:
                     soil = program.default_soil_level
 
-            wash_minutes = program.duration_for_soil(soil)
+            target = program.command_soil(soil, at_90=self._at_90(registry, program))
+            if target != soil and target > program.max_soil_level:
+                return None
+            wash_minutes = program.duration_for_soil(target)
         else:
             wash_minutes = _fixed_wash_minutes(program)
 
@@ -1170,6 +1190,7 @@ class CandyWashScheduledFinishSensor(CandyBaseSensor):
             UNIQUE_ID_WASH_DRY_SELECT.format(self.config_id),
             UNIQUE_ID_WASH_SOIL_SELECT.format(self.config_id),
             UNIQUE_ID_WASH_STEAM_SWITCH.format(self.config_id),
+            UNIQUE_ID_WASH_TEMP_SELECT.format(self.config_id),
             UNIQUE_ID_WASH_ESTIMATED_DURATION.format(self.config_id),
         }
         for _, _, uid_suffix, _ in WASH_OPTIONS:
@@ -1286,22 +1307,8 @@ def _resolve_program_from_select(
     status = cast(
         WashingMachineStatus, hass.data[DOMAIN][config_id][DATA_KEY_COORDINATOR].data
     )
-    if status.program_code is not None:
-        match = next(
-            (
-                p
-                for p in programs
-                if p.selector_position == status.program
-                and p.pr_code == status.program_code
-            ),
-            None,
-        )
-        if match is not None:
-            return match
-    return next(
-        (p for p in programs if p.selector_position == status.program),
-        None,
-    )
+    matches = reported_programs(status, programs)
+    return matches[0] if len(matches) == 1 else None
 
 
 class _CandyWashProgramAttributeSensor(CandyBaseSensor):
@@ -1328,6 +1335,11 @@ class _CandyWashProgramAttributeSensor(CandyBaseSensor):
         )
 
 
+def _dose_label(dose: int | None) -> str | None:
+    """Only show the four documented detergent levels."""
+    return f"{dose}/4" if dose is not None and 1 <= dose <= 4 else None
+
+
 class CandyWashLiquidDetergentSensor(_CandyWashProgramAttributeSensor):
     """Suggested liquid detergent dose for the selected program (1–4 scale)."""
 
@@ -1341,9 +1353,9 @@ class CandyWashLiquidDetergentSensor(_CandyWashProgramAttributeSensor):
     @property
     def native_value(self) -> StateType:
         program = self._current_program()
-        if program is None or program.liquid_detergent_dose is None:
-            return None
-        return f"{program.liquid_detergent_dose}/4"
+        return (
+            _dose_label(program.liquid_detergent_dose) if program is not None else None
+        )
 
 
 class CandyWashPowderDetergentSensor(_CandyWashProgramAttributeSensor):
@@ -1359,9 +1371,9 @@ class CandyWashPowderDetergentSensor(_CandyWashProgramAttributeSensor):
     @property
     def native_value(self) -> StateType:
         program = self._current_program()
-        if program is None or program.powder_detergent_dose is None:
-            return None
-        return f"{program.powder_detergent_dose}/4"
+        return (
+            _dose_label(program.powder_detergent_dose) if program is not None else None
+        )
 
 
 class CandyWashCycleCapacitySensor(_CandyWashProgramAttributeSensor):

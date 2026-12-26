@@ -1,4 +1,12 @@
 {
+  "exceptions": {
+    "ambiguous_drying_program": {
+      "message": "Several drying programs use the same selector. Choose the program on the appliance to avoid starting the wrong cycle."
+    },
+    "command_in_progress": {
+      "message": "A command is being sent. Wait before changing the settings."
+    }
+  },
   "title": "VZ Candy CBDO485TWME/1-S",
   "config": {
     "step": {

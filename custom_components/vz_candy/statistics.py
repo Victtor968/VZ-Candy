@@ -8,6 +8,8 @@ from datetime import timedelta
 import logging
 from typing import Any
 
+from homeassistant.components.sensor import SensorExtraStoredData
+from homeassistant.const import MAX_LENGTH_STATE_STATE
 from homeassistant.core import HomeAssistant, State
 from homeassistant.helpers import restore_state
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -46,13 +48,32 @@ class CandyWashingStatisticsCoordinator(
             await self.async_refresh()
 
 
-def last_counter_state(hass: HomeAssistant, entity_id: str) -> State | None:
-    """Prefer a live counter, then use the RestoreSensor data saved by HA."""
+def parse_counter(value: object) -> int | None:
+    """Only restore nonnegative decimal counters representable as HA states."""
+    text = str(value)
+    if len(text) <= MAX_LENGTH_STATE_STATE and text.isascii() and text.isdecimal():
+        return int(text)
+    return None
+
+
+def last_counter_state(
+    hass: HomeAssistant, entity_id: str, *, include_native: bool = True
+) -> State | None:
+    """Prefer live or saved display values, then the same sensor's native data."""
     state = hass.states.get(entity_id)
-    if state is not None and state.state.isdecimal():
+    if state is not None and parse_counter(state.state) is not None:
         return state
 
     stored = restore_state.async_get(hass).async_get_stored_state(entity_id)
-    if stored is not None and stored.state.state.isdecimal():
+    if stored is None:
+        return None
+    if parse_counter(stored.state.state) is not None:
         return stored.state
+    if include_native and stored.extra_data is not None:
+        data = SensorExtraStoredData.from_dict(stored.extra_data.as_dict())
+        if data is None or data.native_unit_of_measurement is not None:
+            return None
+        total = parse_counter(data.native_value)
+        if total is not None:
+            return State(entity_id, str(total), stored.state.attributes)
     return None

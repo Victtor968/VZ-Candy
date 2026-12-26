@@ -7,7 +7,7 @@ from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
 from homeassistant.helpers import entity_registry as er
-from homeassistant.helpers.entity import DeviceInfo
+from homeassistant.helpers.entity import DeviceInfo, Entity
 from homeassistant.helpers.update_coordinator import (
     CoordinatorEntity,
     DataUpdateCoordinator,
@@ -55,6 +55,7 @@ from .const import (
 from .helpers import (
     ProgramSelection,
     dry_target_label_for_interface,
+    ensure_selection_editable,
     is_dualtech,
     remote_control_enabled,
     resolve_program_label,
@@ -64,6 +65,24 @@ from .model_profiles import uses_cbdo_profile
 
 _TEMP_STEPS = [0, 20, 30, 40, 60, 90]
 _BASE_EVEN_SPIN_STEPS: tuple[int, ...] = (0, 400, 600, 800, 1000, 1200, 1400, 1600)
+
+
+def program_description(
+    hass: HomeAssistant, coordinator: DataUpdateCoordinator, config_entry: ConfigEntry
+) -> CandyWashProgramDescriptionSensor:
+    """Share one description across platforms, independent of setup order."""
+    runtime = hass.data[DOMAIN][config_entry.entry_id]
+    if "program_description" not in runtime:
+        runtime["program_description"] = CandyWashProgramDescriptionSensor(
+            coordinator, config_entry
+        )
+    return runtime["program_description"]
+
+
+def _publish_linked(entity: Entity) -> None:
+    """HA detaches disabled entities. Only publish to attached controls."""
+    if entity.hass is not None and entity.enabled:
+        entity.async_write_ha_state()
 
 
 async def async_setup_entry(
@@ -102,7 +121,7 @@ async def async_setup_entry(
     temp_select = WashTempSelect(coordinator, config_entry, client, programs)
     spin_select = WashSpinSelect(coordinator, config_entry, client, programs)
     soil_select = WashSoilSelect(coordinator, config_entry, client, programs)
-    description_sensor = CandyWashProgramDescriptionSensor(coordinator, config_entry)
+    description_sensor = program_description(hass, coordinator, config_entry)
     program_select = WashProgramSelect(
         coordinator,
         config_entry,
@@ -127,7 +146,6 @@ async def async_setup_entry(
             temp_select,
             spin_select,
             soil_select,
-            description_sensor,
             dry_select,
         ]
     )
@@ -259,9 +277,10 @@ class CandyWashProgramTypeSelect(CandyWashSelectBase):
     async def async_select_option(self, option: str) -> None:
         if option not in PROGRAM_TYPES:
             raise ValueError(f"Invalid program type: {option}")
+        ensure_selection_editable(self.coordinator.hass, self.config_id)
         self._current_option = option
         self.async_write_ha_state()
-        if self._program_select is not None:
+        if self._program_select is not None and self._program_select.hass is not None:
             await self._program_select.async_update_for_program_type(option)
         elif self._dry_select is not None:
             self._dry_select.update_for_program_type(option)
@@ -302,6 +321,7 @@ class CandyWashDrySelect(CandyWashSelectBase):
             return self._selected_program
         if (
             self._program_select is not None
+            and self._program_select.hass is not None
             and self._program_select.current_option is not None
         ):
             for p in self._programs:
@@ -375,6 +395,7 @@ class CandyWashDrySelect(CandyWashSelectBase):
     async def async_select_option(self, option: str) -> None:
         if option not in self.options:
             raise ValueError(f"Invalid dry target: {option}")
+        ensure_selection_editable(self.coordinator.hass, self.config_id)
         self._current_option = option
         self.async_write_ha_state()
 
@@ -386,7 +407,7 @@ class CandyWashDrySelect(CandyWashSelectBase):
                 self._current_option = DRY_TARGET_CUPBOARD_DRY
             else:
                 self._current_option = DRY_TARGET_NO_DRY
-        self.async_write_ha_state()
+        _publish_linked(self)
 
     def update_for_program_type(self, program_type: str) -> None:
         opts = self.options
@@ -405,7 +426,7 @@ class CandyWashDrySelect(CandyWashSelectBase):
                 )
         else:
             raise ValueError("Invalid program type")
-        self.async_write_ha_state()
+        _publish_linked(self)
 
 
 class WashProgramSelect(CandyWashSelectBase):
@@ -540,7 +561,11 @@ class WashProgramSelect(CandyWashSelectBase):
             return {"ambiguous_program": True}
         if selection.recipe is not None:
             nfc, base = selection.recipe
-            duration = base.duration_for_soil(nfc.resolve_soil_target(base))
+            soil = nfc.resolve_soil_target(base)
+            target = base.command_soil(soil, at_90=nfc.temperature == 90)
+            if target != soil and target > base.max_soil_level:
+                return None
+            duration = base.duration_for_soil(target)
             if duration:
                 return {"duration_minutes": duration}
         return None
@@ -560,6 +585,7 @@ class WashProgramSelect(CandyWashSelectBase):
         super()._handle_coordinator_update()
 
     async def async_select_option(self, option: str) -> None:
+        ensure_selection_editable(self.coordinator.hass, self.config_id)
         self._current_option = option
         self._apply_selected_program(option, publish=True)
 
@@ -594,10 +620,24 @@ class WashProgramSelect(CandyWashSelectBase):
                     self._dry_select.update_for_program(None)
         if publish:
             self.async_write_ha_state()
-        self._temp_select.async_write_ha_state()
-        self._spin_select.async_write_ha_state()
-        self._soil_select.async_write_ha_state()
-        self._description_sensor.async_write_ha_state()
+        for child in (
+            self._temp_select,
+            self._spin_select,
+            self._soil_select,
+            self._description_sensor,
+        ):
+            _publish_linked(child)
+
+
+def reported_programs(
+    status: WashingMachineStatus, programs: list[WashingMachineWashProgram]
+) -> list[WashingMachineWashProgram]:
+    """Only a matching code can distinguish rows sharing a dial position."""
+    candidates = [p for p in programs if p.selector_position == status.program]
+    if status.program_code is not None:
+        exact = [p for p in candidates if p.pr_code == status.program_code]
+        return exact or candidates
+    return candidates
 
 
 class CandyWashProgramDescriptionSensor(CoordinatorEntity, SensorEntity):
@@ -637,48 +677,57 @@ class CandyWashProgramDescriptionSensor(CoordinatorEntity, SensorEntity):
         await super().async_added_to_hass()
         self._seed_from_coordinator()
 
+    _observed: tuple[int, int | None, str | None] | None = None
+
     def _handle_coordinator_update(self) -> None:
-        if self._description is None:
-            self._seed_from_coordinator()
+        status = self.coordinator.data
+        if isinstance(status, WashingMachineStatus):
+            identity = (status.program, status.program_code, status.recipe_id)
+            active = status.machine_state in {
+                MachineState.RUNNING,
+                MachineState.PAUSED,
+                MachineState.DELAYED_START_PROGRAMMED,
+            }
+            if self._observed != identity or (active and self._preview):
+                self._seed_from_coordinator()
         super()._handle_coordinator_update()
+
+    _preview = False
 
     def _seed_from_coordinator(self) -> None:
         if not isinstance(self.coordinator.data, WashingMachineStatus):
             return
         status = self.coordinator.data
+        self._observed = (status.program, status.program_code, status.recipe_id)
+        self._preview = False
+        self._description = None
         lang = self.config_entry.data.get(CONF_KEY_PROGRAM_LANGUAGE, "en")
-        if status.recipe_id and status.recipe_id not in ("0", ""):
+        if status.recipe_id and status.recipe_id != "0":
             dl_programs = load_downloadable_programs(
                 self.config_entry.data.get(CONF_KEY_DOWNLOADABLE_PROGRAMS, [])
             )
-            for dl in dl_programs:
-                if (
-                    dl.recipe_id == status.recipe_id
-                    or str(dl.position) == status.recipe_id
-                ):
-                    self._description = self._truncate(dl.description(lang))
-                    return
-        programs = parse_wash_programs(
-            self.config_entry.data.get(CONF_KEY_PROGRAMS, [])
-        )
-        if status.program_code is not None:
-            for p in programs:
-                if (
-                    p.selector_position == status.program
-                    and p.pr_code == status.program_code
-                ):
-                    self._description = self._truncate(p.localized_description(lang))
-                    return
-        for p in programs:
-            if p.selector_position == status.program:
-                self._description = self._truncate(p.localized_description(lang))
+            recipes = [
+                p
+                for p in dl_programs
+                if status.recipe_id in (p.recipe_id, str(p.position))
+            ]
+            if recipes:
+                if len(recipes) == 1:
+                    self._description = self._truncate(recipes[0].description(lang))
                 return
+        programs = reported_programs(
+            status,
+            parse_wash_programs(self.config_entry.data.get(CONF_KEY_PROGRAMS, [])),
+        )
+        if len(programs) == 1:
+            self._description = self._truncate(programs[0].localized_description(lang))
 
     @staticmethod
     def _truncate(value: str | None) -> str | None:
-        return value[:255] if value is not None else None
+        return value[:255] if value else None
 
     def update_for_program(self, program: DownloadableProgram | None) -> None:
+        self._preview = True
         lang = self.config_entry.data.get(CONF_KEY_PROGRAM_LANGUAGE, "en")
         raw = program.description(lang) if program is not None else None
         self._description = self._truncate(raw)
@@ -689,6 +738,7 @@ class CandyWashProgramDescriptionSensor(CoordinatorEntity, SensorEntity):
         if program is None:
             self._description = None
             return
+        self._preview = True
         lang = self.config_entry.data.get(CONF_KEY_PROGRAM_LANGUAGE, "en")
         self._description = self._truncate(program.localized_description(lang))
 
@@ -767,6 +817,7 @@ class WashTempSelect(CandyWashSelectBase):
     async def async_select_option(self, option: str) -> None:
         if self._nfc_active:
             return
+        ensure_selection_editable(self.coordinator.hass, self.config_id)
         self._current_option = option
         self.async_write_ha_state()
 
@@ -851,6 +902,7 @@ class WashSpinSelect(CandyWashSelectBase):
         return self._current_program()
 
     async def async_select_option(self, option: str) -> None:
+        ensure_selection_editable(self.coordinator.hass, self.config_id)
         self._current_option = option
         self.async_write_ha_state()
 
@@ -920,5 +972,6 @@ class WashSoilSelect(CandyWashSelectBase):
     async def async_select_option(self, option: str) -> None:
         if option not in self.options:
             raise ValueError("Invalid soil level")
+        ensure_selection_editable(self.coordinator.hass, self.config_id)
         self._current_option = option
         self.async_write_ha_state()

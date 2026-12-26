@@ -18,6 +18,7 @@ from .client.model import (
     MachineState,
     WashingMachineStatus,
     WashProgramState,
+    coherent_phase,
     confirmed_error_code,
 )
 from .model_profiles import CBDO485TWME_PROFILE
@@ -39,7 +40,7 @@ class StartInterlock:
         return (
             not self.pending
             and not self.fault_active
-            and status.program_state is not WashProgramState.ERROR
+            and coherent_phase(status)
             and (error == 0 or error in CBDO485TWME_PROFILE.unverified_error_codes)
             and status.machine_state
             in {
@@ -54,16 +55,26 @@ class StartInterlock:
         # A missing code or the CBDO sentinel cannot clear an earlier alarm.
         error = confirmed_error_code(status)
         if (
-            error is not None
-            and error not in CBDO485TWME_PROFILE.unverified_error_codes
+            status.machine_state is MachineState.ERROR
+            or status.program_state is WashProgramState.ERROR
+            or (
+                error not in (0, None)
+                and error not in CBDO485TWME_PROFILE.unverified_error_codes
+            )
         ):
-            self.fault_active = error != 0
+            self.fault_active = True
+        elif error == 0:
+            self.fault_active = False
         if status.machine_state in {
             MachineState.RUNNING,
             MachineState.PAUSED,
             MachineState.DELAYED_START_PROGRAMMED,
             MachineState.OFF,
-        } or (status.machine_state == MachineState.IDLE and status.remote_disabled):
+        } or (
+            status.machine_state == MachineState.IDLE
+            and status.remote_disabled
+            and coherent_phase(status)
+        ):
             self.pending = False
 
 

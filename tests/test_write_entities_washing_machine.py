@@ -963,7 +963,7 @@ async def test_nfc_description_sensor_seeded_from_running_special_program(
         '"CheckUpState": "0"', '"CheckUpState": "0", "RecipeId": "D_33"'
     )
     entry = await _init_full_control_nfc(hass, aioclient_mock, running_special)
-    state = _state(hass, entry, "select", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
+    state = _state(hass, entry, "sensor", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
     assert state is not None
     assert state.state == "Wash new clothes."
 
@@ -976,7 +976,7 @@ async def test_nfc_description_sensor_seeded_from_numeric_recipe_id(
         '"CheckUpState": "0"', '"CheckUpState": "0", "RecipeId": "56"'
     )
     entry = await _init_full_control_nfc(hass, aioclient_mock, running_special)
-    state = _state(hass, entry, "select", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
+    state = _state(hass, entry, "sensor", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
     assert state is not None
     assert state.state == "Wash your bathrobe."
 
@@ -989,7 +989,7 @@ async def test_nfc_description_sensor_seeded_fallback_unknown_recipe_id(
         '"CheckUpState": "0"', '"CheckUpState": "0", "RecipeId": "D_999"'
     )
     entry = await _init_full_control_nfc(hass, aioclient_mock, running_special)
-    state = _state(hass, entry, "select", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
+    state = _state(hass, entry, "sensor", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
     assert state is not None
     assert state.state.startswith("This programme is developed")
 
@@ -1011,7 +1011,7 @@ async def test_nfc_description_sensor_updated_on_select(
         {"entity_id": program_eid, "option": "Home Care - Bathrobe"},
         blocking=True,
     )
-    state = _state(hass, entry, "select", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
+    state = _state(hass, entry, "sensor", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
     assert state is not None
     assert state.state == "Wash your bathrobe."
 
@@ -1021,7 +1021,7 @@ async def test_nfc_description_sensor_updated_on_select(
         {"entity_id": program_eid, "option": "Whites"},
         blocking=True,
     )
-    state = _state(hass, entry, "select", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
+    state = _state(hass, entry, "sensor", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
     assert state is not None
     assert state.state.startswith("This programme is developed")
 
@@ -2248,7 +2248,7 @@ async def test_program_description_disambiguation_multi_programs_same_selector(
     entry = await _init_full_control_wd(
         hass, aioclient_mock, low_dry_idle_json, _WD_MULTI_DRY_PROGRAMS
     )
-    desc_state = _state(hass, entry, "select", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
+    desc_state = _state(hass, entry, "sensor", UNIQUE_ID_WASH_PROGRAM_DESCRIPTION)
     assert desc_state is not None
     assert desc_state.state.startswith("Low temperature drying programme")
 

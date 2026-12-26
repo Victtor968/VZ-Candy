@@ -7,6 +7,7 @@ from pathlib import Path
 
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
+from homeassistant.exceptions import ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
 
@@ -18,6 +19,8 @@ from .client.model import (
 )
 from .const import (
     CONF_KEY_DEVICE_MODEL,
+    DATA_KEY_COORDINATOR,
+    DATA_KEY_WRITE_PENDING,
     DEVICE_NAME_WASHER_DRYER,
     DOMAIN,
     DUALTECH_DRY_TARGET_TO_VALUE,
@@ -26,7 +29,7 @@ from .const import (
     UNIQUE_ID_WASH_DRY_TOTAL_CYCLES,
     UNIQUE_ID_WASH_TOTAL_CYCLES,
 )
-from .statistics import last_counter_state as _last_counter_state
+from .statistics import last_counter_state as _last_counter_state, parse_counter
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -64,16 +67,30 @@ def resolve_program_label(
     # A filter change must not reinterpret a selected recipe as a standard wash.
     if len(standard) > 1 or (standard and additional):
         return ProgramSelection(ambiguity="program")
-    # The parent map resolves recipes by API name. Duplicate bases would
-    # otherwise make the selected spin/program depend on catalog order.
-    if len(additional) > 1 or (
-        additional and sum(p.name == additional[0][1].name for p in programs) != 1
-    ):
-        return ProgramSelection(ambiguity="recipe")
+    if additional:
+        recipe, base = additional[0]
+        # A legacy catalog can contain distinct labels for the same RecipeId
+        # or more than one base with the API name used by the parent map.
+        if (
+            len(additional) > 1
+            or sum(p.name == base.name for p in programs) != 1
+            or sum(r.position == recipe.position for r, _ in recipes) != 1
+        ):
+            return ProgramSelection(ambiguity="recipe")
     return ProgramSelection(
         standard=standard[0] if standard else None,
         recipe=additional[0] if additional else None,
     )
+
+
+def ensure_selection_editable(hass: HomeAssistant, config_id: str) -> None:
+    """Freeze the acknowledged settings only while a control write owns a slot."""
+    entry = hass.data[DOMAIN][config_id]
+    statistics = getattr(entry[DATA_KEY_COORDINATOR], "statistics_pending", False)
+    if entry.get(DATA_KEY_WRITE_PENDING, 0) > int(statistics):
+        raise ServiceValidationError(
+            translation_domain=DOMAIN, translation_key="command_in_progress"
+        )
 
 
 def remote_control_enabled(data: object) -> bool:
@@ -145,38 +162,43 @@ def get_appliance_error_notification_strings(
 def restore_last_known_statistics(
     hass: HomeAssistant,
     config_entry_id: str,
+    *,
+    allow_native_only: bool = True,
 ) -> WashingMachineStatistics | None:
     """Recover counters from registered sensors before a new firmware read."""
     registry = er.async_get(hass)
 
-    def counter_state(entity: str):
-        return _last_counter_state(hass, entity)
-
     unique_id = UNIQUE_ID_WASH_TOTAL_CYCLES.format(config_entry_id)
     entity_id = registry.async_get_entity_id("sensor", DOMAIN, unique_id)
+    dry_unique_id = UNIQUE_ID_WASH_DRY_TOTAL_CYCLES.format(config_entry_id)
+    dry_entity_id = registry.async_get_entity_id("sensor", DOMAIN, dry_unique_id)
+
+    # A displayed total skips the initial appliance read. Its missing sibling
+    # can still be recovered from native metadata in the same snapshot.
+    if not allow_native_only and not any(
+        _last_counter_state(hass, uid, include_native=False) is not None
+        for uid in (entity_id, dry_entity_id)
+        if uid is not None
+    ):
+        return None
+
     wash_cycles: int | None = None
     if entity_id is not None:
-        state = counter_state(entity_id)
+        state = _last_counter_state(hass, entity_id)
         if state is not None:
             wash_cycles = int(state.state)
             _LOGGER.debug("Restored wash cycle counter from Home Assistant")
 
-    dry_unique_id = UNIQUE_ID_WASH_DRY_TOTAL_CYCLES.format(config_entry_id)
-    dry_entity_id = registry.async_get_entity_id("sensor", DOMAIN, dry_unique_id)
     dry_cycles: int | None = None
     cotton_cycles: int | None = None
     synthetic_cycles: int | None = None
 
-    def parse_component(value: object) -> int | None:
-        text = str(value)
-        return int(text) if text.isascii() and text.isdecimal() else None
-
     if dry_entity_id is not None:
-        dry_state = counter_state(dry_entity_id)
+        dry_state = _last_counter_state(hass, dry_entity_id)
         if dry_state is not None:
             dry_cycles = int(dry_state.state)
-            cotton_cycles = parse_component(dry_state.attributes.get("cotton_cycles"))
-            synthetic_cycles = parse_component(
+            cotton_cycles = parse_counter(dry_state.attributes.get("cotton_cycles"))
+            synthetic_cycles = parse_counter(
                 dry_state.attributes.get("synthetic_cycles")
             )
             if (

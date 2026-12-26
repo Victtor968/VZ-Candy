@@ -5,6 +5,7 @@ from contextvars import ContextVar
 import json
 from json import JSONDecodeError
 import logging
+import math
 from pathlib import Path
 from time import monotonic
 from typing import Any
@@ -58,12 +59,14 @@ def resolve_downloadable_programs(
     standard_programs: list[WashingMachineWashProgram],
     *,
     cbdo: bool = False,
+    reject_nonwashing: bool = False,
 ) -> list[tuple[DownloadableProgram, WashingMachineWashProgram]]:
     """Match each downloadable program to its base standard program via parentToProgram.json.
 
     parent is an Output index in parentToProgram.json, not a position. The app walks the
     priority-ordered list of program names for that output and picks the first one present
-    in the device's own catalog. That program's pr_code and position go into the write command.
+    in the device's own catalog. Check the type *after* this walk so a bad
+    parent can never silently redirect the recipe to a lower-priority program.
     """
     parent_map = _PARENT_TO_PROGRAM
     # Build lookup by full API name (parentToProgram.json uses full names with prefix)
@@ -81,14 +84,20 @@ def resolve_downloadable_programs(
         if base is None and cbdo and dl.parent == 6:
             # The CBDO catalog uses this alias after all inherited candidates.
             base = name_to_prog.get("DUAL_WM_WD_PROGRAM_NAME_RAPID_30")
-        if base is not None:
-            result.append((dl, base))
-        else:
+        if base is None:
             _LOGGER.warning(
                 "Downloadable program %s (parent=%d) did not match any standard program",
                 dl.name,
                 dl.parent,
             )
+            continue
+        if cbdo and base.program_type != "W":
+            # Reject fresh imports. Hide unsafe recipes in pre-existing entries,
+            # without disabling the washer's remaining valid controls.
+            if reject_nonwashing:
+                raise ValueError("A washing recipe requires a washing program")
+            continue
+        result.append((dl, base))
     return result
 
 
@@ -122,26 +131,50 @@ def _unique_fields(pairs: list[tuple[str, Any]]) -> dict[str, Any]:
     """Reject duplicate fields, including nested and escaped spellings."""
     result = dict(pairs)
     if len(result) != len(pairs):
-        raise ValueError("Duplicate field in appliance reply")
+        raise ValueError("Duplicate JSON field")
     return result
 
 
-def _invalid_constant(_value: str) -> None:
-    """Reject non-JSON values such as NaN instead of treating them as numbers."""
-    raise ValueError("Non-finite number in appliance reply")
+def _finite_number(text: str) -> float:
+    """Reject explicit non-JSON constants and decimal exponents that overflow."""
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("Non-finite JSON number")
+    return value
+
+
+def parse_json_object(text: str) -> dict[str, Any]:
+    """Apply the same unambiguous JSON rules to catalogs and appliance data."""
+    try:
+        decoded = json.loads(
+            text,
+            object_pairs_hook=_unique_fields,
+            parse_float=_finite_number,
+            parse_constant=_finite_number,
+        )
+    except (RecursionError, OverflowError) as err:
+        raise ValueError("JSON outside decoder limits") from err
+    if not isinstance(decoded, dict):
+        raise TypeError("Expected a JSON object")
+    return decoded
 
 
 def _parse_json_safe(text: str | bytes) -> dict[str, Any]:
-    """Safely decode and parse JSON, stripping leading/trailing whitespace and null bytes."""
+    """Remove firmware-specific padding before decoding a reply."""
     if isinstance(text, bytes):
         text = text.decode("utf-8")
-    text = text.strip().strip("\x00").strip()
-    decoded = json.loads(
-        text, object_pairs_hook=_unique_fields, parse_constant=_invalid_constant
-    )
-    if not isinstance(decoded, dict):
-        raise TypeError("Unexpected response type")
-    return decoded
+    return parse_json_object(text.strip().strip("\x00").strip())
+
+
+def _validate_read_response(payload: dict[str, Any], field: str) -> None:
+    """Reject data accompanied by a refusal or an ambiguous reply."""
+    if field in payload and "response" in payload:
+        reply = payload["response"]
+        if not isinstance(reply, str) or reply.strip(" \t\r\n\x00").upper() not in (
+            "OK",
+            "SUCCESS",
+        ):
+            raise ValueError("Conflicting appliance data and response")
 
 
 async def prevent_write_replay(
@@ -247,13 +280,7 @@ class CandyClient:
         """Fetch raw JSON telemetry payload from /http-read.json."""
         url = _status_url(self.device_ip, self.use_encryption)
         payload = await self._fetch_and_decode_endpoint(url)
-        if "statusLavatrice" in payload and "response" in payload:
-            reply = payload["response"]
-            if not isinstance(reply, str) or reply.strip(" \t\r\n\x00").upper() not in (
-                "OK",
-                "SUCCESS",
-            ):
-                raise ValueError("Conflicting appliance status and response")
+        _validate_read_response(payload, "statusLavatrice")
         self._washer_start_diagnostics.observe(payload, monotonic)
         return payload
 
@@ -409,6 +436,7 @@ class CandyClient:
                 "Unable to parse statistics response: missing statusCounters key"
             )
 
+        _validate_read_response(resp_json, "statusCounters")
         counters = resp_json["statusCounters"]
         if not isinstance(counters, dict) or not any(
             str(counters.get(k)).isdecimal()

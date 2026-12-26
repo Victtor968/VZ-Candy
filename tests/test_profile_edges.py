@@ -225,7 +225,11 @@ async def test_cascading_choices_clear_stale_inputs(hass, aioclient_mock):
     mode = get(select.CandyWashProgramTypeSelect)
     dry = get(select.CandyWashDrySelect)
     program = get(select.WashProgramSelect)
-    desc = get(select.CandyWashProgramDescriptionSensor)
+    assert all(
+        not isinstance(x, select.CandyWashProgramDescriptionSensor) for x in controls
+    )
+    desc = select.program_description(hass, coord, entry)
+    assert desc is program._description_sensor
     with pytest.raises(ValueError, match="type"):
         await mode.async_select_option("invalid")
     with pytest.raises(ValueError, match="dry target"):
@@ -245,8 +249,9 @@ async def test_cascading_choices_clear_stale_inputs(hass, aioclient_mock):
     assert dry.current_option == "no_dry"
     program._apply_selected_program(None)
     assert desc.native_value is None
-    desc._handle_coordinator_update()
-    assert desc.async_write_ha_state.called
+    with patch.object(desc, "async_write_ha_state") as publish:
+        desc._handle_coordinator_update()
+        publish.assert_called_once()
     coord.data.program = 254
     for typ, option in (
         (select.WashTempSelect, "30"),

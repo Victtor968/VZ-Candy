@@ -35,7 +35,7 @@ from .const import (
     UNIQUE_ID_WASH_STEAM_SWITCH,
     WASH_OPTIONS,
 )
-from .helpers import remote_control_enabled, wash_device_info
+from .helpers import ensure_selection_editable, remote_control_enabled, wash_device_info
 from .status_coordinator import CandyStatusCoordinator as CBDOCoordinator
 
 
@@ -212,10 +212,12 @@ class WashSteamSwitch(_WashSwitchBase):
         return self._steam_on
 
     async def async_turn_on(self, **kwargs) -> None:
+        ensure_selection_editable(self.hass, self.config_id)
         self._steam_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
+        ensure_selection_editable(self.hass, self.config_id)
         self._steam_on = False
         self.async_write_ha_state()
 
@@ -247,11 +249,13 @@ class NfcSpecialProgramsSwitch(_WashSwitchBase):
         return self._is_on
 
     async def async_turn_on(self, **kwargs) -> None:
+        ensure_selection_editable(self.hass, self.config_id)
         self._is_on = True
         self.async_write_ha_state()
         self.coordinator.async_update_listeners()
 
     async def async_turn_off(self, **kwargs) -> None:
+        ensure_selection_editable(self.hass, self.config_id)
         self._is_on = False
         self.async_write_ha_state()
         self.coordinator.async_update_listeners()
@@ -306,9 +310,11 @@ class WashOptionSwitch(_WashSwitchBase):
         return self._is_on
 
     async def async_turn_on(self, **kwargs) -> None:
+        ensure_selection_editable(self.hass, self.config_id)
         self._is_on = True
         self.async_write_ha_state()
 
     async def async_turn_off(self, **kwargs) -> None:
+        ensure_selection_editable(self.hass, self.config_id)
         self._is_on = False
         self.async_write_ha_state()

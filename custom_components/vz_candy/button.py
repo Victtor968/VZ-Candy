@@ -6,7 +6,7 @@ from urllib.parse import quote, urlencode
 from homeassistant.components.button import ButtonEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.core import HomeAssistant
-from homeassistant.exceptions import HomeAssistantError
+from homeassistant.exceptions import HomeAssistantError, ServiceValidationError
 from homeassistant.helpers import entity_registry as er
 from homeassistant.helpers.entity import DeviceInfo
 from homeassistant.helpers.update_coordinator import DataUpdateCoordinator
@@ -96,7 +96,8 @@ def _validate_recipe_settings(
     nfc: DownloadableProgram, base: WashingMachineWashProgram
 ) -> None:
     if not (
-        1 <= nfc.position <= 255
+        base.program_type == "W"
+        and 1 <= nfc.position <= 255
         and 0 <= nfc.options <= 255
         and 0 <= nfc.temperature <= 90
         and 0 <= nfc.soil_level <= 3
@@ -157,7 +158,7 @@ def _build_dualtech_start_params(
         if effective_soil == 9:
             effective_soil = program.min_soil_level
         if effective_soil not in (program.default_soil_level, 255):
-            target = 2 if temp == 90 and effective_soil == 1 else effective_soil
+            target = program.command_soil(effective_soil, at_90=temp == 90)
             if (
                 not program.min_soil_level
                 <= effective_soil
@@ -425,6 +426,18 @@ class WashStartButton(CandyWashButtonBase):
             )
 
         if program.is_dry:
+            # The write only identifies the program by PrNm. Option is a
+            # user-selected target, and PrCode only disambiguates telemetry.
+            if any(
+                other is not program
+                and other.is_dry
+                and other.selector_position == program.selector_position
+                for other in self._programs
+            ):
+                raise ServiceValidationError(
+                    translation_domain=DOMAIN,
+                    translation_key="ambiguous_drying_program",
+                )
             if dry == 0:
                 raise ValueError(
                     "Cannot start drying cycle without a valid dry target setting"

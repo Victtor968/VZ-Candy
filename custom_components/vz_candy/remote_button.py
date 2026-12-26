@@ -37,6 +37,18 @@ from .status_coordinator import (
 _LOGGER = logging.getLogger(__name__)
 
 
+def _start_settings(status: WashingMachineStatus) -> tuple[object, ...]:
+    """Capture the registers used by selectors when no local override exists."""
+    return (
+        status.program_code,
+        status.recipe_id,
+        status.temp,
+        status.spin_speed,
+        status.soil_level,
+        status.dry_target,
+    )
+
+
 class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
     _attr_has_entity_name = True
     _appliance_name = "appliance"
@@ -106,7 +118,9 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
                 "refresh appliance status and try again"
             )
 
-    def _validate_queued_command(self, snapshot: object, program: int) -> None:
+    def _validate_queued_command(
+        self, snapshot: object, program: int, start_settings: tuple[object, ...] | None
+    ) -> None:
         # Only the synchronous final check may use the admitted snapshot.
         self._validating_snapshot = snapshot
         try:
@@ -119,6 +133,15 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
                 raise HomeAssistantError(
                     "Washer command is unavailable: appliance program changed"
                 )
+            # A poll that held the HTTP lock before Start can finish while the
+            # command waits. Stop only targets PrNm and needs no setting checks.
+            if (
+                start_settings is not None
+                and _start_settings(current) != start_settings
+            ):
+                raise HomeAssistantError(
+                    "Washer command is unavailable: appliance settings changed"
+                )
         finally:
             self._validating_snapshot = None
 
@@ -128,9 +151,10 @@ class CandyRemoteButton(CoordinatorEntity, ButtonEntity):
         self._require_available()
         snapshot = cast(WashingMachineStatus, self.coordinator.data)
         program = snapshot.program
+        start_settings = _start_settings(snapshot) if start else None
 
         def validate() -> None:
-            self._validate_queued_command(snapshot, program)
+            self._validate_queued_command(snapshot, program, start_settings)
             cast(CBDOCoordinator, self.coordinator).before_write()
             if start:
                 # The client calls this after its lock and limiter, immediately

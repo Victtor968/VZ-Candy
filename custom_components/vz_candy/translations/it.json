@@ -1,4 +1,12 @@
 {
+  "exceptions": {
+    "ambiguous_drying_program": {
+      "message": "Più programmi di asciugatura usano lo stesso selettore. Per evitare un avvio errato, scegli il programma sulla macchina."
+    },
+    "command_in_progress": {
+      "message": "Invio del comando in corso. Attendi prima di modificare le impostazioni."
+    }
+  },
   "title": "VZ Candy CBDO485TWME/1-S",
   "config": {
     "step": {
@@ -94,10 +102,10 @@
         }
       },
       "wash_scheduled_start": {
-        "name": "Wash scheduled start"
+        "name": "Avvio programmato"
       },
       "wash_scheduled_finish": {
-        "name": "Wash scheduled finish"
+        "name": "Fine prevista"
       },
       "wash_cycle_capacity": {
         "name": "Capacità carico ciclo"

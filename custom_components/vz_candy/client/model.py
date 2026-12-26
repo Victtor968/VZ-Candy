@@ -246,11 +246,20 @@ class WashingMachineStatus(_WasherRegisters):
             else:
                 delay = None
 
+        def diagnostic(
+            key: str, *, minimum: int = -(2**63), maximum: int = 2**63 - 1
+        ) -> int | None:
+            """Keep optional integers within signed 64-bit JSON storage limits."""
+            if key not in json:
+                return None
+            value = _wire_integer(json[key])
+            return value if minimum <= value <= maximum else None
+
         return cls(
             machine_state=machine_state,
             program_state=program_state,
             program=program,
-            program_code=int(json["PrCode"]) if "PrCode" in json else None,
+            program_code=diagnostic("PrCode", minimum=0, maximum=255),
             temp=temp,
             spin_speed=spin * 100,
             remaining_minutes=raw_remaining
@@ -259,16 +268,16 @@ class WashingMachineStatus(_WasherRegisters):
             remote_disabled=json["WiFiStatus"] == "0",
             remote_control=json["WiFiStatus"] == "1"
             and program_state is not WashProgramState.UNKNOWN,
-            fill_percent=int(json["FillR"]) if "FillR" in json else None,
+            fill_percent=_wire_integer(json["FillR"]) if "FillR" in json else None,
             error=_wire_error(json["Err"]) if "Err" in json else None,
             delay_value=delay,
-            ntc_water=int(json["NtcW"]) if "NtcW" in json else None,
-            ntc_drum=int(json["NtcD"]) if "NtcD" in json else None,
-            motor_speed_freq=int(json["APSfreq"]) if "APSfreq" in json else None,
-            motor_state=int(json["motS"]) if "motS" in json else None,
-            unbalance_fault=int(json["unbF"]) if "unbF" in json else None,
-            unbalance_count=int(json["unbC"]) if "unbC" in json else None,
-            fault_count=int(json["numF"]) if "numF" in json else None,
+            ntc_water=diagnostic("NtcW"),
+            ntc_drum=diagnostic("NtcD"),
+            motor_speed_freq=diagnostic("APSfreq"),
+            motor_state=diagnostic("motS"),
+            unbalance_fault=diagnostic("unbF"),
+            unbalance_count=diagnostic("unbC"),
+            fault_count=diagnostic("numF"),
             dis_test_res=CheckUpResult.from_code(int(json["DisTestRes"]))
             if "DisTestRes" in json
             else None,
@@ -286,14 +295,24 @@ class WashingMachineStatus(_WasherRegisters):
         )
 
 
+def coherent_phase(status: WashingMachineStatus) -> bool:
+    """Finished may retain the last phase, but idle cannot indicate active work."""
+    return status.program_state not in {
+        WashProgramState.UNKNOWN,
+        WashProgramState.ERROR,
+    } and (
+        status.machine_state is not MachineState.IDLE
+        or status.program_state in {WashProgramState.STOPPED, WashProgramState.END}
+    )
+
+
 def confirmed_error_code(status: object) -> int | None:
     """Ignore a zero code while a fault state or phase persists."""
     if not isinstance(status, WashingMachineStatus):
         return None
     code = valid_error_code(status.error)
     if code == 0 and (
-        status.machine_state is MachineState.ERROR
-        or status.program_state is WashProgramState.ERROR
+        status.machine_state is MachineState.ERROR or not coherent_phase(status)
     ):
         return None
     return code
@@ -360,6 +379,10 @@ class WashingMachineWashProgram:
             else:
                 return result if result > 0 else None
 
+        def _minutes(key: str) -> int:
+            value = _int(key, 0)
+            return value if 0 <= value <= _MAX_REMAINING_MINUTES else 0
+
         raw_name: str = p.get("name", "")
         for prefix in (
             "DUAL_WM_WD_PROGRAM_NAME_",
@@ -385,6 +408,7 @@ class WashingMachineWashProgram:
             else:
                 raw_program_type = "W"
 
+        capacity = _int_or_none("max_cycle_capacity")
         selector_position_dry = _int_or_none("selector_position_dry")
         dry_val = _int("dry", 0)
         dry_supported = (selector_position_dry is not None) or (dry_val > 0)
@@ -403,13 +427,15 @@ class WashingMachineWashProgram:
             default_soil_level=_int("default_soil_level", 0),
             steam=_int("steam", 0) != 0,
             steam_type=params.get("steam_type", ""),
-            default_duration=_int("default_duration", 0),
-            duration_soil_max=_int("remaining_time_soil_max", 0),
-            duration_soil_medium=_int("remaining_time_soil_medium", 0),
-            duration_soil_min=_int("remaining_time_soil_min", 0),
+            default_duration=_minutes("default_duration"),
+            duration_soil_max=_minutes("remaining_time_soil_max"),
+            duration_soil_medium=_minutes("remaining_time_soil_medium"),
+            duration_soil_min=_minutes("remaining_time_soil_min"),
             liquid_detergent_dose=_int_or_none("liquid_detergent_dose"),
             powder_detergent_dose=_int_or_none("powder_detergent_dose"),
-            max_cycle_capacity=_int_or_none("max_cycle_capacity"),
+            max_cycle_capacity=capacity
+            if capacity is not None and capacity <= 8
+            else None,
             available_options=_int("available_options", 0),
             program_type=raw_program_type,
             selector_position_dry=selector_position_dry,
@@ -475,6 +501,12 @@ class WashingMachineWashProgram:
         """Return the program description in the given BCP-47 language code, or None."""
         translations = _PROGRAM_NAMES.get(self.name + "_DESCRIPTION", {})
         return translations.get(language) or translations.get("en") or None
+
+    def command_soil(self, soil: int, *, at_90: bool) -> int:
+        """Use Normal at 90 °C only for a Low override sent as SLevTgt."""
+        if at_90 and soil == 1 and soil != self.default_soil_level:
+            return 2
+        return soil
 
     def duration_for_soil(self, soil: int) -> int:
         """Return duration in minutes for the given soil level."""

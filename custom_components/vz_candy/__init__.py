@@ -15,7 +15,7 @@ from homeassistant.components.persistent_notification import (
     async_dismiss as pn_async_dismiss,
 )
 from homeassistant.config_entries import ConfigEntry
-from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD
+from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD, MAX_LENGTH_STATE_STATE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
 from homeassistant.helpers import entity_registry as er
@@ -300,7 +300,9 @@ class _StatisticsPoll:
         self.entry_id = entry_id
         self.status = status
         self.cbdo = cbdo
-        self.last_known_statistics = _restore_last_known_statistics(hass, entry_id)
+        self.last_known_statistics = _restore_last_known_statistics(
+            hass, entry_id, allow_native_only=False
+        )
         self.coordinator = CandyWashingStatisticsCoordinator(
             hass,
             _LOGGER,
@@ -348,6 +350,16 @@ class _StatisticsPoll:
                 stats = await self.status.client.statistics_with_retry()
 
                 stats_coordinator.statistics_prepare_rejected = False
+                if any(
+                    len(str(value)) > MAX_LENGTH_STATE_STATE
+                    for value in (
+                        stats.total_cycles,
+                        stats.total_drying_cycles,
+                        stats.drying_cotton_cycles,
+                        stats.drying_synthetic_cycles,
+                    )
+                ):
+                    raise ValueError("Counter exceeds Home Assistant state limit")
                 previous = self.last_known_statistics or stats_coordinator.data
                 if previous is not None and stats.regresses(previous):
                     stats_coordinator.statistics_stale = True
@@ -372,6 +384,8 @@ class _StatisticsPoll:
             TypeError,
             KeyError,
         ) as err:
+            # Only an explicit refusal of this preparation carries that label.
+            stats_coordinator.statistics_prepare_rejected = False
             stats_coordinator.statistics_stale = True
             self.status.status_confirmed = False
             if self.last_known_statistics is not None:
@@ -457,6 +471,11 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
         stats_coordinator.statistics_stale = True
         stats_coordinator.async_set_updated_data(last_known_statistics)
     elif coordinator.data.machine_state != MachineState.OFF:
+        # Native-only values protect against a regressive first live reply
+        # without suppressing the startup read of an online machine.
+        statistics.last_known_statistics = _restore_last_known_statistics(
+            hass, config_entry.entry_id
+        )
         await stats_coordinator.async_refresh()
     hass.data[DOMAIN][config_entry.entry_id][DATA_KEY_STATS_COORDINATOR] = (
         stats_coordinator
