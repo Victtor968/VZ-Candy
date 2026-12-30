@@ -12,9 +12,9 @@
     "step": {
       "user": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Conferma modello e interfaccia. Inserisci l’IPv4 locale. Il recupero automatico trova la chiave; per i comandi può scaricare il catalogo una sola volta da simply-Fi. In alternativa inserisci chiave e catalogo manualmente.",
+        "description": "Conferma modello e interfaccia. Lascia vuoto l’IPv4 per cercare le lavasciuga Candy nella rete locale; in alternativa inseriscilo. Se lasci vuota anche la chiave, il rilevamento avvia il recupero automatico dopo la tua selezione.",
         "data": {
-          "ip_address": "Indirizzo IPv4 privato",
+          "ip_address": "IPv4 privato (vuoto per cercare automaticamente)",
           "password": "Chiave locale",
           "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
           "control": "Abilita i comandi locali",
@@ -41,6 +41,13 @@
           "email": "Email simply-Fi",
           "password": "Password simply-Fi"
         }
+      },
+      "discovered": {
+        "title": "Lavatrice rilevata",
+        "description": "Seleziona l’indirizzo della tua Candy. Il rilevamento verifica la telemetria di una lavatrice compatibile con Simply-Fi; il modello e l’interfaccia devono essere verificati durante la configurazione. Per inserire un indirizzo manualmente scegli l’ultima voce.",
+        "data": {
+          "ip_address": "Indirizzo della lavatrice"
+        }
       }
     },
     "error": {
@@ -48,14 +55,17 @@
       "control_conflict": "Candy è attiva allo stesso indirizzo. Disabilitala per questa lavasciuga prima di continuare.",
       "cannot_connect": "Nessuna telemetria valida. Controlla rete e chiave.",
       "key_recovery_failed": "Chiave locale non recuperata. Controlla che la lavatrice risponda o inserisci la chiave manualmente.",
-      "cloud_failed": "Catalogo simply-Fi non recuperato. Controlla account, connessione e modello associato."
+      "cloud_failed": "Catalogo simply-Fi non recuperato. Controlla account, connessione e modello associato.",
+      "discovery_empty": "Nessuna lavatrice trovata. Accendila e riprova oppure inserisci l’indirizzo IP.",
+      "discovery_failed": "Ricerca non riuscita. Riprova oppure inserisci l’indirizzo IP."
     },
     "abort": {
       "unsupported_core": "VZ Candy richiede Home Assistant {minimum} o successivo.",
       "already_configured": "Lavasciuga già configurata",
       "wrong_device": "Usa lo stesso indirizzo locale",
       "reconfigure_successful": "Configurazione aggiornata",
-      "cloud_not_ready": "Ripeti prima la verifica locale della lavatrice."
+      "cloud_not_ready": "Ripeti prima la verifica locale della lavatrice.",
+      "discovery_not_ready": "Completa prima la ricerca locale."
     }
   },
   "entity": {

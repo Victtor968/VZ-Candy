@@ -25,6 +25,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr, entity_registry as er
 
 from custom_components.vz_candy import client, const as c
+from custom_components.vz_candy.client import discovery
 from custom_components.vz_candy.client.codec import _xor_encrypt
 from custom_components.vz_candy.const import (
     CONF_KEY_MODE,
@@ -153,15 +154,50 @@ async def first_boot(config_dir: str, address: str, washer: Washer):
         flow = hass.config_entries.flow
         result = await flow.async_init(DOMAIN, context={"source": "user"})
         assert result["type"] is data_entry_flow.FlowResultType.FORM
+        # The official image has no network adapter other than loopback in
+        # this isolated test. Simulate a directly connected /30 with a single
+        # candidate, and use the real HTTP transport to the local fixture.
+        with (
+            patch.object(
+                discovery,
+                "async_get_adapters",
+                return_value=[
+                    {
+                        "name": "fixture-lan",
+                        "index": 1,
+                        "enabled": True,
+                        "default": True,
+                        "auto": True,
+                        "ipv6": [],
+                        "ipv4": [{"address": "192.168.10.69", "network_prefix": 30}],
+                    }
+                ],
+            ),
+            patch.object(
+                discovery,
+                "_status_url",
+                lambda *_args, **_kwargs: (
+                    "http://127.0.0.1:8765/http-read.json?encrypted=1"
+                ),
+            ),
+        ):
+            result = await flow.async_configure(
+                result["flow_id"],
+                user_input={
+                    CONF_IP_ADDRESS: "",
+                    CONF_PASSWORD: "test-only-123456",
+                    "model": True,
+                    "control": False,
+                },
+            )
+        assert result["step_id"] == "discovered", result.get("errors")
+        assert washer.calls["/http-read.json"] == 1
+        assert not washer.calls["/http-write.json"]
+        assert not hass.config_entries.async_entries(DOMAIN)
         result = await flow.async_configure(
-            result["flow_id"],
-            user_input={
-                CONF_IP_ADDRESS: address,
-                CONF_PASSWORD: "test-only-123456",
-                "model": True,
-                "control": False,
-            },
+            result["flow_id"], user_input={CONF_IP_ADDRESS: address}
         )
+        LOGGER.info("Discovered private LAN washer using real loopback HTTP: PASS")
         assert result["type"] is data_entry_flow.FlowResultType.CREATE_ENTRY, (
             result.get("errors")
         )

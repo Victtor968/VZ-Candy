@@ -12,9 +12,9 @@
     "step": {
       "user": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Confirm the model and interface and enter the local IPv4 address. Automatic setup recovers the key and can retrieve the program catalog once from simply-Fi. You can also enter the key and catalog manually.",
+        "description": "Confirm the model and interface. Leave the IPv4 address blank to search the local network for Candy washers, or enter it manually. Leaving the key blank also enables automatic recovery after you select an appliance.",
         "data": {
-          "ip_address": "Private IPv4 address",
+          "ip_address": "Private IPv4 address (blank to discover)",
           "password": "Local key",
           "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
           "control": "Enable local controls",
@@ -41,6 +41,13 @@
           "email": "Simply-Fi email",
           "password": "Simply-Fi password"
         }
+      },
+      "discovered": {
+        "title": "Discovered washer",
+        "description": "Select your Candy’s address. Discovery checks for Simply-Fi washer telemetry; the exact model and interface must be verified during setup. Choose the last option to enter an address manually.",
+        "data": {
+          "ip_address": "Washer address"
+        }
       }
     },
     "error": {
@@ -48,14 +55,17 @@
       "control_conflict": "Candy is active at the same address. Disable it for this washer-dryer before continuing.",
       "cannot_connect": "No valid telemetry. Check the network and key.",
       "key_recovery_failed": "Could not recover the local key. Check that the washer responds or enter the key manually.",
-      "cloud_failed": "Could not retrieve the simply-Fi catalog. Check the account, connection and associated model."
+      "cloud_failed": "Could not retrieve the simply-Fi catalog. Check the account, connection and associated model.",
+      "discovery_empty": "No washer was found. Turn it on and retry or enter its IP address.",
+      "discovery_failed": "Discovery failed. Retry or enter the IP address manually."
     },
     "abort": {
       "unsupported_core": "VZ Candy requires Home Assistant {minimum} or later.",
       "already_configured": "Washer-dryer already configured",
       "wrong_device": "Use the same local address",
       "reconfigure_successful": "Configuration updated",
-      "cloud_not_ready": "Complete the local washer verification first."
+      "cloud_not_ready": "Complete the local washer verification first.",
+      "discovery_not_ready": "Complete local discovery first."
     }
   },
   "entity": {

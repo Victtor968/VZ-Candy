@@ -15,7 +15,7 @@ The technical starting point is local VZ-Candy commit `56ef089191e8a7eafef525b33
 
 The component manifest points to the independent VZ-Candy repository. The historical repository retains the previous work, including the history of PR #1. Updates to the source projects can be assessed and incorporated following a model-specific review and regression tests. The project maintains its own development cycle.
 
-Setup key recovery and catalog retrieval reuse the known-plaintext XOR technique and CIAM/Simply-Fi sequence from `client/decryption.py` and `client/cloud.py` in the recovered code (`e676655`). VZ Candy restricts the flow to the CBDO model, verifies the appliance key match and stores only data needed offline. Original Candy catalogs are obtained from the owner’s account and are not distributed with the code.
+Setup key recovery and catalog retrieval reuse the known-plaintext XOR technique and CIAM/Simply-Fi sequence from `client/decryption.py` and `client/cloud.py` in the recovered code (`e676655`). LAN discovery reuses the original project’s read-only `http-read.json` request with bounded addresses and concurrency. VZ Candy restricts the flow to the CBDO model, verifies the appliance key match and stores only data needed offline. Original Candy catalogs are obtained from the owner’s account and are not distributed with the code.
 
 ## License and attribution
 

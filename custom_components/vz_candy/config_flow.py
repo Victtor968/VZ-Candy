@@ -7,6 +7,7 @@ import aiohttp
 from homeassistant import config_entries
 from homeassistant.config_entries import ConfigFlowResult
 from homeassistant.const import CONF_EMAIL, CONF_IP_ADDRESS, CONF_PASSWORD
+from homeassistant.exceptions import HomeAssistantError
 from homeassistant.helpers.aiohttp_client import async_get_clientsession
 from homeassistant.helpers.selector import (
     TextSelector,
@@ -17,6 +18,7 @@ import probatio as vol
 
 from .client import CandyClient, CandyStatusNotReady
 from .client.cloud_setup import CloudSetupError, fetch_catalog
+from .client.discovery import discover_washers
 from .client.key_recovery import recover_washer_key
 from .compatibility import MINIMUM_HA, supported_core
 from .const import DOMAIN
@@ -29,9 +31,9 @@ from .provisioning import (
 )
 
 _PASSWORD = TextSelector(TextSelectorConfig(type=TextSelectorType.PASSWORD))
-_SCHEMA = vol.Schema(
+_USER_SCHEMA = vol.Schema(
     {
-        vol.Required(CONF_IP_ADDRESS): str,
+        vol.Optional(CONF_IP_ADDRESS, default=""): str,
         vol.Optional(CONF_PASSWORD, default=""): _PASSWORD,
         vol.Required("model", default=False): bool,
         vol.Required("control", default=False): bool,
@@ -39,6 +41,8 @@ _SCHEMA = vol.Schema(
         vol.Optional("catalog"): TextSelector(TextSelectorConfig(multiline=True)),
     }
 )
+_RECONFIGURE_SCHEMA = _USER_SCHEMA.extend({vol.Required(CONF_IP_ADDRESS): str})
+_MANUAL_ADDRESS = "manual"
 _CLOUD_SCHEMA = vol.Schema(
     {
         vol.Required(CONF_EMAIL): str,
@@ -61,6 +65,7 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
 
     VERSION = 1
     _pending: tuple[str, dict[str, Any]] | None = None
+    _discovery: tuple[dict[str, Any], tuple[str, ...]] | None = None
 
     async def async_step_user(
         self, user_input: dict[str, Any] | None = None
@@ -82,6 +87,8 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
             )
         if user_input is None:
             return self._form(step)
+        if step == "user" and not user_input.get(CONF_IP_ADDRESS, "").strip():
+            return await self._discover(user_input)
         if user_input.get("automatic") is True:
             return await self._automatic(step, user_input)
         return await self._complete(step, user_input)
@@ -89,8 +96,56 @@ class ConfigFlow(config_entries.ConfigFlow, domain=DOMAIN):
     def _form(self, step: str, error: str | None = None) -> ConfigFlowResult:
         return self.async_show_form(
             step_id=step,
-            data_schema=_CLOUD_SCHEMA if step == "cloud" else _SCHEMA,
+            data_schema={
+                "cloud": _CLOUD_SCHEMA,
+                "user": _USER_SCHEMA,
+                "reconfigure": _RECONFIGURE_SCHEMA,
+            }[step],
             errors={"base": error} if error else {},
+        )
+
+    async def _discover(self, form: dict[str, Any]) -> ConfigFlowResult:
+        """Search the local network when the initial address is blank."""
+        if form.get("model") is not True:
+            return self._form("user", "invalid")
+        await self.async_set_unique_id(DOMAIN)
+        self._abort_if_unique_id_configured()
+        try:
+            candidates = await discover_washers(
+                self.hass, async_get_clientsession(self.hass)
+            )
+        except HomeAssistantError, OSError, TimeoutError, ValueError:
+            return self._form("user", "discovery_failed")
+        if not candidates:
+            return self._form("user", "discovery_empty")
+        # A blank key and address mean automatic onboarding. If a key has
+        # been entered, preserve the user's explicit key/catalog choice.
+        pending: dict[str, Any] = dict(
+            form, automatic=form.get("automatic") is True or not form.get(CONF_PASSWORD)
+        )
+        self._discovery = (pending, candidates)
+        return await self.async_step_discovered()
+
+    async def async_step_discovered(
+        self, user_input: dict[str, Any] | None = None
+    ) -> ConfigFlowResult:
+        """Ask which compatible-looking washer to verify, or allow manual entry."""
+        if self._discovery is None:
+            return self.async_abort(reason="discovery_not_ready")
+        pending, candidates = self._discovery
+        if user_input is not None:
+            address = user_input[CONF_IP_ADDRESS]
+            self._discovery = None
+            if address == _MANUAL_ADDRESS:
+                return self._form("user")
+            if address not in candidates:
+                return self._form("user", "invalid")
+            return await self._validate("user", dict(pending, ip_address=address))
+        options = {address: address for address in candidates}
+        options[_MANUAL_ADDRESS] = "Manual / Manuale"
+        return self.async_show_form(
+            step_id="discovered",
+            data_schema=vol.Schema({vol.Required(CONF_IP_ADDRESS): vol.In(options)}),
         )
 
     def _wrong_address(self, step: str, address: str) -> bool:

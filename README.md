@@ -45,7 +45,7 @@ Come amministratore, apri **Impostazioni → Marketplace → Aggiungi da link**,
 1. Prepara un backup verificato di Home Assistant. Accertati che la macchina sia ferma e senza partenze programmate.
 2. Copia [la cartella del componente](custom_components/vz_candy) della revisione scelta in `custom_components`, poi riavvia Core.
 3. In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** cerca **VZ Candy CBDO485TWME/1-S**.
-4. Conferma modello e interfaccia, inserisci l’indirizzo, seleziona il recupero automatico e lascia disattivati i comandi locali. In alternativa inserisci la chiave.
+4. Conferma modello e interfaccia, lascia vuoti indirizzo e chiave per cercare la lavatrice nella LAN, seleziona l’indirizzo trovato e lascia disattivati i comandi locali. In alternativa inserisci la chiave.
 5. Confronta la prima lettura con il display. Per abilitare i comandi usa **Riconfigura**, attiva i comandi e il recupero automatico, quindi accedi una volta a simply-Fi. Puoi anche importare il [catalogo JSON locale](docs/catalogo.md) manualmente. Dopo il salvataggio non serve Internet per il controllo della macchina.
 
 Il protocollo usa HTTP. Mantieni la macchina su una rete locale fidata. Disabilita e scarica qualsiasi voce `candy` allo stesso indirizzo prima di configurare VZ Candy.

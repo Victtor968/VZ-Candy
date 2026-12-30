@@ -45,7 +45,7 @@ As an administrator, open **Settings → Marketplace → Add from link**, connec
 1. Create a verified Home Assistant backup and confirm that the appliance is idle with no scheduled start.
 2. Copy the [component directory](custom_components/vz_candy) from your chosen revision into Home Assistant's `custom_components` directory and restart Core.
 3. Open Settings → Devices & services → Add integration. Search for VZ Candy CBDO485TWME/1-S.
-4. Confirm the model and interface, enter the appliance’s private IPv4 address, enable automatic recovery and start with local controls disabled. Alternatively enter the key manually.
+4. Confirm the model and interface, leave the address and key blank to discover the washer on the LAN, select the discovered address and start with local controls disabled. Alternatively enter the key manually.
 5. Compare the first reading with the display. To enable controls, use **Reconfigure**, enable controls and automatic recovery, then sign in once to simply-Fi. You can also import the matching [local JSON catalog](docs/catalog.en.md) manually. After saving, appliance control requires no Internet access.
 
 Keep the appliance on a trusted local network. The local protocol uses HTTP. Disable and unload any `candy` entry at the same address before configuring VZ Candy.

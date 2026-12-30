@@ -39,6 +39,7 @@ def test_single_domain_and_license():
     manifest = read("manifest.json")
     assert manifest["domain"] == COMPONENT.name == "vz_candy"
     assert manifest["config_flow"] is manifest["single_config_entry"] is True
+    assert manifest["dependencies"] == ["network"]
     assert (
         manifest["iot_class"] == "local_polling"
         and "CBDO485TWME/1-S" in manifest["name"]

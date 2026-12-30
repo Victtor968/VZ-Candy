@@ -61,7 +61,7 @@ After installation, open **Settings → Devices & services → Add integration**
 
 | Field | Value to use |
 | --- | --- |
-| Private IPv4 address | The local address of your washer-dryer |
+| Private IPv4 address | Leave blank for initial discovery or enter the washer-dryer’s local address |
 | Local key | Leave blank for automatic recovery or enter the 16-character key |
 | I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface | Select after checking the appliance rating plate and interface |
 | Enable local controls | Leave unchecked to test read-only operation. Enable later to use the controls |
@@ -69,6 +69,14 @@ After installation, open **Settings → Devices & services → Add integration**
 | Local JSON catalog | Optional with automatic recovery. For manual setup, enter the [catalog for this model](catalog.en.md) when enabling local controls |
 
 The form checks the private address and requires a local reading. Automatic recovery requires the key to decode an encrypted washer status response. Automatic catalog retrieval additionally requires a unique key and model match in the account. A successful manual plaintext reading alone does not authenticate the model or key.
+
+### Automatic discovery on your home network
+
+With the washer powered on, confirm the model and leave the IPv4 field blank during initial setup. Discovery sends read-only requests to private IPv4 addresses on Home Assistant’s enabled network adapters, with the default adapter first. It respects smaller subnets and limits larger networks to their local /24 slice, up to 508 addresses and 32 simultaneous requests. Discovery has a total time limit of 20 seconds.
+
+Select your Candy’s address from the results. Discovery recognizes valid Simply-Fi washer status replies. The exact model and interface are verified through user confirmation and, when retrieving the catalog, by matching the Simply-Fi account. If the key was also left blank, it is recovered automatically. No cycle is started during discovery.
+
+If no washer is found, or if it is on a separate network, enter its IPv4 address manually. You can use the address shown by your router. Discovery is performed only on request during initial setup; normal operation uses the saved address. Reconfiguration requires the same address.
 
 ### Choose a mode
 

@@ -61,7 +61,7 @@ Dopo l’installazione vai in **Impostazioni → Dispositivi e servizi → Aggiu
 
 | Campo | Valore da utilizzare |
 | --- | --- |
-| Indirizzo IPv4 privato | Indirizzo locale della propria lavasciuga |
+| Indirizzo IPv4 privato | Lascia vuoto per il rilevamento iniziale oppure inserisci l’indirizzo locale della lavasciuga |
 | Chiave locale | Lascia vuoto con il recupero automatico oppure inserisci la chiave di 16 caratteri |
 | Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL | Seleziona dopo aver verificato il modello sulla targhetta e l'interfaccia |
 | Abilita i comandi locali | Lascia disattivato per provare le sole letture. Abilita successivamente per usare i controlli |
@@ -69,6 +69,14 @@ Dopo l’installazione vai in **Impostazioni → Dispositivi e servizi → Aggiu
 | Catalogo JSON locale | Facoltativo con recupero automatico. In modalità manuale inserisci il [catalogo del modello](catalogo.md) per abilitare i comandi |
 
 Il modulo verifica l’indirizzo privato e richiede una lettura locale. Con il recupero automatico la chiave deve decodificare una risposta cifrata di stato della lavatrice. Il catalogo automatico richiede anche la corrispondenza univoca con la chiave e il modello registrato nell’account. Una lettura manuale in chiaro da sola non autentica il modello o la chiave.
+
+### Rilevamento automatico sulla rete domestica
+
+Con la lavatrice accesa, conferma il modello e lascia vuoto il campo IPv4 nella prima configurazione. Il rilevamento interroga in sola lettura gli indirizzi IPv4 privati sulle interfacce di rete abilitate di Home Assistant, dando precedenza a quella predefinita. Rispetta le sottoreti più piccole e limita la ricerca a una porzione /24 per le reti più grandi, fino a 508 indirizzi e 32 richieste contemporanee. La ricerca ha un limite complessivo di 20 secondi.
+
+Se appare una lista di indirizzi, seleziona quello della tua Candy. Il rilevamento riconosce le risposte valide di stato di una lavatrice Simply-Fi. L’identificazione precisa del modello e dell’interfaccia avviene mediante la conferma dell’utente e, nel recupero del catalogo, il confronto con l’account Simply-Fi. Anche la chiave viene recuperata automaticamente se lasciata vuota. Nessun ciclo viene avviato durante il rilevamento.
+
+Se non compare alcuna lavatrice o se si trova su una rete separata, inserisci manualmente l’IPv4. Puoi utilizzare l’indirizzo visualizzato dal router. La ricerca avviene solo durante la configurazione iniziale su richiesta; durante il funzionamento normale l’integrazione usa l’indirizzo salvato. La riconfigurazione richiede lo stesso indirizzo.
 
 ### Scegli la modalità
 
