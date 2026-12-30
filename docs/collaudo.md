@@ -123,3 +123,7 @@ Il [rapporto dettagliato del collaudo](evidence/2026-12-26-6a41855-special49/rep
 ## 6. Configurazione automatica sulla Candy reale
 
 Il 30 dicembre 2026 la revisione `6557d98` ha trovato la lavatrice nella LAN in due ricerche successive, recuperato la chiave effettiva e scaricato e validato il catalogo simply-Fi (21 programmi e 73 ricette) al secondo tentativo di autenticazione. Il collaudo fisico è stato svolto dal Mac in sola lettura. Le verifiche Docker hanno superato 1.033 test per profilo, con copertura combinata del 100%. Il [verbale e le evidenze](evidence/2026-12-30-6557d98-onboarding/report.it.md) distinguono i risultati reali, i limiti e le prove con simulatore.
+
+## 7. Installazione pulita dal Marketplace — 1.1.0rc1
+
+Il 30 dicembre 2026 il proprietario ha installato `v1.1.0rc1` dal Marketplace e configurato automaticamente la Candy, recuperando IP, chiave e catalogo Simply-Fi. La revisione `b079343` ha superato la prova ritardata di Special 49′ con Pronto stiro, 129 minuti e partenza fissa alle 14:05, poi annullata. Il [rapporto completo](evidence/2026-12-30-b079343-marketplace/report.it.md) include confronto dei 42 file, equivalenza del catalogo, ripristino delle 32 entità e verifica della nuova plancia.

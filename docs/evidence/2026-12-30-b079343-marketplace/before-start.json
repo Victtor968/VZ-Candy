@@ -1,0 +1,19 @@
+{
+  "time": "2026-12-30T12:03:47.568516+01:00",
+  "state": "Idle",
+  "telemetry_confirmed": true,
+  "last_successful_read": "2026-12-30T11:03:20.135732+00:00",
+  "remote": "on",
+  "type": "wash_and_dry",
+  "program": "Special 49'",
+  "temperature": "30",
+  "spin": "1200",
+  "dry": "iron_dry",
+  "delay_setting": "120",
+  "actual_delay": "0",
+  "estimated": "129",
+  "start_state": "unknown",
+  "stop_state": "unavailable",
+  "command_pending": false,
+  "statistics_pending": false
+}

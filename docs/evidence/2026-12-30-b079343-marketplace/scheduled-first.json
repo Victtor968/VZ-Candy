@@ -1,0 +1,21 @@
+{
+  "time": "2026-12-30T12:05:11.694932+01:00",
+  "state": "Delayed start programmed",
+  "phase": "Stopped",
+  "telemetry_confirmed": true,
+  "last_successful_read": "2026-12-30T11:05:03.138015+00:00",
+  "remote": "on",
+  "program": "Special 49'",
+  "temperature": "30",
+  "spin": "1200",
+  "dry": "iron_dry",
+  "actual_delay": "120",
+  "estimated": "129",
+  "remaining": "0",
+  "scheduled_start": "2026-12-30T13:05:03+00:00",
+  "scheduled_finish": "2026-12-30T15:14:03+00:00",
+  "start_state": "unavailable",
+  "stop_state": "unknown",
+  "command_pending": false,
+  "statistics_pending": false
+}

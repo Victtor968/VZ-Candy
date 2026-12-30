@@ -1,0 +1,18 @@
+{
+  "time": "2026-12-30T12:10:30.831138+01:00",
+  "state": "Idle",
+  "phase": "Stopped",
+  "telemetry_confirmed": true,
+  "last_successful_read": "2026-12-30T11:10:16.451256+00:00",
+  "remote": "on",
+  "actual_delay": "0",
+  "delay_setting": "120",
+  "estimated": "129",
+  "remaining": "0",
+  "scheduled_start": "2026-12-30T13:10:16+00:00",
+  "scheduled_finish": "2026-12-30T15:19:16+00:00",
+  "start_state": "2026-12-30T11:04:45.400088+00:00",
+  "stop_state": "unavailable",
+  "command_pending": false,
+  "statistics_pending": false
+}

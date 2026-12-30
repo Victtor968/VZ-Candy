@@ -123,3 +123,7 @@ The [detailed validation report](evidence/2026-12-26-6a41855-special49/report.en
 ## 6. Automatic configuration on the physical washer
 
 On 30 December 2026, revision `6557d98` found the washer in two subsequent LAN scans, recovered the configured key, and retrieved and validated the simply-Fi catalog (21 programs, 73 recipes) on the second authentication attempt. Physical validation used read-only requests from the Mac. Docker checks passed 1,033 tests per profile with 100% combined coverage. The [report and evidence](evidence/2026-12-30-6557d98-onboarding/report.en.md) distinguish physical observations, limitations and simulated tests.
+
+## 7. Clean Marketplace installation — 1.1.0rc1
+
+On 30 December 2026, the owner installed `v1.1.0rc1` directly from Marketplace and completed automatic discovery, key and simply-Fi catalog retrieval. Revision `b079343` passed the delayed Special 49′ Iron Dry test with 129-minute duration and fixed start at 14:05, followed by cancellation. The [full report](evidence/2026-12-30-b079343-marketplace/report.en.md) records all 42 file comparisons, catalog equivalence, 32 entity IDs and the new dashboard verification.
