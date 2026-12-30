@@ -1,0 +1,76 @@
+{
+  "commit": "8d2bab2f89f67c29eefb641ec1267afb12b38518",
+  "date": "2026-12-30",
+  "python_docker": [
+    {
+      "home_assistant": "2026.12.3",
+      "passed": 1050,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 26,
+      "statements_covered": 3971,
+      "statements_total": 3971,
+      "combined_covered": 5085,
+      "combined_total": 5085
+    },
+    {
+      "home_assistant": "2026.12.4",
+      "passed": 1050,
+      "failed": 0,
+      "skipped": 0,
+      "warnings": 26,
+      "statements_covered": 3971,
+      "statements_total": 3971,
+      "combined_covered": 5085,
+      "combined_total": 5085
+    }
+  ],
+  "javascript_docker": {
+    "passed": 7,
+    "failed": 0,
+    "skipped": 0,
+    "node_major": 22
+  },
+  "runtime_official": {
+    "passed": 10,
+    "physical_device": false,
+    "frontend_assets_verified": true
+  },
+  "hassfest": {
+    "invalid_integrations": 0,
+    "warnings_from_integration": 0
+  },
+  "wheel": {
+    "component_files": 42,
+    "record_entries": 47
+  },
+  "browser": {
+    "simulated": true,
+    "desktop_width": 900,
+    "mobile_width": 390,
+    "delayed_duration_minutes": 129,
+    "drying_remaining_minutes": 48,
+    "horizontal_overflow": false,
+    "console_errors": 0
+  },
+  "production_dashboard_read_only": {
+    "candy_references": 24,
+    "registered_candy_refs": 24,
+    "source_section_card_counts": [
+      4,
+      2,
+      8
+    ],
+    "rendered_with_optional_entities_section_card_counts": [
+      4,
+      2,
+      8
+    ]
+  },
+  "production_installation_tested": false,
+  "images": {
+    "plancia-visuale-asciugatura-demo.png": "44320c67486dd4761a0d9381bf66393861ad00d9ffb4cded46ab6e60d26dc397",
+    "plancia-visuale-mobile-demo.png": "b6a8b2fa367fb7fd3d56225535df57aca44b4653d517b7c5a662636460033541",
+    "plancia-visuale-ritardo-demo.png": "43e3898a4d66521c0b46dfa6dd249a1649306be1062d0f83e0bf177dfdd55efa"
+  }
+}

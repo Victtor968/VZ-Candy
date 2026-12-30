@@ -51,3 +51,5 @@ Ogni opzione è indipendente e il generatore rifiuta riferimenti inesistenti o d
 I test Python verificano il legame con il registro, l'assenza di riferimenti personali, la disponibilità delle risorse e i template Home Assistant. Il servizio Docker `dashboard` prova la telemetria JavaScript con dati simulati, inclusi ritardo, stima, asciugatura, ambiguità dei Rapidi e telemetria non confermata. La [guida CI](ci.md) descrive i comandi riproducibili.
 
 Le schermate del manuale sono riproducibili dal repository con `python3 -m http.server 8898 --bind 127.0.0.1`, aprendo `http://127.0.0.1:8898/tests/dashboard/preview.html` nel browser. Per la scena di asciugatura aggiungi `?sample=drying`. La pagina usa un orologio e una telemetria sintetici. Chiudi il server locale al termine.
+
+Il [verbale di verifica della revisione](evidence/2026-12-30-8d2bab2-dashboard/report.it.md) contiene conteggi e impronte delle immagini.

@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name        = "vz-candy-cbdo"
-version     = "1.1.0"
+version     = "1.1.0rc1"
 license     = "MIT"
 license-files = ["LICENSE.md"]
 description = "Candy CBDO485TWME/1-S integration for Home Assistant"

@@ -51,3 +51,5 @@ Each option is independent. The generator rejects missing entities or entities f
 Python tests cover registry binding, the absence of personal references, resource availability and Home Assistant templates. The `dashboard` Docker service tests JavaScript telemetry using simulated data, including delayed start, duration, drying, Rapid program ambiguity and unconfirmed telemetry. See the [CI guide](ci.en.md) for reproduction commands.
 
 Reproduce the manual screenshots from the repository with `python3 -m http.server 8898 --bind 127.0.0.1` and open `http://127.0.0.1:8898/tests/dashboard/preview.html` in a browser. Append `?sample=drying` for the drying scene. The preview uses a synthetic clock and telemetry. Stop the local server when finished.
+
+The [revision validation report](evidence/2026-12-30-8d2bab2-dashboard/report.en.md) records test counts and image hashes.
