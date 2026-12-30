@@ -6,7 +6,7 @@ This guide describes the automated checks for VZ Candy, dedicated to the CBDO485
 
 ## GitHub Actions pipeline
 
-The [`CBDO verification` workflow](../.github/workflows/test.yml) uses two matrices with `fail-fast: false`, for four independent Docker jobs, plus Marketplace validation. Its token permission is limited to `contents: read`. The checkout and artifact upload actions are pinned to specific commits.
+The [`CBDO verification` workflow](../.github/workflows/test.yml) uses two matrices with `fail-fast: false`, for five independent Docker jobs, plus Marketplace validation. Its token permission is limited to `contents: read`. The checkout and artifact upload actions are pinned to specific commits.
 
 | Job | Environment | Checks | Downloadable artifact |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ The [`CBDO verification` workflow](../.github/workflows/test.yml) uses two matri
 | `Home Assistant stable` | Latest stable Core release [resolved on every run](https://github.com/home-assistant/core/releases/latest) | Dependencies, Ruff, formatting, ty, full suite and benchmark with matching `pytest-homeassistant` | `test-report-test-stable` |
 | `Integration hassfest` | Official image pinned by digest, Linux amd64 | Integration manifest and metadata | `integration-report-hassfest` |
 | `Integration runtime` | Official Core 2026.12.3 image pinned by digest | Core startups, setup, readback and real services with a simulated HTTP appliance | `integration-report-runtime` |
+| `Integration dashboard` | Node 22 pinned by digest, networking disabled | Visual card telemetry, animations, timing and privacy | `integration-report-dashboard` |
 | `Marketplace validation` | Official action wrapper pinned by commit | Public repository catalog requirements | Job log |
 
 The triggers are pushes to `main`, pull requests, `workflow_dispatch` and the Monday schedule at 05:27 UTC on the default branch. Each Docker job has a separate report. Marketplace validation reports its results in the GitHub job log. If a verification command fails, that job fails and the other jobs continue. The pytest matrix report starts before Core version resolution and the image build, capturing both stages and the verification script output. Artifacts are uploaded even when these stages fail, provided the report file was created. A failure keeps the job red with exit code 1. Inspect the job logs for checkout failures, runner interruptions or artifact upload problems.
@@ -62,6 +63,7 @@ docker compose run --rm -T test-stable sh scripts/verify.sh "$HA_STABLE" 3.14
 
 docker compose run --rm -T hassfest
 docker compose run --rm -T runtime
+docker compose run --rm -T dashboard
 ```
 
 The [stable version resolver](../scripts/stable_version.py) reads the [release API](https://docs.github.com/en/rest/releases/releases#get-the-latest-release) and rejects drafts, prereleases and releases older than the declared minimum. [The verification script](../scripts/verify.sh) checks that Core, `pytest-homeassistant` and Python match the requested versions, then runs `pip check`, Ruff, formatting checks, ty, pytest and the benchmark in order. If Core requires a new Python series or a matching test plugin is unavailable, the job fails. Record the result and investigate the environment accordingly.

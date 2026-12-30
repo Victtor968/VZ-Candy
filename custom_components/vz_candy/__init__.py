@@ -6,10 +6,12 @@ import asyncio
 from collections.abc import Callable
 from datetime import timedelta
 import logging
+from pathlib import Path
 from time import monotonic
 from typing import Any
 
 import aiohttp
+from homeassistant.components.http import StaticPathConfig
 from homeassistant.components.persistent_notification import (
     async_create as pn_async_create,
     async_dismiss as pn_async_dismiss,
@@ -18,7 +20,7 @@ from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_IP_ADDRESS, CONF_PASSWORD, MAX_LENGTH_STATE_STATE
 from homeassistant.core import HomeAssistant, callback
 from homeassistant.exceptions import ConfigEntryError
-from homeassistant.helpers import entity_registry as er
+from homeassistant.helpers import config_validation as cv, entity_registry as er
 from homeassistant.helpers.aiohttp_client import (
     async_create_clientsession,
     async_get_clientsession,
@@ -69,6 +71,8 @@ from .status_coordinator import (
     CandyStatusCoordinator as CBDOCoordinator,
     StartInterlock,
 )
+
+CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
 
 _LOGGER = logging.getLogger(__name__)
 
@@ -397,6 +401,16 @@ class _StatisticsPoll:
             raise UpdateFailed(
                 f"Error fetching statistics: {type(err).__name__}"
             ) from err
+
+
+async def async_setup(hass: HomeAssistant, config: dict[str, Any]) -> bool:
+    """Serve the bundled, read-only dashboard resources at a dedicated URL."""
+    if "http" in hass.config.components:
+        frontend = Path(__file__).parent / "dashboard" / "frontend"
+        await hass.http.async_register_static_paths(
+            [StaticPathConfig("/vz_candy/dashboard", str(frontend), False)]
+        )
+    return True
 
 
 async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> bool:

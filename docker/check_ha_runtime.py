@@ -12,7 +12,7 @@ import shutil
 import tempfile
 from unittest.mock import patch
 
-from aiohttp import ThreadedResolver, web
+from aiohttp import ClientSession, ThreadedResolver, web
 from homeassistant import data_entry_flow, loader
 from homeassistant.bootstrap import async_from_config_dict
 from homeassistant.config_entries import (
@@ -130,7 +130,10 @@ async def boot(config_dir: str) -> HomeAssistant:
     hass = HomeAssistant(config_dir)
     loader.async_setup(hass)
     hass.config.skip_pip = True
-    assert await async_from_config_dict({}, hass) is hass
+    assert (
+        await async_from_config_dict({"http": {"server_host": "127.0.0.1"}}, hass)
+        is hass
+    )
     await hass.async_start()
     await hass.async_block_till_done()
     return hass
@@ -144,6 +147,21 @@ def sensor_state(hass: HomeAssistant, entry_id: str, unique_id: str):
     state = hass.states.get(entity_id)
     assert state, entity_id
     return state
+
+
+async def check_dashboard_resources() -> None:
+    """Fetch only packaged dashboard assets from the running Core over loopback."""
+    base = "http://127.0.0.1:8123/vz_candy/dashboard"
+    assets = COMPONENT / "dashboard" / "frontend"
+    async with ClientSession() as session:
+        for path in sorted(assets.iterdir()):
+            async with session.get(f"{base}/{path.name}") as response:
+                assert response.status == 200, (path.name, response.status)
+                assert await response.read() == path.read_bytes()
+                assert "javascript" in response.headers["Content-Type"]
+        async with session.get(f"{base}/view.it.json") as response:
+            assert response.status == 404
+    LOGGER.info("Bundled dashboard assets served by Core, private files excluded: PASS")
 
 
 async def first_boot(config_dir: str, address: str, washer: Washer):
@@ -205,6 +223,7 @@ async def first_boot(config_dir: str, address: str, washer: Washer):
         assert entry.data[CONF_KEY_MODE] == "read_only"
         await hass.async_block_till_done()
         assert entry.state is ConfigEntryState.LOADED, entry.state
+        await check_dashboard_resources()
         entries = er.async_entries_for_config_entry(er.async_get(hass), entry.entry_id)
         registry_snapshot = {item.unique_id: item.entity_id for item in entries}
         assert (

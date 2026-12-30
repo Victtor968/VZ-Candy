@@ -40,6 +40,7 @@ def test_single_domain_and_license():
     assert manifest["domain"] == COMPONENT.name == "vz_candy"
     assert manifest["config_flow"] is manifest["single_config_entry"] is True
     assert manifest["dependencies"] == ["network"]
+    assert manifest["after_dependencies"] == ["http"]
     assert (
         manifest["iot_class"] == "local_polling"
         and "CBDO485TWME/1-S" in manifest["name"]
@@ -85,9 +86,11 @@ def test_ci_matrix_uses_offline_services():
     workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
     assert workflow["permissions"] == {"contents": "read"}
     services = config["services"]
-    assert set(services) == {"test", "test-stable", "runtime", "hassfest"}
+    assert set(services) == {"test", "test-stable", "runtime", "hassfest", "dashboard"}
     assert all(x["network_mode"] == "none" for x in services.values())
-    assert all("@sha256:" in services[x]["image"] for x in ("runtime", "hassfest"))
+    assert all(
+        "@sha256:" in services[x]["image"] for x in ("runtime", "hassfest", "dashboard")
+    )
     configs = workflow["jobs"]["test"]["strategy"]["matrix"]["include"]
     assert {(c["service"], c["ha"], c["python"]) for c in configs} == {
         ("test", "2026.12.3", "3.14"),

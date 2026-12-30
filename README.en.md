@@ -10,6 +10,8 @@ Before setup, check the [model on the rating plate](docs/manual.en.md#where-to-f
 
 ## Features
 
+- [Bundled visual washer dashboard](docs/dashboard.en.md), configurable with local entities.
+
 - Local monitoring of appliance status, reported cycle phase, remaining time and remote-control availability.
 - Program, temperature, spin speed and compatible option selection.
 - Washing, drying and combined cycles, including timed drying.
@@ -59,6 +61,7 @@ The user and technical documentation is available in both languages.
 | Document | English | Italiano |
 | --- | --- | --- |
 | User manual | [English](docs/manual.en.md) | [Italiano](docs/manuale.md) |
+| Bundled visual dashboard | [English](docs/dashboard.en.md) | [Italiano](docs/plancia.md) |
 | Local JSON catalog | [English](docs/catalog.en.md) | [Italiano](docs/catalogo.md) |
 | Hardware validation record | [English](docs/validation.en.md) | [Italiano](docs/collaudo.md) |
 | Docker tests and CI | [English](docs/ci.en.md) | [Italiano](docs/ci.md) |

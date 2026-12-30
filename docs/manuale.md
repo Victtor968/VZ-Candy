@@ -107,7 +107,21 @@ Se `candy` è abilitata o ancora caricata allo stesso IPv4, `vz_candy` blocca la
 
 ## Plancia e automazioni
 
-La plancia **Lavatrice** nelle schermate di questo manuale è una configurazione separata di Home Assistant. Il componente fornisce le entità da cui costruire la vista. Un dispositivo con catalogo completo ha registrato 32 entità nella prova reale del 25 dicembre 2026. Il numero effettivo dipende dal catalogo, dalla modalità e dai dati comunicati dalla macchina.
+La 1.1.0 include la nuova [plancia Lavatrice visuale](plancia.md) derivata dalla configurazione di produzione. Puoi importarla in una vista separata usando gli ID della tua installazione. Le schermate storiche di questo manuale mostrano la precedente plancia di prova. Il componente fornisce le entità da cui costruire la vista. Un dispositivo con catalogo completo ha registrato 32 entità nella prova reale del 25 dicembre 2026. Il numero effettivo dipende dal catalogo, dalla modalità e dai dati comunicati dalla macchina.
+
+### Anteprima della nuova plancia visuale
+
+![Scheda visuale con Special 49′, partenza alle 12:00 e durata stimata di 2 h 9 min.](images/plancia-visuale-ritardo-demo.png)
+
+*Simulazione desktop: Special 49′, 30 °C, 1.200 giri/min e Pronto stiro, con partenza alle 12:00 e durata stimata di 129 minuti.*
+
+![Scheda visuale in asciugatura con 48 minuti residui e programma Rapido codice 4.](images/plancia-visuale-asciugatura-demo.png)
+
+*Simulazione dell’asciugatura: 48 minuti residui, target di asciugatura di 90 minuti e indicazione esplicita dell'ambiguità del codice 4. Temperatura e centrifuga di lavaggio non sono confermate in questa fase.*
+
+![Scheda visuale su smartphone con orario, parametri e fasi su due righe.](images/plancia-visuale-mobile-demo.png)
+
+*Simulazione a 390 px: le informazioni si adattano alla larghezza dello schermo. L'animazione del cestello è illustrativa. Le tre immagini sono ottenute dal codice distribuito con dati sintetici e non rappresentano tre nuovi collaudi sulla macchina reale. Per l'installazione della vista consulta la [guida dedicata](plancia.md).*
 
 ### Entità da consultare e controlli da aggiungere
 

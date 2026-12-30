@@ -60,3 +60,13 @@ services:
         target: /workspace
         read_only: true
     entrypoint: [python, /workspace/docker/check_ha_runtime.py]
+
+  dashboard:
+    image: node:22-alpine@sha256:8094c002d08262dba12645a3b4a15cd6cd627d30bc782f53229a2ec13ee22a00
+    network_mode: none
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    working_dir: /workspace
+    volumes:
+      - .:/workspace:ro
+    command: [node, --test, tests/dashboard/telemetry.test.mjs]

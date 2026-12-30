@@ -1,0 +1,134 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>VZ Candy — anteprima simulata</title>
+    <style>
+      :root {
+        color-scheme: dark;
+        --primary-text-color: #e9edf4;
+        --secondary-text-color: #a5b2c2;
+        --divider-color: #303945;
+        --secondary-background-color: #202630;
+        --ha-card-background: #1d222a;
+        --ha-card-border-radius: 14px;
+        --primary-color: #8ebdf5;
+      }
+      body {
+        margin: 0;
+        padding: 18px;
+        background: #11161e;
+        color: var(--primary-text-color);
+        font-family: system-ui, sans-serif;
+      }
+      main {
+        max-width: 880px;
+        margin: 0 auto;
+      }
+      h1 {
+        margin: 0 0 13px;
+        font-size: 15px;
+        font-weight: 600;
+      }
+      ha-card {
+        background: var(--ha-card-background);
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>VZ Candy · Anteprima con dati simulati</h1>
+      <vz-candy-visual></vz-candy-visual>
+    </main>
+    <script type="module">
+      import "../../custom_components/vz_candy/dashboard/frontend/vz-candy-visual-v1.js";
+      customElements.define(
+        "ha-card",
+        class extends HTMLElement {
+          constructor() {
+            super();
+            this.attachShadow({ mode: "open" }).innerHTML =
+              "<style>:host{background:var(--ha-card-background);border:1px solid var(--divider-color)}<\/style><slot><\/slot>";
+          }
+        },
+      );
+      const card = document.querySelector("vz-candy-visual");
+      const keys = [
+        "machine",
+        "phase",
+        "remaining",
+        "program",
+        "temp",
+        "rpm",
+        "dry",
+        "duration",
+        "scheduled",
+        "selected_program",
+        "selected_mode",
+        "selected_temp",
+        "selected_rpm",
+        "selected_dry",
+        "delay",
+      ];
+      const entities = Object.fromEntries(
+        keys.map((key) => [key, "sensor.demo_" + key]),
+      );
+      const current = new Date("2026-12-30T09:00:00Z");
+      Date.now = () => current.getTime();
+      const scheduled = new Date(current.getTime() + 2 * 60 * 60 * 1000);
+      const entry = (state, attributes = {}) => ({ state, attributes });
+      const values = {
+        machine: entry("Delayed start programmed", {
+          telemetry_confirmed: true,
+          last_successful_read: current.toISOString(),
+          remote_control: true,
+          program: 15,
+          remaining_minutes: 129,
+          temperature: 30,
+          spin_speed: 1200,
+        }),
+        phase: entry("Stopped"),
+        remaining: entry("129"),
+        program: entry("Special 49'"),
+        temp: entry("30"),
+        rpm: entry("1200"),
+        dry: entry("iron_dry"),
+        duration: entry("129"),
+        scheduled: entry(scheduled.toISOString()),
+        selected_program: entry("Special 49'"),
+        selected_mode: entry("wash_and_dry"),
+        selected_temp: entry("30"),
+        selected_rpm: entry("1200"),
+        selected_dry: entry("iron_dry"),
+        delay: entry("120"),
+      };
+      if (new URLSearchParams(location.search).get("sample") === "drying") {
+        values.machine = entry("Running", {
+          telemetry_confirmed: true,
+          last_successful_read: current.toISOString(),
+          remote_control: true,
+          program: 4,
+          program_code: 136,
+          remaining_minutes: 48,
+          temperature: 0,
+          spin_speed: 0,
+        });
+        values.phase = entry("Drying");
+        values.remaining = entry("48");
+        values.program = entry("4", { ambiguous_program: true });
+        values.temp = entry("0");
+        values.rpm = entry("0");
+        values.dry = entry("90_minutes");
+        values.duration = entry("unavailable");
+      }
+      card.setConfig({ entities });
+      card.hass = {
+        states: Object.fromEntries(
+          keys.map((key) => [entities[key], values[key]]),
+        ),
+        config: { time_zone: "Europe/Rome" },
+      };
+    </script>
+  </body>
+</html>

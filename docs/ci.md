@@ -6,7 +6,7 @@ Questa guida descrive i controlli automatizzati di VZ Candy, dedicata alla CBDO4
 
 ## Pipeline GitHub Actions
 
-Il [workflow `CBDO verification`](../.github/workflows/test.yml) utilizza due matrici con `fail-fast: false`, per quattro job Docker indipendenti, oltre alla convalida Marketplace. Il permesso del token è limitato a `contents: read`. Le azioni di checkout e pubblicazione degli artefatti sono fissate per commit.
+Il [workflow `CBDO verification`](../.github/workflows/test.yml) utilizza due matrici con `fail-fast: false`, per cinque job Docker indipendenti, oltre alla convalida Marketplace. Il permesso del token è limitato a `contents: read`. Le azioni di checkout e pubblicazione degli artefatti sono fissate per commit.
 
 | Job | Ambiente | Controlli | Artefatto scaricabile |
 | --- | --- | --- | --- |
@@ -14,6 +14,7 @@ Il [workflow `CBDO verification`](../.github/workflows/test.yml) utilizza due ma
 | `Home Assistant stable` | Ultima release stabile di Core [risolta a ogni esecuzione](https://github.com/home-assistant/core/releases/latest) | Dipendenze, Ruff, formato, ty, suite completa e benchmark con `pytest-homeassistant` della stessa versione | `test-report-test-stable` |
 | `Integration hassfest` | Immagine ufficiale fissata per digest, Linux amd64 | Manifest e metadati dell’integrazione | `integration-report-hassfest` |
 | `Integration runtime` | Immagine ufficiale Core 2026.12.3 fissata per digest | Avvii di Core, configurazione, rilettura e servizi reali con dispositivo HTTP simulato | `integration-report-runtime` |
+| `Integration dashboard` | Node 22 fissato per digest, rete disabilitata | Telemetria, animazioni, timer e riservatezza della scheda visuale | `integration-report-dashboard` |
 | `Marketplace validation` | Azione ufficiale fissata per commit | Requisiti catalogo del repository pubblico | Log del job |
 
 Gli eventi di avvio sono push su `main`, pull request, `workflow_dispatch` e la pianificazione del lunedì alle 05:27 UTC sul ramo predefinito. Ogni job Docker ha un rapporto distinto. La convalida Marketplace pubblica il risultato nei log GitHub. Se uno dei comandi di verifica fallisce, il job termina con errore e gli altri job proseguono. Il rapporto della matrice pytest viene avviato prima della risoluzione di Core e della build dell’immagine, così da raccogliere sia i log di queste fasi sia l’output dello script di verifica. Gli artefatti vengono salvati anche quando queste fasi falliscono, purché il file del rapporto sia stato generato. L’errore mantiene il job rosso con codice di uscita 1. Per errori di checkout, interruzioni del runner o problemi di caricamento degli artefatti, consulta i log del job.
@@ -62,6 +63,7 @@ docker compose run --rm -T test-stable sh scripts/verify.sh "$HA_STABLE" 3.14
 
 docker compose run --rm -T hassfest
 docker compose run --rm -T runtime
+docker compose run --rm -T dashboard
 ```
 
 Il [risolutore della stabile](../scripts/stable_version.py) legge [l’API delle release](https://docs.github.com/en/rest/releases/releases#get-the-latest-release), rifiuta bozze, prerelease e versioni inferiori al minimo dichiarato. [Lo script di verifica](../scripts/verify.sh) controlla che Core, `pytest-homeassistant` e Python corrispondano alle versioni richieste. Poi esegue nell’ordine `pip check`, Ruff, controllo del formato, ty, pytest e benchmark. Se Core richiede una nuova serie Python o manca il plugin della stessa versione, il job fallisce. Registra il risultato e verifica l’ambiente di conseguenza.

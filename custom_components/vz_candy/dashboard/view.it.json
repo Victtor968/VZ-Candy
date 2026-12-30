@@ -1,0 +1,390 @@
+{
+  "type": "sections",
+  "path": "vz-candy",
+  "icon": "mdi:washing-machine",
+  "show_icon_and_title": true,
+  "sections": [
+    {
+      "type": "grid",
+      "column_span": 2,
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Stato e comandi",
+          "icon": "mdi:washing-machine"
+        },
+        {
+          "type": "custom:vz-candy-visual",
+          "entities": {
+            "machine": "sensor.vz_candy_washer_dryer",
+            "phase": "sensor.vz_candy_wash_cycle_status",
+            "remaining": "sensor.vz_candy_wash_remaining_time",
+            "program": "sensor.vz_candy_wash_program",
+            "temp": "sensor.vz_candy_wash_temperature",
+            "rpm": "sensor.vz_candy_wash_spin_speed",
+            "dry": "sensor.vz_candy_wash_dry_target",
+            "duration": "sensor.vz_candy_wash_estimated_duration",
+            "scheduled": "sensor.vz_candy_wash_scheduled_start",
+            "selected_program": "select.vz_candy_wash_program_select",
+            "selected_mode": "select.vz_candy_wash_program_type_select",
+            "selected_temp": "select.vz_candy_wash_temp_select",
+            "selected_rpm": "select.vz_candy_wash_spin_select",
+            "selected_dry": "select.vz_candy_wash_dry_select",
+            "delay": "number.vz_candy_wash_delay_number"
+          },
+          "grid_options": {
+            "columns": "full",
+            "rows": "auto"
+          }
+        },
+        {
+          "type": "markdown",
+          "content": "{% set s = states('sensor.vz_candy_washer_dryer') %}\n{% set f = states('sensor.vz_candy_wash_cycle_status') %}\n{% set m = states('sensor.vz_candy_wash_remaining_time') %}\n{% set remote = state_attr('sensor.vz_candy_washer_dryer','remote_control') %}\n{% set read = state_attr('sensor.vz_candy_washer_dryer','last_successful_read') %}\n{% set read_ts = as_timestamp(read, 0) %}\n{% set age = as_timestamp(now()) - read_ts %}\n{% set fresh = state_attr('sensor.vz_candy_washer_dryer','telemetry_confirmed') == true and read_ts > 0 and 0 <= age <= 90 %}\n{% set stat = state_attr('sensor.vz_candy_washer_dryer','statistics_pending') == true %}\n{% set cmd = state_attr('sensor.vz_candy_washer_dryer','command_pending') == true %}\n{% set labels = {'Running':'In corso','Idle':'In attesa','Ready':'Pronta','Off':'Spenta','Paused':'In pausa','Finished':'Terminato','End':'Terminato','Delayed start selection':'Impostazione partenza ritardata','Delayed start programmed':'Partenza ritardata programmata','Error':'Errore','Sending command':'Invio comando','unknown':'Sconosciuto','unavailable':'Non disponibile'} %}\n{% set phases = {'Stopped':'Arrestato','Pre-wash':'Prelavaggio','Wash':'Lavaggio','Rinse':'Risciacquo','Last rinse':'Ultimo risciacquo','Spin':'Centrifuga','Dry':'Asciugatura','Drying':'Asciugatura','End':'Fine','Idle':'In attesa','Error':'Errore','Steam':'Vapore','Good Night rinse hold':'Pausa risciacquo notturna','unknown':'Non disponibile','unavailable':'Non disponibile'} %}\n{% set start = states.button.vz_candy_wash_start_button %}\n{% set stop = states.button.vz_candy_wash_stop_button %}\n{% set plan_confirmed = s == 'Delayed start programmed' and fresh and not stat and not cmd %}\n{% set scheduled_start = as_datetime(states('sensor.vz_candy_wash_scheduled_start'), none) if plan_confirmed else none %}\n{% if scheduled_start is not none %}\n{% set local_start = as_local(scheduled_start) %}\n## Partenza confermata da Candy\n# {{ local_start.strftime('%H:%M' if local_start.date() == now().date() else '%d/%m alle %H:%M') }}\n{% elif s == 'Off' and not fresh %}\n## Spenta / non raggiungibile\n{% elif not fresh and s not in ['unknown','unavailable'] and not cmd %}\n## Ultimo stato: {{ labels.get(s,s) }}\n{% else %}\n## {{ labels.get(s,s) }}\n{% endif %}\n\n{% if plan_confirmed %}\n{% if scheduled_start is none %}\n_In attesa dell’orario di partenza da Candy._\n\n{% endif %}\n{% set estimated = states('sensor.vz_candy_wash_estimated_duration') | int(0) %}\n{% if estimated > 0 %}\n{% set hours = estimated // 60 %}\n{% set minutes = estimated % 60 %}\n**Durata stimata del ciclo** · {% if hours %}{{ hours }} h{% endif %}{% if minutes %}{{ ' ' if hours else '' }}{{ minutes }} min{% endif %}\n{% else %}\n_In attesa della durata stimata da Candy._\n{% endif %}\n\n{% elif s in ['Running','Paused','Finished','End'] and not cmd %}\n# {{ (m | int | string) ~ ' min' if is_number(m) else '—' }}\n{% if fresh %}**Tempo residuo rilevato**{% else %}*Ultimo valore ricevuto, non confermato*{% endif %}\n\n{% endif %}\n{% if s in ['Running','Paused','Delayed start programmed'] and f not in ['Dry','Drying'] %}\n**Temperatura comunicata:** {{ state_attr('sensor.vz_candy_washer_dryer','temperature') if state_attr('sensor.vz_candy_washer_dryer','temperature') is not none else '—' }} °C · **Centrifuga comunicata:** {{ state_attr('sensor.vz_candy_washer_dryer','spin_speed') if state_attr('sensor.vz_candy_washer_dryer','spin_speed') is not none else '—' }} giri/min\n\n{% endif %}\n**Fase comunicata da Candy:** {{ phases.get(f,f) }}\n\n**Controllo remoto:** {{ 'Attivo' if remote == true else 'Disattivato' if remote == false else 'Non disponibile' }}{{ ' (ultimo dato)' if not fresh and remote is not none else '' }}\n\n**Avvio:** {{ 'Disponibile' if fresh and not stat and not cmd and start is not none and start.state != 'unavailable' and remote == true else 'Non disponibile' }} · **{{ 'Annullamento' if s == 'Delayed start programmed' else 'Arresto' }}:** {{ 'Disponibile' if fresh and not stat and not cmd and stop is not none and stop.state != 'unavailable' and remote == true else 'Non disponibile' }}\n\n{% if read_ts > 0 %}\n_Ultima lettura reale: {{ as_local(as_datetime(read)).strftime('%H:%M:%S') }}_\n{% else %}\n_In attesa di una lettura reale della lavatrice._\n{% endif %}\n{% if stat %}\n**Aggiornamento statistiche in corso.** Attendere il termine.\n{% elif cmd %}\n**Invio del comando in corso.** Attendere conferma.\n{% elif not fresh %}\n**Dati non confermati:** attendi una nuova lettura. Aggiorna manualmente soltanto se la condizione persiste.\n{% endif %}",
+          "grid_options": {
+            "columns": 12,
+            "rows": "auto"
+          }
+        },
+        {
+          "type": "vertical-stack",
+          "grid_options": {
+            "columns": 12,
+            "rows": "auto"
+          },
+          "cards": [
+            {
+              "type": "markdown",
+              "content": "{% set cycle_state = states('sensor.vz_candy_washer_dryer') %}\n{% if cycle_state in ['Running', 'Paused', 'Delayed start programmed'] %}\n{% set live_program = states('sensor.vz_candy_wash_program') %}\n{% set live_temp = states('sensor.vz_candy_wash_temperature') %}\n{% set live_rpm = states('sensor.vz_candy_wash_spin_speed') %}\n{% set live_dry = states('sensor.vz_candy_wash_dry_target') %}\n{% set live_dry_labels = {'extra_dry':'Extra asciutto', 'iron_dry':'Pronto stiro', 'cupboard_dry':'Pronto armadio','120_minutes':'120 min','90_minutes':'90 min','60_minutes':'60 min','30_minutes':'30 min'} %}\n{% set live_at = as_timestamp(state_attr('sensor.vz_candy_washer_dryer','last_successful_read'), 0) %}\n{% set live_age = as_timestamp(now()) - live_at %}\n{% set live_fresh = state_attr('sensor.vz_candy_washer_dryer','telemetry_confirmed') == true and live_at > 0 and 0 <= live_age <= 90 %}\n{% set plan_confirmed = live_fresh and state_attr('sensor.vz_candy_washer_dryer', 'command_pending') != true and state_attr('sensor.vz_candy_washer_dryer', 'statistics_pending') != true %}\n{% if cycle_state == 'Delayed start programmed' %}\n**{{ 'Programma pianificato' if plan_confirmed else 'Ultima programmazione ricevuta' }}**\n{% else %}\n**{{ 'Programma in pausa' if cycle_state == 'Paused' else 'Programma in corso' }}**\n{% endif %}\n{% set program_code = state_attr('sensor.vz_candy_washer_dryer','program') %}\n{% if cycle_state in ['Running','Paused'] and program_code == 4 and (live_program == 'Rapid 14' or (live_program == '4' and is_state_attr('sensor.vz_candy_wash_program', 'ambiguous_program', true))) %}\n## Rapido · codice 4\n_La Candy non distingue con certezza la variante del programma Rapido._\n{% else %}\n## {{ live_program if live_program not in ['unknown','unavailable'] else 'Non ancora rilevato' }}\n{% endif %}\n{% if states('sensor.vz_candy_wash_cycle_status') not in ['Dry','Drying'] %}\n{{ live_temp ~ ' °C' if is_number(live_temp) else '—' }} · {{ live_rpm ~ ' giri/min' if is_number(live_rpm) else '—' }}\n{% endif %}\n{% if not live_fresh or (cycle_state == 'Delayed start programmed' and not plan_confirmed) %}\n_Ultimi dati disponibili, in attesa di conferma da Candy._\n{% elif live_dry == 'cooldown' %}\n**Asciugatura:** raffreddamento segnalato da Candy.\n{% elif states('sensor.vz_candy_wash_cycle_status') in ['Dry','Drying'] %}\n**Asciugatura:** in corso secondo Candy{% if live_dry in live_dry_labels %} · {{ live_dry_labels[live_dry] }}{% endif %}\n{% elif live_dry in live_dry_labels %}\n**Obiettivo di asciugatura segnalato da Candy:** {{ live_dry_labels[live_dry] }}\n{% else %}\n**Asciugatura:** non confermata da Candy.\n{% endif %}\n{% else %}\n{% set p = states('select.vz_candy_wash_program_select') %} {% set t = states('select.vz_candy_wash_temp_select') %} {% set v = states('select.vz_candy_wash_spin_select') %} {% set mode = states('select.vz_candy_wash_program_type_select') %} {% set d = states('select.vz_candy_wash_dry_select') %} {% set delay = states('number.vz_candy_wash_delay_number') %} {% set modes = {'washing':'Lavaggio','drying':'Asciugatura','wash_and_dry':'Lavaggio e asciugatura'} %} {% set dry = {'no_dry':'Nessuna asciugatura','extra_dry':'Extra asciutto','iron_dry':'Pronto stiro','cupboard_dry':'Pronto armadio','120_minutes':'120 min','90_minutes':'90 min','60_minutes':'60 min','30_minutes':'30 min'} %}\n**Programma selezionato**\n## {{ p if p not in ['unknown','unavailable'] else 'Non disponibile' }}\n{{ modes.get(mode,'—') }} · {{ t ~ ' °C' if is_number(t) else '—' }} · {{ v ~ ' giri/min' if is_number(v) else '—' }}\n{% if d not in ['unknown','unavailable','no_dry','Nessuna asciugatura'] %} **Asciugatura:** {{ dry.get(d,'Non disponibile') }} {% endif %}\n{% if is_number(delay) and delay | float(0) > 0 %}\n\n**Anteprima della partenza:** {{ delay | int }} min di ritardo, da programmare con **Avvia lavaggio**.\n{% endif %}\n{% set s = states('sensor.vz_candy_washer_dryer') %}\n{% set remote = state_attr('sensor.vz_candy_washer_dryer','remote_control') %}\n{% set read_ts = as_timestamp(state_attr('sensor.vz_candy_washer_dryer','last_successful_read'), 0) %}\n{% set age = as_timestamp(now()) - read_ts %}\n{% set fresh = state_attr('sensor.vz_candy_washer_dryer','telemetry_confirmed') == true and read_ts > 0 and 0 <= age <= 90 %}\n{% set stat = state_attr('sensor.vz_candy_washer_dryer','statistics_pending') == true %}\n{% set cmd = state_attr('sensor.vz_candy_washer_dryer','command_pending') == true %}\n{% if p in ['unknown', 'unavailable'] and not cmd and not stat %}\n  {% if fresh and s in ['Idle', 'Ready', 'Finished'] and remote == false %}\n    **Comandi bloccati.** Verifica che l’oblò sia ben chiuso, poi abilita il controllo remoto dal pannello della lavatrice.\n  {% elif s == 'Off' or not fresh %}\n    _Comandi in attesa di una lettura valida dalla lavatrice._\n  {% endif %}\n{% endif %}\n{% endif %}"
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "button.vz_candy_wash_start_button",
+                  "state_not": "unavailable"
+                }
+              ],
+              "card": {
+                "type": "button",
+                "entity": "button.vz_candy_wash_start_button",
+                "name": "Avvia lavaggio",
+                "icon": "mdi:play-circle",
+                "icon_height": "30px",
+                "show_state": false,
+                "tap_action": {
+                  "action": "perform-action",
+                  "perform_action": "button.press",
+                  "target": {
+                    "entity_id": "button.vz_candy_wash_start_button"
+                  },
+                  "confirmation": {
+                    "text": "Confermi di avviare il programma selezionato?"
+                  }
+                }
+              }
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "button.vz_candy_wash_stop_button",
+                  "state_not": "unavailable"
+                },
+                {
+                  "condition": "state",
+                  "entity": "sensor.vz_candy_washer_dryer",
+                  "state": "Delayed start programmed"
+                }
+              ],
+              "card": {
+                "type": "button",
+                "entity": "button.vz_candy_wash_stop_button",
+                "name": "Annulla partenza",
+                "icon": "mdi:stop-circle",
+                "icon_height": "30px",
+                "show_state": false,
+                "tap_action": {
+                  "action": "perform-action",
+                  "perform_action": "button.press",
+                  "target": {
+                    "entity_id": "button.vz_candy_wash_stop_button"
+                  },
+                  "confirmation": {
+                    "text": "Confermi di annullare la partenza programmata?"
+                  }
+                }
+              }
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "button.vz_candy_wash_stop_button",
+                  "state_not": "unavailable"
+                },
+                {
+                  "condition": "state",
+                  "entity": "sensor.vz_candy_washer_dryer",
+                  "state_not": "Delayed start programmed"
+                }
+              ],
+              "card": {
+                "type": "button",
+                "entity": "button.vz_candy_wash_stop_button",
+                "name": "Ferma lavaggio",
+                "icon": "mdi:stop-circle",
+                "icon_height": "30px",
+                "show_state": false,
+                "tap_action": {
+                  "action": "perform-action",
+                  "perform_action": "button.press",
+                  "target": {
+                    "entity_id": "button.vz_candy_wash_stop_button"
+                  },
+                  "confirmation": {
+                    "text": "Confermi di interrompere il ciclo di lavaggio?"
+                  }
+                }
+              }
+            },
+            {
+              "type": "horizontal-stack",
+              "cards": [
+                {
+                  "type": "button",
+                  "name": "Aggiorna dati",
+                  "icon": "mdi:refresh",
+                  "icon_height": "24px",
+                  "show_state": false,
+                  "tap_action": {
+                    "action": "perform-action",
+                    "perform_action": "homeassistant.update_entity",
+                    "data": {
+                      "entity_id": [
+                        "sensor.vz_candy_washer_dryer"
+                      ]
+                    }
+                  }
+                },
+                {
+                  "type": "tile",
+                  "entity": "automation.vz_candy_recovery",
+                  "name": "Recupero auto",
+                  "icon": "mdi:sync",
+                  "vertical": true,
+                  "tap_action": {
+                    "action": "more-info"
+                  },
+                  "icon_tap_action": {
+                    "action": "toggle"
+                  },
+                  "features_position": "bottom"
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Programmazione",
+          "icon": "mdi:tune-variant"
+        },
+        {
+          "type": "entities",
+          "show_header_toggle": false,
+          "entities": [
+            {
+              "entity": "select.vz_candy_wash_program_type_select",
+              "name": "Tipologia"
+            },
+            {
+              "entity": "select.vz_candy_wash_program_select",
+              "name": "Programma"
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "switch.vz_candy_wash_nfc_switch",
+                  "state": "on"
+                }
+              ],
+              "row": {
+                "entity": "sensor.vz_candy_wash_program_description",
+                "name": "Descrizione programma aggiuntivo"
+              }
+            },
+            {
+              "entity": "select.vz_candy_wash_temp_select",
+              "name": "Temperatura"
+            },
+            {
+              "entity": "select.vz_candy_wash_spin_select",
+              "name": "Centrifuga"
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "select.vz_candy_wash_soil_select",
+                  "state_not": "unavailable"
+                }
+              ],
+              "row": {
+                "entity": "select.vz_candy_wash_soil_select",
+                "name": "Livello di sporco"
+              }
+            },
+            {
+              "entity": "number.vz_candy_wash_delay_number",
+              "name": "Ritardo partenza"
+            },
+            {
+              "entity": "select.vz_candy_wash_dry_select",
+              "name": "Asciugatura"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "type": "grid",
+      "cards": [
+        {
+          "type": "heading",
+          "heading": "Opzioni aggiuntive",
+          "icon": "mdi:format-list-checks"
+        },
+        {
+          "type": "entities",
+          "show_header_toggle": false,
+          "entities": [
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "switch.vz_candy_wash_option_prewash",
+                  "state_not": "unavailable"
+                }
+              ],
+              "row": {
+                "entity": "switch.vz_candy_wash_option_prewash",
+                "name": "Prelavaggio"
+              }
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "switch.vz_candy_wash_option_acquaplus",
+                  "state_not": "unavailable"
+                }
+              ],
+              "row": {
+                "entity": "switch.vz_candy_wash_option_acquaplus",
+                "name": "Acqua Plus"
+              }
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "switch.vz_candy_wash_option_rinse_1",
+                  "state_not": "unavailable"
+                }
+              ],
+              "row": {
+                "entity": "switch.vz_candy_wash_option_rinse_1",
+                "name": "Risciacquo extra"
+              }
+            },
+            {
+              "type": "conditional",
+              "conditions": [
+                {
+                  "condition": "state",
+                  "entity": "switch.vz_candy_wash_option_hygiene",
+                  "state_not": "unavailable"
+                }
+              ],
+              "row": {
+                "entity": "switch.vz_candy_wash_option_hygiene",
+                "name": "Igiene"
+              }
+            },
+            {
+              "entity": "switch.vz_candy_wash_nfc_switch",
+              "name": "Programmi aggiuntivi"
+            }
+          ]
+        },
+        {
+          "type": "heading",
+          "heading": "Consumi reali",
+          "icon": "mdi:flash"
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.vz_candy_power",
+          "name": "Potenza",
+          "icon": "mdi:flash",
+          "grid_options": {
+            "columns": 6
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.vz_candy_power_state",
+          "name": "Da assorbimento",
+          "icon": "mdi:chart-line",
+          "grid_options": {
+            "columns": 6
+          }
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.vz_candy_energy_today",
+          "name": "Oggi",
+          "icon": "mdi:calendar-today"
+        },
+        {
+          "type": "tile",
+          "entity": "sensor.vz_candy_energy_month",
+          "name": "Questo mese",
+          "icon": "mdi:calendar-month"
+        },
+        {
+          "type": "history-graph",
+          "title": "Potenza ultime 2 ore",
+          "hours_to_show": 2,
+          "entities": [
+            {
+              "entity": "sensor.vz_candy_power",
+              "name": "Lavatrice"
+            }
+          ],
+          "grid_options": {
+            "columns": "full",
+            "rows": "auto"
+          }
+        }
+      ]
+    }
+  ],
+  "cards": [],
+  "max_columns": 2,
+  "title": "Lavatrice"
+}

@@ -109,7 +109,21 @@ This protection covers the same address in the current Home Assistant instance. 
 
 ## Dashboard and automations
 
-The **Washer** dashboard in the screenshots is a separate Home Assistant configuration. The component provides the entities used to build the view. The appliance with a complete catalog registered 32 entities in the hardware test on 25 December 2026. The actual number depends on the catalog, control mode and data reported by the appliance.
+Version 1.1.0 bundles the new [visual washer dashboard](dashboard.en.md) derived from the production view. Import it as a separate view with your installation’s entity IDs. The historical screenshots in this manual show the earlier test dashboard. The component provides the entities used to build the view. The appliance with a complete catalog registered 32 entities in the hardware test on 25 December 2026. The actual number depends on the catalog, control mode and data reported by the appliance.
+
+### Preview of the new visual dashboard
+
+![Visual card showing Special 49′, a scheduled start at 12:00 and an estimated duration of 2 h 9 min.](images/plancia-visuale-ritardo-demo.png)
+
+*Desktop simulation: Special 49′, 30 °C, 1,200 rpm and Iron Dry, with a scheduled start at 12:00 and 129-minute estimated duration.*
+
+![Visual card in Drying, with 48 minutes remaining and Rapid program code 4.](images/plancia-visuale-asciugatura-demo.png)
+
+*Drying simulation: 48 minutes remaining, 90-minute drying target and explicit code 4 ambiguity. Wash temperature and spin speed are unconfirmed during this phase.*
+
+![Visual card for a phone, with scheduled time, settings and phases arranged on two rows.](images/plancia-visuale-mobile-demo.png)
+
+*390-pixel simulation: information adapts to the display width. Drum animation is illustrative. All three images come from the distributed code with synthetic data. They are separate from physical appliance validation. See the [dashboard installation guide](dashboard.en.md).*
 
 ### Entities to monitor and controls to add
 

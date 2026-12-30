@@ -1,6 +1,9 @@
 {
   "domain": "vz_candy",
   "name": "VZ Candy CBDO485TWME/1-S",
+  "after_dependencies": [
+    "http"
+  ],
   "categories": [
     "appliances_cleaning"
   ],

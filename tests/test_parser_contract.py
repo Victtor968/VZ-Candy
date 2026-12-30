@@ -100,7 +100,11 @@ def test_integration_ci_reports_each_service():
     workflow = yaml.safe_load((ROOT / ".github/workflows/test.yml").read_text())
     integration = workflow["jobs"]["integration"]
     assert integration["strategy"]["fail-fast"] is False
-    assert set(integration["strategy"]["matrix"]["service"]) == {"hassfest", "runtime"}
+    assert set(integration["strategy"]["matrix"]["service"]) == {
+        "hassfest",
+        "runtime",
+        "dashboard",
+    }
     artifact = integration["steps"][-1]
     assert artifact["if"] == "always()"
     assert artifact["with"]["name"] == "integration-report-${{ matrix.service }}"

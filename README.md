@@ -11,6 +11,7 @@ Prima di configurarla, verifica il [modello sulla targhetta](docs/manuale.md#dov
 ## Funzionalità
 
 - Monitoraggio di stato, fase comunicata dal firmware, tempo residuo e disponibilità del controllo remoto.
+- [Plancia Lavatrice visuale inclusa](docs/plancia.md), configurabile a partire dalle entità locali.
 - Selezione di programmi, temperatura, centrifuga e opzioni compatibili con il catalogo locale.
 - Lavaggio, asciugatura singola e ciclo combinato, inclusi livelli di asciugatura e durate temporizzate.
 - Partenza ritardata in ore, con orario di avvio stimato e annullamento.
@@ -57,6 +58,7 @@ Il protocollo usa HTTP. Mantieni la macchina su una rete locale fidata. Disabili
 | Documento | Italiano | English |
 | --- | --- | --- |
 | Manuale utente | [Italiano](docs/manuale.md) | [English](docs/manual.en.md) |
+| Plancia visuale inclusa | [Italiano](docs/plancia.md) | [English](docs/dashboard.en.md) |
 | Catalogo JSON locale | [Italiano](docs/catalogo.md) | [English](docs/catalog.en.md) |
 | Registro del collaudo hardware | [Italiano](docs/collaudo.md) | [English](docs/validation.en.md) |
 | CI e test Docker | [Italiano](docs/ci.md) | [English](docs/ci.en.md) |

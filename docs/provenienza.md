@@ -24,3 +24,5 @@ Il codice riutilizzato conserva la licenza MIT e le attribuzioni originali. Cons
 ## Fotografia della targhetta
 
 La [foto della targhetta](images/cbdo485twme-1-s-mod.png) è uno scatto originale pubblicato con il permesso dell’autore per il manuale di VZ Candy. Il numero di serie e il codice QR sono stati oscurati e i metadati rimossi. La licenza MIT del codice non si estende alla fotografia.
+
+La scheda visuale e il disegno SVG della plancia 1.1.0 provengono dalla vista personalizzata sviluppata per il collaudo del proprietario. La rappresentazione è illustrativa e non utilizza fotografie del prodotto né risorse esterne. La vista distribuita conserva esclusivamente riferimenti generici alle entità, risolti localmente durante la generazione.
