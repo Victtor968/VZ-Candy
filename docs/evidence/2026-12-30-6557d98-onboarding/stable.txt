@@ -1,0 +1,156 @@
+ Container vz-candy-cbdo-test-stable-run-7d73b9953d3d Creating
+ Container vz-candy-cbdo-test-stable-run-7d73b9953d3d Created
+Home Assistant 2026.12.3, Python 3.14.10, aarch64
+pytest-homeassistant 2026.12.3
+pytest 9.2.0
+pytest-cov 7.1.0
+coverage 7.18.0
+ruff 0.17.8
+ty 1.1.0
+No broken requirements found.
+[{"name": "acme", "version": "5.7.0"}, {"name": "aiodns", "version": "4.0.4"}, {"name": "aiogithubapi", "version": "26.0.0"}, {"name": "aiohappyeyeballs", "version": "2.7.1"}, {"name": "aiohasupervisor", "version": "0.11.0"}, {"name": "aiohttp", "version": "3.14.5"}, {"name": "aiohttp-asyncmdnsresolver", "version": "0.2.0"}, {"name": "aiohttp-cors", "version": "0.8.1"}, {"name": "aiohttp-fast-zlib", "version": "0.3.0"}, {"name": "aiolimiter", "version": "1.2.1"}, {"name": "aiooui", "version": "0.1.11"}, {"name": "aiosignal", "version": "1.4.0"}, {"name": "aiousbwatcher", "version": "1.1.2"}, {"name": "aiozoneinfo", "version": "0.2.3"}, {"name": "annotatedyaml", "version": "1.0.2"}, {"name": "anyio", "version": "4.16.0"}, {"name": "astral", "version": "2.2"}, {"name": "astroid", "version": "4.4.2"}, {"name": "async_interrupt", "version": "1.2.2"}, {"name": "asyncinotify", "version": "4.4.4"}, {"name": "atomicwrites-homeassistant", "version": "1.4.1"}, {"name": "attrs", "version": "26.1.0"}, {"name": "audioop-lts", "version": "0.2.2"}, {"name": "awesomeversion", "version": "25.8.0"}, {"name": "backoff", "version": "2.2.1"}, {"name": "bcrypt", "version": "5.0.0"}, {"name": "bleak", "version": "3.1.0"}, {"name": "bleak-retry-connector", "version": "4.7.1"}, {"name": "bluetooth-adapters", "version": "2.4.0"}, {"name": "bluetooth-auto-recovery", "version": "1.6.4"}, {"name": "bluetooth-data-tools", "version": "1.29.24"}, {"name": "boto3", "version": "1.45.8"}, {"name": "botocore", "version": "1.45.8"}, {"name": "btsocket", "version": "0.3.1"}, {"name": "certifi", "version": "2026.11.20"}, {"name": "cffi", "version": "2.1.1"}, {"name": "cfgv", "version": "3.5.0"}, {"name": "charset-normalizer", "version": "3.5.3"}, {"name": "ciso8601", "version": "2.4.1"}, {"name": "coverage", "version": "7.18.0"}, {"name": "cronsim", "version": "2.8"}, {"name": "cryptography", "version": "50.0.2"}, {"name": "dbus-fast", "version": "5.2.0"}, {"name": "dill", "version": "0.4.1"}, {"name": "distlib", "version": "0.4.5"}, {"name": "envs", "version": "1.4"}, {"name": "execnet", "version": "2.1.2"}, {"name": "filelock", "version": "4.7.0"}, {"name": "fnv-hash-fast", "version": "2.0.3"}, {"name": "fnvhash", "version": "0.2.1"}, {"name": "freezegun", "version": "1.5.5"}, {"name": "frozenlist", "version": "1.8.0"}, {"name": "grpcio", "version": "1.86.1"}, {"name": "h11", "version": "0.16.0"}, {"name": "habluetooth", "version": "7.2.1"}, {"name": "hass-nabucasa", "version": "2.9.1"}, {"name": "home-assistant-bluetooth", "version": "2.0.0"}, {"name": "homeassistant", "version": "2026.12.3"}, {"name": "httpcore", "version": "1.0.9"}, {"name": "httpcore2", "version": "2.14.0"}, {"name": "httpx", "version": "0.29.0"}, {"name": "httpx2", "version": "2.14.0"}, {"name": "icmplib", "version": "3.0.4"}, {"name": "identify", "version": "2.6.20"}, {"name": "idna", "version": "3.22"}, {"name": "ifaddr", "version": "0.2.0"}, {"name": "iniconfig", "version": "2.3.1"}, {"name": "isort", "version": "9.0.2"}, {"name": "Jinja2", "version": "3.1.6"}, {"name": "jmespath", "version": "1.1.0"}, {"name": "josepy", "version": "2.4.0"}, {"name": "lru-dict", "version": "1.4.1"}, {"name": "MarkupSafe", "version": "3.0.4"}, {"name": "mashumaro", "version": "3.23"}, {"name": "mccabe", "version": "0.7.0"}, {"name": "meteorjson", "version": "3.13.0"}, {"name": "meteorjson-orjson", "version": "0.1.0"}, {"name": "multidict", "version": "7.3.0"}, {"name": "mypy_extensions", "version": "1.2.0"}, {"name": "nodeenv", "version": "1.12.0"}, {"name": "orjson", "version": "3.13.0"}, {"name": "packaging", "version": "26.4"}, {"name": "paho-mqtt", "version": "2.1.0"}, {"name": "pillow", "version": "13.0.0"}, {"name": "pip", "version": "26.2.2"}, {"name": "platformdirs", "version": "4.16.0"}, {"name": "pluggy", "version": "1.7.0"}, {"name": "pre_commit", "version": "4.7.0"}, {"name": "probatio", "version": "0.13.0"}, {"name": "propcache", "version": "0.5.4"}, {"name": "psutil", "version": "7.2.2"}, {"name": "psutil-home-assistant", "version": "0.0.1"}, {"name": "pycares", "version": "5.2.1"}, {"name": "pycognito", "version": "2024.5.1"}, {"name": "pycparser", "version": "3.12"}, {"name": "Pygments", "version": "2.21.1"}, {"name": "PyJWT", "version": "2.15.1"}, {"name": "pylint", "version": "4.2.1"}, {"name": "PyNaCl", "version": "1.6.2"}, {"name": "pyOpenSSL", "version": "26.4.0"}, {"name": "pyRFC3339", "version": "2.1.2"}, {"name": "PyRIC", "version": "0.1.6.3"}, {"name": "pyserial", "version": "3.5"}, {"name": "pytest", "version": "9.2.0"}, {"name": "pytest-aiohttp", "version": "1.1.1"}, {"name": "pytest-asyncio", "version": "1.5.0"}, {"name": "pytest-cov", "version": "7.1.0"}, {"name": "pytest_freezer", "version": "0.4.9"}, {"name": "pytest-homeassistant", "version": "2026.12.3"}, {"name": "pytest-socket", "version": "0.8.1"}, {"name": "pytest-xdist", "version": "3.8.0"}, {"name": "python-dateutil", "version": "4.0.0"}, {"name": "python-discovery", "version": "1.9.16"}, {"name": "python-slugify", "version": "9.2.0"}, {"name": "pytz", "version": "2026.6"}, {"name": "PyYAML", "version": "6.0.3"}, {"name": "regex", "version": "2026.12.23"}, {"name": "requests", "version": "2.34.2"}, {"name": "requests-mock", "version": "1.12.1"}, {"name": "respx", "version": "0.23.1"}, {"name": "ruff", "version": "0.17.8"}, {"name": "s3transfer", "version": "0.19.5"}, {"name": "securetar", "version": "2026.10.0"}, {"name": "sentence_stream", "version": "1.4.0"}, {"name": "serialx", "version": "1.15.1"}, {"name": "snitun", "version": "0.47.0"}, {"name": "SQLAlchemy", "version": "2.1.9"}, {"name": "standard-aifc", "version": "3.13.0"}, {"name": "standard-chunk", "version": "3.13.0"}, {"name": "standard-telnetlib", "version": "3.13.0"}, {"name": "syrupy", "version": "7.0.2"}, {"name": "text-unidecode", "version": "1.3"}, {"name": "tomlkit", "version": "0.15.3"}, {"name": "truststore", "version": "0.10.4"}, {"name": "ty", "version": "1.1.0"}, {"name": "typing_extensions", "version": "4.16.0"}, {"name": "tzdata", "version": "2026.6"}, {"name": "uart-devices", "version": "0.1.1"}, {"name": "ulid-transform", "version": "2.2.9"}, {"name": "urllib3", "version": "2.8.1"}, {"name": "usb-devices", "version": "0.5.1"}, {"name": "uv", "version": "0.13.8"}, {"name": "virtualenv", "version": "21.19.0"}, {"name": "voluptuous", "version": "0.16.0"}, {"name": "webrtc-models", "version": "0.3.0"}, {"name": "yarl", "version": "1.25.1"}, {"name": "zeroconf", "version": "0.154.0"}]
+All checks passed!
+All checks passed!
+98 files already formatted
+All checks passed!
+============================= test session starts ==============================
+platform linux -- Python 3.14.10, pytest-9.2.0, pluggy-1.7.0
+rootdir: /workspace
+configfile: pytest.ini
+testpaths: tests
+plugins: xdist-3.8.0, aiohttp-1.1.1, platformdirs-4.16.0, socket-0.8.1, syrupy-7.0.2, homeassistant-2026.12.3, requests-mock-1.12.1, anyio-4.16.0, respx-0.23.1, asyncio-1.5.0, cov-7.1.0, pytest_freezer-0.4.9
+asyncio: mode=Mode.AUTO, debug=False, asyncio_default_fixture_loop_scope=function, asyncio_default_test_loop_scope=function
+collected 1033 items
+
+tests/test_a6_time.py ................                                   [  1%]
+tests/test_a7_stop.py ................                                   [  3%]
+tests/test_a8_restore_privacy.py .......                                 [  3%]
+tests/test_automatic_setup.py .......................................... [  7%]
+...........................                                              [ 10%]
+tests/test_catalog_boundaries.py ..........                              [ 11%]
+tests/test_catalog_compatibility.py .....................                [ 13%]
+tests/test_catalog_integrity.py ...................................      [ 16%]
+tests/test_cbdo_command_consistency.py ..................                [ 18%]
+tests/test_cbdo_isolation.py ........................................... [ 22%]
+................                                                         [ 24%]
+tests/test_cbdo_read_contract.py ..                                      [ 24%]
+tests/test_cbdo_review.py ......................................         [ 28%]
+tests/test_combined_cycle.py ...                                         [ 28%]
+tests/test_control_conflict.py ..............                            [ 29%]
+tests/test_control_integrity.py .....                                    [ 30%]
+tests/test_core_floor.py ...........................                     [ 32%]
+tests/test_counter_integrity.py ......................................   [ 36%]
+tests/test_coverage_gate.py ........                                     [ 37%]
+tests/test_cycle_preview.py ....................                         [ 39%]
+tests/test_dashboard_contract.py ....................                    [ 41%]
+tests/test_delay_register.py ........                                    [ 42%]
+tests/test_firmware.py ................................................. [ 46%]
+....                                                                     [ 47%]
+tests/test_lan_discovery.py ...........................................  [ 51%]
+tests/test_p1_alarms.py ...............................                  [ 54%]
+tests/test_p1_programs.py ......                                         [ 54%]
+tests/test_p1_status.py .......................................          [ 58%]
+tests/test_p1_transport.py ..........                                    [ 59%]
+tests/test_parser_contract.py ................................           [ 62%]
+tests/test_poll_lifecycle.py ........                                    [ 63%]
+tests/test_profile_edges.py ............................................ [ 67%]
+.                                                                        [ 67%]
+tests/test_program_reporting.py ..........                               [ 68%]
+tests/test_quality_regressions.py .............................          [ 71%]
+tests/test_queued_writes.py ...........                                  [ 72%]
+tests/test_release_guardrails.py ....................................... [ 76%]
+....................................                                     [ 79%]
+tests/test_repository.py .........                                       [ 80%]
+tests/test_review_findings.py ......                                     [ 81%]
+tests/test_schedule_reload.py .......                                    [ 82%]
+tests/test_sensor_washing_machine.py ................                    [ 83%]
+tests/test_setup.py ..............................................       [ 88%]
+tests/test_start_identity.py ....................                        [ 90%]
+tests/test_statistics.py .........                                       [ 90%]
+tests/test_telemetry_boundaries.py ...........                           [ 91%]
+tests/test_write_entities_washing_machine.py ........................... [ 94%]
+........................................................                 [100%]
+
+=============================== warnings summary ===============================
+../usr/local/lib/python3.14/site-packages/homeassistant/components/http/server.py:249
+  /usr/local/lib/python3.14/site-packages/homeassistant/components/http/server.py:249: DeprecationWarning: Inheritance class HomeAssistantApplication from web.Application is discouraged
+    class HomeAssistantApplication(web.Application):
+
+../usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201
+../usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201
+../usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201
+../usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201
+../usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201
+../usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201
+  /usr/local/lib/python3.14/site-packages/backoff/_decorator.py:201: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(target):
+
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:11
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:11
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:11
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:11
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:11
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:11
+  /usr/local/lib/python3.14/site-packages/backoff/_async.py:11: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    if asyncio.iscoroutinefunction(coro_or_func):
+
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:127
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:127
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:127
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:127
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:127
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:127
+  /usr/local/lib/python3.14/site-packages/backoff/_async.py:127: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert not asyncio.iscoroutinefunction(max_tries)
+
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:128
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:128
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:128
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:128
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:128
+../usr/local/lib/python3.14/site-packages/backoff/_async.py:128
+  /usr/local/lib/python3.14/site-packages/backoff/_async.py:128: DeprecationWarning: 'asyncio.iscoroutinefunction' is deprecated and slated for removal in Python 3.16; use inspect.iscoroutinefunction() instead
+    assert not asyncio.iscoroutinefunction(jitter)
+
+-- Docs: https://docs.pytest.org/en/stable/how-to/capture-warnings.html
+================================ tests coverage ================================
+_______________ coverage: platform linux, python 3.14.10-final-0 _______________
+
+Name                                                            Stmts   Miss Branch BrPart    Cover   Missing
+-------------------------------------------------------------------------------------------------------------
+custom_components/vz_candy/__init__.py                            287      0     74      0  100.00%
+custom_components/vz_candy/binary_sensor.py                        36      0      4      0  100.00%
+custom_components/vz_candy/button.py                              248      0     84      0  100.00%
+custom_components/vz_candy/client/__init__.py                     229      0     64      0  100.00%
+custom_components/vz_candy/client/cloud_setup.py                   71      0     14      0  100.00%
+custom_components/vz_candy/client/codec.py                         11      0      2      0  100.00%
+custom_components/vz_candy/client/discovery.py                     79      0     26      0  100.00%
+custom_components/vz_candy/client/key_recovery.py                  33      0     10      0  100.00%
+custom_components/vz_candy/client/model.py                        381      0    102      0  100.00%
+custom_components/vz_candy/client/responses.py                     34      0      8      0  100.00%
+custom_components/vz_candy/client/washer_start_diagnostics.py      63      0     16      0  100.00%
+custom_components/vz_candy/compatibility.py                         8      0      0      0  100.00%
+custom_components/vz_candy/config_flow.py                         156      0     44      0  100.00%
+custom_components/vz_candy/const.py                                91      0      0      0  100.00%
+custom_components/vz_candy/diagnostics.py                          13      0      2      0  100.00%
+custom_components/vz_candy/helpers.py                              95      0     24      0  100.00%
+custom_components/vz_candy/model_profiles.py                       31      0      6      0  100.00%
+custom_components/vz_candy/number.py                               59      0     10      0  100.00%
+custom_components/vz_candy/provisioning.py                        141      0     76      0  100.00%
+custom_components/vz_candy/remote_button.py                       106      0     26      0  100.00%
+custom_components/vz_candy/schedule.py                             40      0     20      0  100.00%
+custom_components/vz_candy/select.py                              585      0    200      0  100.00%
+custom_components/vz_candy/sensor.py                              760      0    190      0  100.00%
+custom_components/vz_candy/statistics.py                           44      0     14      0  100.00%
+custom_components/vz_candy/status_coordinator.py                  108      0     24      0  100.00%
+custom_components/vz_candy/switch.py                              176      0     40      0  100.00%
+-------------------------------------------------------------------------------------------------------------
+TOTAL                                                            3885      0   1080      0  100.00%
+Coverage JSON written to file /tmp/tmp.9yexbtiUSK/coverage.json
+Required test coverage of 99.5% reached. Total coverage: 100.00%
+====================== 1033 passed, 25 warnings in 43.28s ======================
+Statements coverage 3885/3885 (100.0000%)
+Combined coverage 4965/4965 (100.0000%)
+{"operation": "status", "microseconds": [2.8471270902082324, 2.8889087587594986, 3.3272924995981157, 2.84692709101364, 2.831539160106331, 2.8331529209390283, 2.8521583415567875], "median_us": 2.8471270902082324, "traced_current": 0, "traced_peak": 1736}
+{"operation": "statistics", "microseconds": [0.6448070798069239, 0.6391629204154015, 0.6399654108099639, 0.6402062508277595, 0.6395850004628301, 0.6427524983882904, 0.6428575003519654], "median_us": 0.6402062508277595, "traced_current": 0, "traced_peak": 184}
+{"operation": "combined", "microseconds": [3.7933662510477006, 3.590087089687586, 3.5800933302380145, 3.570324999745935, 3.560129578690976, 3.9412195910699666, 3.8115112483501434], "median_us": 3.590087089687586, "traced_current": 0, "traced_peak": 1736}

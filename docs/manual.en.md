@@ -4,7 +4,7 @@
 
 With VZ Candy you can monitor the washer-dryer in Home Assistant and, if you enable local controls, prepare and start a cycle.
 
-> **Development version guide.** The [manifest](../custom_components/vz_candy/manifest.json) still shows `1.0.0`. The Special 49′ preview of 129 minutes, the safeguard against a second unconfirmed start and the program description migration were added after tag `v1.0.0` (`349d70e`). If you installed the published version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
+> **1.1.0 candidate guide.** The [manifest](../custom_components/vz_candy/manifest.json) identifies the revision with LAN discovery, key recovery and simply-Fi catalog setup. Subsequent offline operation also applies to automatic setup. For the published `v1.0.0`, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
 
 [Installation](#installation-and-configuration) · [Dashboard and automations](#dashboard-and-automations) · [Starting and cancelling](#running-a-cycle) · [Troubleshooting](#troubleshooting)
 

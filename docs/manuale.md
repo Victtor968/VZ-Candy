@@ -4,7 +4,7 @@
 
 Con VZ Candy puoi consultare lo stato della lavasciuga in Home Assistant e, se abiliti i comandi locali, preparare e avviare un ciclo.
 
-> **Guida della versione di sviluppo.** Il [manifest](../custom_components/vz_candy/manifest.json) riporta ancora `1.0.0`. L’anteprima di 129 minuti per Special 49′, il blocco del secondo avvio senza conferma e la migrazione della descrizione del programma sono successivi al tag `v1.0.0` (`349d70e`). Se hai installato la versione pubblicata consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
+> **Guida della candidata 1.1.0.** Il [manifest](../custom_components/vz_candy/manifest.json) identifica la revisione con ricerca LAN, recupero chiave e catalogo simply-Fi in configurazione. Il comportamento offline successivo è previsto anche con il recupero automatico. Se hai installato la versione pubblicata `v1.0.0`, consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
 
 [Installazione](#installazione-e-configurazione) · [Plancia e automazioni](#plancia-e-automazioni) · [Avvio e annullamento](#eseguire-un-ciclo) · [Problemi comuni](#risoluzione-dei-problemi)
 

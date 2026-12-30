@@ -1,0 +1,11 @@
+{
+  "existing_programs": 21,
+  "existing_recipes": 73,
+  "normalization_changes_existing": true,
+  "program_rows_changed_by_normalization": 8,
+  "removed_empty_command_fields": {
+    "selector_position_dry": 8,
+    "program_type": 1
+  },
+  "exact_catalog_equivalence_verified": false
+}

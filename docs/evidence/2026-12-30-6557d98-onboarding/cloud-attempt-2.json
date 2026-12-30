@@ -1,0 +1,10 @@
+{
+  "result": "PASS",
+  "model": "CBDO485TWME/1-S",
+  "interface": "3D_DUAL",
+  "programs": 21,
+  "recipes": 73,
+  "matches_existing_catalog": false,
+  "remote_control": true,
+  "validated": true
+}

@@ -1,0 +1,12 @@
+ Container vz-candy-cbdo-test-run-b361f81ad123 Creating
+ Container vz-candy-cbdo-test-run-b361f81ad123 Created
+Processing /tmp/tmp.cPSJYhvLM7/project
+  Preparing metadata (pyproject.toml): started
+  Preparing metadata (pyproject.toml): finished with status 'done'
+Building wheels for collected packages: vz-candy-cbdo
+  Building wheel for vz-candy-cbdo (pyproject.toml): started
+  Building wheel for vz-candy-cbdo (pyproject.toml): finished with status 'done'
+  Created wheel for vz-candy-cbdo: filename=vz_candy_cbdo-1.0.0-py3-none-any.whl size=773933 sha256=b65eef4809dda2a9249d89a4d0d171bf48d5625625c2298a0ba8041caefcccaa
+  Stored in directory: /tmp/pip-ephem-wheel-cache-qge2dr80/wheels/39/7f/20/2c6a6629c07e1244d3e7d51b6ddc2a90ccfe4da5998e39a51b
+Successfully built vz-candy-cbdo
+Verified wheel contents: 37 component files and 42 RECORD entries

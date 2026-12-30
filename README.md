@@ -6,7 +6,7 @@ Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasc
 
 Prima di configurarla, verifica il [modello sulla targhetta](docs/manuale.md#dove-trovare-la-targhetta) e, separatamente, l’interfaccia. Il supporto riguarda solo questo modello.
 
-> **Versione di sviluppo.** Il [manifest](custom_components/vz_candy/manifest.json) riporta ancora `1.0.0`. Questa copia include modifiche successive alla [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0) (`349d70e`), tra cui l’anteprima di Special 49′ e il blocco di un secondo avvio senza conferma. Per la versione pubblicata consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
+> **Candidata 1.1.0.** Questa revisione del [manifest](custom_components/vz_candy/manifest.json) aggiunge ricerca LAN, recupero della chiave e catalogo simply-Fi in configurazione, con funzionamento locale successivo. Include le correzioni successive alla [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0). Per la versione pubblicata consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
 
 ## Funzionalità
 

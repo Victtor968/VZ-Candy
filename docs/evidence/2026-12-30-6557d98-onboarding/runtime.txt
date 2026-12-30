@@ -1,0 +1,17 @@
+ Container vz-candy-cbdo-runtime-run-771a4216124e Creating
+ Container vz-candy-cbdo-runtime-run-771a4216124e Created
+INFO:__main__:Home Assistant 2026.12.3
+WARNING:homeassistant.loader:We found a custom integration vz_candy which has not been tested by Home Assistant. This component might cause stability problems, be sure to disable it if you experience issues with Home Assistant
+WARNING:homeassistant.components.network:Because the system does not have any enabled IPv4 addresses, source address detection may be inaccurate
+INFO:__main__:Discovered private LAN washer using real loopback HTTP: PASS
+INFO:__main__:Setup, device, 15 registered entities, counters, 14→0, phase, code 255 and NO GET recovery: PASS
+WARNING:homeassistant.loader:We found a custom integration vz_candy which has not been tested by Home Assistant. This component might cause stability problems, be sure to disable it if you experience issues with Home Assistant
+WARNING:homeassistant.components.network:Because the system does not have any enabled IPv4 addresses, source address detection may be inaccurate
+INFO:__main__:Restart, entity identity, confirmed statistics and rejected preparation: PASS
+INFO:__main__:Unload, setup again and preserved counter: PASS
+INFO:__main__:Reconfigure, local reload and retain existing IDs: PASS
+INFO:__main__:Simulated Special 49 preview, Iron Dry, 129 min, zero writes: PASS
+INFO:__main__:Simulated Special 49, DryT=3, RemTime=129, delay 120 and fixed start: PASS
+INFO:__main__:Simulated cancellation, zero confirmed delay, preview remains 120: PASS
+ERROR:custom_components.vz_candy:Error fetching vz_candy data: Error communicating with API: ValueError
+INFO:__main__:Oversized and malformed real HTTP status, recovery without writes: PASS

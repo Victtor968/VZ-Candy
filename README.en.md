@@ -6,7 +6,7 @@ VZ Candy is an independent Home Assistant custom integration dedicated to the **
 
 Before setup, check the [model on the rating plate](docs/manual.en.md#where-to-find-the-rating-plate) and verify the interface separately. Only this model is supported.
 
-> **Development version.** The [manifest](custom_components/vz_candy/manifest.json) still shows `1.0.0`. This copy includes changes made after [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0) (`349d70e`), including the Special 49′ preview and a safeguard against a second start after an unconfirmed command. For the published version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
+> **1.1.0 candidate.** This [manifest](custom_components/vz_candy/manifest.json) revision adds LAN discovery, key recovery and one-time simply-Fi catalog setup, followed by local operation. It includes fixes made after [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0). For the published version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
 
 ## Features
 

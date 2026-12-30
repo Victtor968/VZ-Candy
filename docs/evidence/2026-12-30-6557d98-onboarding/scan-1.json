@@ -1,0 +1,13 @@
+{
+  "result": "PASS",
+  "candidates": 1,
+  "expected_address_found": true,
+  "key_matches": true,
+  "seconds": 8.03,
+  "idle": true,
+  "remote_control": true,
+  "target_trace": {
+    "http_status": 200,
+    "probe_candidate": true
+  }
+}

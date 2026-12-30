@@ -1,0 +1,7 @@
+{
+  "result": "FAIL",
+  "error_type": "CloudSetupError",
+  "cloud_stages": [
+    "authorize"
+  ]
+}
