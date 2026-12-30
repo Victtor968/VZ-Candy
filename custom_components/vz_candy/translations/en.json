@@ -12,37 +12,50 @@
     "step": {
       "user": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Check the model on the rating plate. Enter the local IPv4 address and 16-character key. Local controls require the washer-dryer’s JSON catalog.",
+        "description": "Confirm the model and interface and enter the local IPv4 address. Automatic setup recovers the key and can retrieve the program catalog once from simply-Fi. You can also enter the key and catalog manually.",
         "data": {
           "ip_address": "Private IPv4 address",
           "password": "Local key",
           "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
           "control": "Enable local controls",
-          "catalog": "Local JSON catalog"
+          "catalog": "Local JSON catalog",
+          "automatic": "Recover key and catalog automatically"
         }
       },
       "reconfigure": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Check the model on the rating plate. Enter the local IPv4 address and 16-character key. Local controls require the washer-dryer’s JSON catalog.",
+        "description": "Confirm the model and interface and enter the local IPv4 address. Automatic setup recovers the key and can retrieve the program catalog once from simply-Fi. You can also enter the key and catalog manually.",
         "data": {
           "ip_address": "Private IPv4 address",
           "password": "Local key",
           "model": "I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface",
           "control": "Enable local controls",
-          "catalog": "Local JSON catalog"
+          "catalog": "Local JSON catalog",
+          "automatic": "Recover key and catalog automatically"
+        }
+      },
+      "cloud": {
+        "title": "Simply-Fi catalog",
+        "description": "Sign in once with your Candy account to retrieve the verified model’s programs. Account credentials and tokens are not stored by the integration. After setup, only the local network is used.",
+        "data": {
+          "email": "Simply-Fi email",
+          "password": "Simply-Fi password"
         }
       }
     },
     "error": {
       "invalid": "Check the model, address and key. To enable controls, supply a valid JSON catalog.",
       "control_conflict": "Candy is active at the same address. Disable it for this washer-dryer before continuing.",
-      "cannot_connect": "No valid telemetry. Check the network and key."
+      "cannot_connect": "No valid telemetry. Check the network and key.",
+      "key_recovery_failed": "Could not recover the local key. Check that the washer responds or enter the key manually.",
+      "cloud_failed": "Could not retrieve the simply-Fi catalog. Check the account, connection and associated model."
     },
     "abort": {
       "unsupported_core": "VZ Candy requires Home Assistant {minimum} or later.",
       "already_configured": "Washer-dryer already configured",
       "wrong_device": "Use the same local address",
-      "reconfigure_successful": "Configuration updated"
+      "reconfigure_successful": "Configuration updated",
+      "cloud_not_ready": "Complete the local washer verification first."
     }
   },
   "entity": {

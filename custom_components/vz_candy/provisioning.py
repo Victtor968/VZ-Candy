@@ -66,6 +66,17 @@ def check_conflict(hass: HomeAssistant, address: str) -> None:
             raise ControlConflict("Another integration controls this endpoint")
 
 
+def validate_local_address(hass: HomeAssistant, address: str) -> None:
+    """Reject non-LAN endpoints and another active controller before any read."""
+    ip = IPv4Address(address)
+    if not any(
+        ip in block and ip not in (block.network_address, block.broadcast_address)
+        for block in _RANGES
+    ):
+        raise ValueError("A local unicast IPv4 address is required")
+    check_conflict(hass, address)
+
+
 def _catalog_rows(data: Mapping[str, Any], key: str) -> list[dict[str, Any]]:
     rows = data.get(key, [])
     if not isinstance(rows, list):
@@ -78,14 +89,7 @@ def validate_entry(
 ) -> None:
     """Check user input again before constructing a client at startup."""
     _check_model(data)
-    address = str(data.get(CONF_IP_ADDRESS, ""))
-    ip = IPv4Address(address)
-    if not any(
-        ip in block and ip not in (block.network_address, block.broadcast_address)
-        for block in _RANGES
-    ):
-        raise ValueError("A local unicast IPv4 address is required")
-    check_conflict(hass, address)
+    validate_local_address(hass, str(data.get(CONF_IP_ADDRESS, "")))
     mode = data.get(CONF_KEY_MODE, MODE_READ_ONLY)
     if mode not in (MODE_READ_ONLY, MODE_FULL_CONTROL):
         raise ValueError("Invalid mode")
@@ -222,7 +226,7 @@ def prepare_entry(hass: HomeAssistant, form: Mapping[str, Any]) -> dict[str, Any
     control = form.get("control") is True
     data = {
         CONF_IP_ADDRESS: address,
-        CONF_PASSWORD: form[CONF_PASSWORD],
+        CONF_PASSWORD: form.get(CONF_PASSWORD, ""),
         CONF_KEY_USE_ENCRYPTION: True,
         CONF_KEY_DEVICE_MODEL: PROFILE.model,
         CONF_KEY_INTERFACE_TYPE: PROFILE.interface_type,

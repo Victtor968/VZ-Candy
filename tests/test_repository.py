@@ -218,5 +218,6 @@ def test_catalog_documentation_and_translated_form(hass):
                 "model",
                 "control",
                 "catalog",
+                "automatic",
             }
         assert config["error"]["control_conflict"]

@@ -7,7 +7,7 @@ This guide covers the [development version](../README.en.md). The catalog for th
 ## Before filling in the form
 
 - For monitoring, the catalog can be left blank with **Enable local controls** unchecked.
-- To control the appliance, you need a trusted local copy of the exact model's catalog. Use configuration data you already have for this appliance. VZ Candy does not download the catalog. The included translations and test files cannot replace the original data.
+- To control the appliance, you need the exact model’s catalog. Automatic recovery retrieves it from simply-Fi by matching the verified local key during setup. For manual import, use configuration data you already have. The included translations and test files cannot replace the original data.
 - Keep the local key in its separate form field and keep account data and credentials out of the JSON. Paste only the catalog relevant to the washer-dryer.
 
 ## Structure
@@ -67,7 +67,7 @@ When you enable controls, a recipe that resolves to a drying (`D`) or combined (
 
 1. In **Settings → Devices & services**, open the VZ Candy configuration.
 2. Confirm the model and interface, enter the local IPv4 address and enter the key in its own field.
-3. For full control, select **Enable local controls** and paste the JSON object into **Local JSON catalog**.
+3. For full control, select **Enable local controls** and paste the JSON object into **Local JSON catalog**. For automatic recovery instead, leave JSON blank, select automatic recovery and sign in to your simply-Fi account when prompted.
 4. Verify that the catalog is accepted, wait for a confirmed reading and check that the program list and available selections are consistent with the appliance.
 5. During reconfiguration use the same address, enter the key again and paste the JSON again if you want to retain the catalog.
 

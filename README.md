@@ -2,7 +2,7 @@
 
 [English overview](README.en.md) · [English user manual](docs/manual.en.md) · [Manuale italiano](docs/manuale.md)
 
-Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasciuga **Candy CBDO485TWME/1-S** con interfaccia **3D_DUAL**. Il dominio è `vz_candy`. L’integrazione opera localmente sulla rete domestica.
+Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasciuga **Candy CBDO485TWME/1-S** con interfaccia **3D_DUAL**. Il dominio è `vz_candy`. L’integrazione opera localmente sulla rete domestica dopo la configurazione. Il catalogo può essere recuperato una sola volta da simply-Fi.
 
 Prima di configurarla, verifica il [modello sulla targhetta](docs/manuale.md#dove-trovare-la-targhetta) e, separatamente, l’interfaccia. Il supporto riguarda solo questo modello.
 
@@ -24,8 +24,8 @@ Prima di configurarla, verifica il [modello sulla targhetta](docs/manuale.md#dov
 | Home Assistant Core | 2026.12.3 o successivo |
 | Modello | CBDO485TWME/1-S |
 | Interfaccia | 3D_DUAL |
-| Connessione | IPv4 privato stabile e chiave locale di 16 caratteri ASCII stampabili |
-| Per i comandi | Catalogo JSON locale dello stesso modello |
+| Connessione | IPv4 privato stabile e chiave locale recuperata automaticamente o inserita manualmente |
+| Per i comandi | Catalogo dello stesso modello, recuperato da simply-Fi in configurazione o importato da JSON |
 | Python di sviluppo | 3.14.2 o successivo nella serie 3.14 |
 
 La [CI](docs/ci.md) prova in Docker la versione minima e la stabile di Core. Il [collaudo hardware](docs/collaudo.md) riguarda solo le revisioni e i programmi indicati nel registro.
@@ -45,8 +45,8 @@ Come amministratore, apri **Impostazioni → Marketplace → Aggiungi da link**,
 1. Prepara un backup verificato di Home Assistant. Accertati che la macchina sia ferma e senza partenze programmate.
 2. Copia [la cartella del componente](custom_components/vz_candy) della revisione scelta in `custom_components`, poi riavvia Core.
 3. In **Impostazioni → Dispositivi e servizi → Aggiungi integrazione** cerca **VZ Candy CBDO485TWME/1-S**.
-4. Conferma modello e interfaccia, inserisci indirizzo e chiave e lascia disattivati i comandi locali.
-5. Confronta la prima lettura con il display. Per abilitare i comandi usa **Riconfigura** e inserisci il [catalogo JSON locale](docs/catalogo.md).
+4. Conferma modello e interfaccia, inserisci l’indirizzo, seleziona il recupero automatico e lascia disattivati i comandi locali. In alternativa inserisci la chiave.
+5. Confronta la prima lettura con il display. Per abilitare i comandi usa **Riconfigura**, attiva i comandi e il recupero automatico, quindi accedi una volta a simply-Fi. Puoi anche importare il [catalogo JSON locale](docs/catalogo.md) manualmente. Dopo il salvataggio non serve Internet per il controllo della macchina.
 
 Il protocollo usa HTTP. Mantieni la macchina su una rete locale fidata. Disabilita e scarica qualsiasi voce `candy` allo stesso indirizzo prima di configurare VZ Candy.
 

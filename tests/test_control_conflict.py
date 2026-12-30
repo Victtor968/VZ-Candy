@@ -95,6 +95,7 @@ async def test_disabled_controller_cannot_supply_a_missing_local_catalog(
         "model",
         "control",
         "catalog",
+        "automatic",
     }
     assert other.data == before and not aioclient_mock.mock_calls
     assert not hass.config_entries.async_entries(DOMAIN)

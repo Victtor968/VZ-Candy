@@ -7,7 +7,7 @@ Questa guida descrive la [versione di sviluppo](../README.md). Il catalogo della
 ## Prima di compilare il modulo
 
 - Per il monitoraggio puoi lasciare vuoto il catalogo con **Abilita i comandi locali** disattivato.
-- Per comandare la macchina serve una copia locale attendibile del catalogo del modello esatto. Usa i dati di configurazione che possiedi già per questa macchina. VZ Candy non scarica il catalogo. Le traduzioni incluse e i file di test non sostituiscono i dati originali.
+- Per comandare la macchina serve il catalogo del modello esatto. Il recupero automatico lo scarica da simply-Fi associandolo alla chiave locale verificata, durante la configurazione. Per l’importazione manuale usa i dati di configurazione che possiedi già. Le traduzioni incluse e i file di test non sostituiscono i dati originali.
 - Conserva la chiave locale nel relativo campo del modulo e mantieni i dati di account e le credenziali fuori dal JSON. Incolla esclusivamente il catalogo pertinente alla lavasciuga.
 
 ## Struttura
@@ -67,7 +67,7 @@ Quando abiliti i comandi, una ricetta abbinata a una base di asciugatura (`D`) o
 
 1. In **Impostazioni → Dispositivi e servizi**, apri la configurazione di VZ Candy.
 2. Conferma il modello e l’interfaccia, inserisci l’indirizzo IPv4 locale e la chiave nel campo apposito.
-3. Per il controllo completo attiva **Abilita i comandi locali** e incolla l'oggetto JSON in **Catalogo JSON locale**.
+3. Per il controllo completo attiva **Abilita i comandi locali** e incolla l’oggetto JSON in **Catalogo JSON locale**. Se preferisci il recupero automatico, lascia il JSON vuoto, seleziona il recupero automatico e accedi al tuo account simply-Fi quando richiesto.
 4. Verifica che il catalogo venga accettato, attendi una lettura confermata e controlla che la lista programmi e le selezioni disponibili siano coerenti con il dispositivo.
 5. In riconfigurazione usa lo stesso indirizzo, reinserisci la chiave e incolla di nuovo il JSON se vuoi mantenere il catalogo.
 

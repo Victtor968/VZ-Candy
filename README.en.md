@@ -2,7 +2,7 @@
 
 [English user manual](docs/manual.en.md) · [Italian documentation](README.md)
 
-VZ Candy is an independent Home Assistant custom integration dedicated to the **Candy CBDO485TWME/1-S** washer-dryer with the **3D_DUAL** interface. Its Home Assistant domain is `vz_candy`. It communicates with the appliance over the local network.
+VZ Candy is an independent Home Assistant custom integration dedicated to the **Candy CBDO485TWME/1-S** washer-dryer with the **3D_DUAL** interface. Its Home Assistant domain is `vz_candy`. It communicates with the appliance over the local network after setup. The catalog can be retrieved from simply-Fi once during configuration.
 
 Before setup, check the [model on the rating plate](docs/manual.en.md#where-to-find-the-rating-plate) and verify the interface separately. Only this model is supported.
 
@@ -24,8 +24,8 @@ Before setup, check the [model on the rating plate](docs/manual.en.md#where-to-f
 | Home Assistant Core | 2026.12.3 or later |
 | Appliance | CBDO485TWME/1-S |
 | Interface | 3D_DUAL |
-| Connection | Stable private IPv4 address and local key of 16 printable ASCII characters |
-| Control mode | Valid local JSON program catalog for this model |
+| Connection | Stable private IPv4 address and local key recovered automatically or entered manually |
+| Control mode | Valid program catalog for this model, retrieved once from simply-Fi or manually imported as JSON |
 | Development Python | 3.14.2 or newer in the 3.14 series |
 
 [CI](docs/ci.en.md) tests the minimum and stable Core releases in Docker. The [hardware test record](docs/validation.en.md) covers only the revisions and programs listed there.
@@ -45,8 +45,8 @@ As an administrator, open **Settings → Marketplace → Add from link**, connec
 1. Create a verified Home Assistant backup and confirm that the appliance is idle with no scheduled start.
 2. Copy the [component directory](custom_components/vz_candy) from your chosen revision into Home Assistant's `custom_components` directory and restart Core.
 3. Open Settings → Devices & services → Add integration. Search for VZ Candy CBDO485TWME/1-S.
-4. Confirm the model and interface, enter the appliance’s private IPv4 address and the local key, and start with local controls disabled.
-5. Compare the first reading with the display. To enable controls, use **Reconfigure** and supply the matching [local JSON catalog](docs/catalog.en.md).
+4. Confirm the model and interface, enter the appliance’s private IPv4 address, enable automatic recovery and start with local controls disabled. Alternatively enter the key manually.
+5. Compare the first reading with the display. To enable controls, use **Reconfigure**, enable controls and automatic recovery, then sign in once to simply-Fi. You can also import the matching [local JSON catalog](docs/catalog.en.md) manually. After saving, appliance control requires no Internet access.
 
 Keep the appliance on a trusted local network. The local protocol uses HTTP. Disable and unload any `candy` entry at the same address before configuring VZ Candy.
 

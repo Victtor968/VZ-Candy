@@ -143,7 +143,7 @@ def _finite_number(text: str) -> float:
     return value
 
 
-def parse_json_object(text: str) -> dict[str, Any]:
+def parse_json_value(text: str) -> Any:
     """Apply the same unambiguous JSON rules to catalogs and appliance data."""
     try:
         decoded = json.loads(
@@ -154,6 +154,12 @@ def parse_json_object(text: str) -> dict[str, Any]:
         )
     except (RecursionError, OverflowError) as err:
         raise ValueError("JSON outside decoder limits") from err
+    return decoded
+
+
+def parse_json_object(text: str) -> dict[str, Any]:
+    """Require a JSON object at the local protocol boundary."""
+    decoded = parse_json_value(text)
     if not isinstance(decoded, dict):
         raise TypeError("Expected a JSON object")
     return decoded

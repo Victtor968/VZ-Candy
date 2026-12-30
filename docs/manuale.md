@@ -30,14 +30,14 @@ La targhetta conferma il **modello**. Verifica separatamente che l’**interfacc
 | Modello e interfaccia | Candy CBDO485TWME/1-S · 3D_DUAL |
 | Home Assistant Core | **2026.12.3** o successivo |
 | Rete | IPv4 privato stabile della lavasciuga sulla LAN fidata |
-| Credenziale | Chiave locale esistente di 16 caratteri ASCII stampabili |
-| Programmazione e comandi | Catalogo JSON specifico del modello |
+| Credenziale | Chiave locale di 16 caratteri ASCII stampabili, recuperata automaticamente o inserita manualmente |
+| Programmazione e comandi | Catalogo specifico recuperato una volta da simply-Fi oppure importato da JSON |
 
 Il requisito minimo di Core è dichiarato in [hacs.json](../hacs.json) e viene verificato in configurazione e al caricamento. La [CI](ci.md) prova la versione minima e la stabile di Core. Per sviluppare il componente serve Python 3.14.2 o successivo della serie 3.14.
 
 Usa un indirizzo in una delle reti private `10.0.0.0/8`, `172.16.0.0/12` o `192.168.0.0/16`, preferibilmente con prenotazione DHCP. Controlla sul router che appartenga ancora alla lavasciuga. La riconfigurazione richiede lo stesso indirizzo.
 
-VZ Candy non recupera la chiave e non richiede l’accesso all’account Candy. Usa la chiave già in tuo possesso per questa macchina. Home Assistant la conserva nella voce di configurazione. Proteggi configurazione e backup, limita l’accesso all’endpoint HTTP alla LAN fidata e non pubblicare chiave, catalogo, indirizzi o registri completi.
+La modalità automatica legge la chiave dalla risposta locale della lavatrice. Per il controllo completo, senza un JSON fornito, chiede l’accesso al proprio account simply-Fi una sola volta. Verifica che la chiave corrisponda univocamente a un apparecchio Candy CBDO485TWME/1-S con interfaccia 3D_DUAL e convalida i programmi ricevuti. Home Assistant conserva chiave e catalogo nella voce di configurazione. Email, password dell’account e token non vengono salvati dall’integrazione. Il servizio di autenticazione originale usa HTTPS e trasmette le credenziali come parametri URL del servizio Candy. Proteggi configurazione e backup, limita l’HTTP locale alla LAN fidata e mantieni privati chiave, catalogo, indirizzi e registri completi. Dopo la configurazione, il funzionamento richiede soltanto la rete locale.
 
 ## Installazione e configurazione
 
@@ -62,12 +62,13 @@ Dopo l’installazione vai in **Impostazioni → Dispositivi e servizi → Aggiu
 | Campo | Valore da utilizzare |
 | --- | --- |
 | Indirizzo IPv4 privato | Indirizzo locale della propria lavasciuga |
-| Chiave locale | Chiave di 16 caratteri già disponibile |
+| Chiave locale | Lascia vuoto con il recupero automatico oppure inserisci la chiave di 16 caratteri |
 | Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL | Seleziona dopo aver verificato il modello sulla targhetta e l'interfaccia |
 | Abilita i comandi locali | Lascia disattivato per provare le sole letture. Abilita successivamente per usare i controlli |
-| Catalogo JSON locale | Inserisci il [catalogo del modello](catalogo.md) quando abiliti i comandi |
+| Recupero automatico della chiave e del catalogo | Seleziona per recuperare la chiave dalla lavatrice e scaricare il catalogo quando abiliti i comandi |
+| Catalogo JSON locale | Facoltativo con recupero automatico. In modalità manuale inserisci il [catalogo del modello](catalogo.md) per abilitare i comandi |
 
-Il modulo verifica il formato della chiave e richiede una lettura locale. VZ Candy accetta anche risposte JSON in chiaro. Una lettura riuscita da sola non dimostra che la chiave sia corretta e non autentica la macchina, il modello o l’interfaccia.
+Il modulo verifica l’indirizzo privato e richiede una lettura locale. Con il recupero automatico la chiave deve decodificare una risposta cifrata di stato della lavatrice. Il catalogo automatico richiede anche la corrispondenza univoca con la chiave e il modello registrato nell’account. Una lettura manuale in chiaro da sola non autentica il modello o la chiave.
 
 ### Scegli la modalità
 
@@ -80,7 +81,7 @@ Inizia in sola lettura. Confronta stato, controllo remoto e orario dell’ultima
 
 ### Riconfigurazione
 
-Quando le letture sono confermate e disponi del catalogo esatto, apri la voce VZ Candy in **Impostazioni → Dispositivi e servizi** e usa la riconfigurazione. Reinserisci la chiave e lo stesso indirizzo, abilita i comandi locali e incolla il catalogo. La configurazione aggiornata sostituisce le opzioni precedenti. Per tornare in sola lettura, disabilita i comandi. Inserisci nuovamente il catalogo se vuoi conservarlo nella voce.
+Quando le letture sono confermate, apri la voce VZ Candy in **Impostazioni → Dispositivi e servizi** e usa la riconfigurazione. Inserisci lo stesso indirizzo e abilita i comandi locali. Seleziona il recupero automatico per accedere una volta a simply-Fi oppure inserisci chiave e catalogo manualmente. La configurazione aggiornata sostituisce le opzioni precedenti. Per tornare in sola lettura, disabilita i comandi. Inserisci nuovamente il catalogo se vuoi conservarlo nella voce.
 
 ### Aggiornare una plancia esistente
 

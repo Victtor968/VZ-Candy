@@ -12,37 +12,50 @@
     "step": {
       "user": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Verifica il modello sulla targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per abilitare i comandi serve il catalogo JSON della lavasciuga.",
+        "description": "Conferma modello e interfaccia. Inserisci l’IPv4 locale. Il recupero automatico trova la chiave; per i comandi può scaricare il catalogo una sola volta da simply-Fi. In alternativa inserisci chiave e catalogo manualmente.",
         "data": {
           "ip_address": "Indirizzo IPv4 privato",
           "password": "Chiave locale",
           "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
           "control": "Abilita i comandi locali",
-          "catalog": "Catalogo JSON locale"
+          "catalog": "Catalogo JSON locale",
+          "automatic": "Recupero automatico della chiave e del catalogo"
         }
       },
       "reconfigure": {
         "title": "Candy CBDO485TWME/1-S",
-        "description": "Verifica il modello sulla targhetta. Inserisci l’indirizzo IPv4 locale e la chiave di 16 caratteri. Per abilitare i comandi serve il catalogo JSON della lavasciuga.",
+        "description": "Conferma modello e interfaccia. Inserisci l’IPv4 locale. Il recupero automatico trova la chiave; per i comandi può scaricare il catalogo una sola volta da simply-Fi. In alternativa inserisci chiave e catalogo manualmente.",
         "data": {
           "ip_address": "Indirizzo IPv4 privato",
           "password": "Chiave locale",
           "model": "Confermo di avere il modello CBDO485TWME/1-S con interfaccia 3D_DUAL",
           "control": "Abilita i comandi locali",
-          "catalog": "Catalogo JSON locale"
+          "catalog": "Catalogo JSON locale",
+          "automatic": "Recupero automatico della chiave e del catalogo"
+        }
+      },
+      "cloud": {
+        "title": "Catalogo simply-Fi",
+        "description": "Accedi una sola volta con il tuo account Candy per scaricare i programmi del modello verificato. L’integrazione non conserva le credenziali dell’account né i token. Dopo la configurazione utilizza esclusivamente la rete locale.",
+        "data": {
+          "email": "Email simply-Fi",
+          "password": "Password simply-Fi"
         }
       }
     },
     "error": {
       "invalid": "Controlla modello, indirizzo e chiave. Per i comandi inserisci un catalogo JSON valido.",
       "control_conflict": "Candy è attiva allo stesso indirizzo. Disabilitala per questa lavasciuga prima di continuare.",
-      "cannot_connect": "Nessuna telemetria valida. Controlla rete e chiave."
+      "cannot_connect": "Nessuna telemetria valida. Controlla rete e chiave.",
+      "key_recovery_failed": "Chiave locale non recuperata. Controlla che la lavatrice risponda o inserisci la chiave manualmente.",
+      "cloud_failed": "Catalogo simply-Fi non recuperato. Controlla account, connessione e modello associato."
     },
     "abort": {
       "unsupported_core": "VZ Candy richiede Home Assistant {minimum} o successivo.",
       "already_configured": "Lavasciuga già configurata",
       "wrong_device": "Usa lo stesso indirizzo locale",
-      "reconfigure_successful": "Configurazione aggiornata"
+      "reconfigure_successful": "Configurazione aggiornata",
+      "cloud_not_ready": "Ripeti prima la verifica locale della lavatrice."
     }
   },
   "entity": {

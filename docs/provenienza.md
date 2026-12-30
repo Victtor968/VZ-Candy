@@ -15,6 +15,8 @@ Il punto di partenza tecnico è il commit locale `56ef089191e8a7eafef525b33f9615
 
 Il manifest del componente rimanda al repository indipendente VZ-Candy. Il repository storico conserva il lavoro precedente, inclusa la cronologia della PR #1. Gli eventuali aggiornamenti delle fonti possono essere studiati e incorporati dopo una revisione mirata al modello e test di regressione. Il progetto mantiene il proprio ciclo di sviluppo.
 
+Il recupero della chiave e del catalogo in configurazione riprende la tecnica XOR a testo noto e la sequenza CIAM/Simply-Fi da `client/decryption.py` e `client/cloud.py` del codice recuperato (`e676655`). La versione VZ Candy limita il flusso al modello CBDO, verifica la corrispondenza con la chiave della macchina e conserva solo i dati necessari per l’uso offline. I cataloghi originali Candy sono ottenuti dall’account del proprietario e non sono distribuiti con il codice.
+
 ## Licenza e attribuzioni
 
 Il codice riutilizzato conserva la licenza MIT e le attribuzioni originali. Consulta [LICENSE.md](../LICENSE.md), presente nella radice del repository e nella cartella del componente distribuito, per il testo completo e le attribuzioni. Le richieste di supporto e le verifiche di compatibilità di VZ Candy riguardano l’integrazione `vz_candy` e il modello CBDO485TWME/1-S.

@@ -30,14 +30,14 @@ The rating plate confirms the **model**. Verify the **interface** separately. Lo
 | Appliance and interface | Candy CBDO485TWME/1-S · 3D_DUAL |
 | Home Assistant Core | **2026.12.3** or later |
 | Network | Stable private IPv4 address of the washer-dryer on a trusted LAN |
-| Credential | Existing local key of 16 printable ASCII characters |
-| Program selection and commands | Model-specific local JSON catalog |
+| Credential | Local key of 16 printable ASCII characters, recovered automatically or entered manually |
+| Program selection and commands | Model-specific catalog retrieved once from simply-Fi or manually imported as JSON |
 
 The minimum Core version is declared in [hacs.json](../hacs.json) and checked during configuration and entry setup. [CI](ci.en.md) tests the minimum and stable Core releases. Development requires Python 3.14.2 or later in the 3.14 series.
 
 Use a private address in `10.0.0.0/8`, `172.16.0.0/12` or `192.168.0.0/16`, preferably with a DHCP reservation. Check on the router that the address still belongs to the washer-dryer. Reconfiguration requires the same address.
 
-VZ Candy does not retrieve the key or require a Candy account sign-in. Use the existing local key for this appliance. Home Assistant stores it in the configuration entry. Protect the configuration and backups, restrict the HTTP endpoint to your trusted LAN and keep keys, catalogs, addresses and full logs private.
+Automatic setup recovers the key from the washer’s local status response. For full control without supplied JSON, it prompts for your simply-Fi account once. It requires the key to match exactly one Candy CBDO485TWME/1-S appliance with the 3D_DUAL interface and validates the retrieved programs. Home Assistant stores the key and catalog in the configuration entry. The integration does not save account email, password or service tokens. The inherited authentication service uses HTTPS and sends credentials in URL parameters to the Candy service. Protect the configuration and backups, restrict local HTTP to your trusted LAN and keep keys, catalogs, addresses and full logs private. After setup, only the local network is required.
 
 ## Installation and configuration
 
@@ -62,12 +62,13 @@ After installation, open **Settings → Devices & services → Add integration**
 | Field | Value to use |
 | --- | --- |
 | Private IPv4 address | The local address of your washer-dryer |
-| Local key | The existing 16-character key |
+| Local key | Leave blank for automatic recovery or enter the 16-character key |
 | I confirm the model is CBDO485TWME/1-S with the 3D_DUAL interface | Select after checking the appliance rating plate and interface |
 | Enable local controls | Leave unchecked to test read-only operation. Enable later to use the controls |
-| Local JSON catalog | Enter the [catalog for this model](catalog.en.md) when enabling local controls |
+| Recover key and catalog automatically | Select to recover the local key and download the catalog when enabling local controls |
+| Local JSON catalog | Optional with automatic recovery. For manual setup, enter the [catalog for this model](catalog.en.md) when enabling local controls |
 
-Setup checks the key format and requests a local reading. VZ Candy also accepts plain JSON responses. A successful reading alone cannot verify the key or authenticate the appliance, model or interface.
+The form checks the private address and requires a local reading. Automatic recovery requires the key to decode an encrypted washer status response. Automatic catalog retrieval additionally requires a unique key and model match in the account. A successful manual plaintext reading alone does not authenticate the model or key.
 
 ### Choose a mode
 
@@ -80,7 +81,7 @@ Start in read-only mode. Check machine state, remote control and time of the las
 
 ### Reconfiguration
 
-Once the readings are confirmed and you have the exact catalog, open the VZ Candy entry in **Settings → Devices & services** and reconfigure it. Enter the key and the same IPv4 address again, enable local controls and paste the catalog. The new configuration replaces the previous options. To return to read-only mode, disable local controls. Paste the catalog again if you want to retain it in the entry.
+Once readings are confirmed, open the VZ Candy entry in **Settings → Devices & services** and reconfigure it. Enter the same IPv4 address and enable local controls. Select automatic recovery to sign in once to simply-Fi, or enter the key and catalog manually. The new configuration replaces the previous options. To return to read-only mode, disable local controls. Paste the catalog again if you want to retain it in the entry.
 
 ### Updating an existing dashboard
 
