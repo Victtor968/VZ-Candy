@@ -27,8 +27,11 @@ from .model import WashingMachineStatus
 _MAX_ADDRESSES = 508
 _MAX_CONCURRENT = 32
 _MAX_DISCOVERY_RESPONSE = 16 * 1024
-_PROBE_TIMEOUT = aiohttp.ClientTimeout(total=1, connect=0.6, sock_read=0.6)
-_DISCOVERY_TIMEOUT = 20
+# The CBDO real LAN reply took more than one second while idle. Keep a
+# short connection timeout for absent hosts and give responding devices time
+# to return their telemetry.
+_PROBE_TIMEOUT = aiohttp.ClientTimeout(total=4, connect=1, sock_read=3.5)
+_DISCOVERY_TIMEOUT = 30
 
 
 def candidate_addresses(adapters: list[Adapter]) -> list[str]:
@@ -127,10 +130,21 @@ async def discover_washers(
     hass: HomeAssistant, session: aiohttp.ClientSession
 ) -> tuple[str, ...]:
     """Return candidates in deterministic adapter/address order within a time limit."""
-    async with asyncio.timeout(_DISCOVERY_TIMEOUT):
-        addresses = candidate_addresses(await async_get_adapters(hass))
-        limiter = asyncio.Semaphore(_MAX_CONCURRENT)
-        results = await asyncio.gather(
-            *(_probe(hass, session, address, limiter) for address in addresses)
-        )
-    return tuple(address for address in results if address is not None)
+    addresses: list[str] = []
+    found: set[str] = set()
+    limiter = asyncio.Semaphore(_MAX_CONCURRENT)
+
+    async def probe_one(address: str) -> None:
+        if await _probe(hass, session, address, limiter) is not None:
+            found.add(address)
+
+    try:
+        async with asyncio.timeout(_DISCOVERY_TIMEOUT):
+            addresses = candidate_addresses(await async_get_adapters(hass))
+            await asyncio.gather(*(probe_one(address) for address in addresses))
+    except TimeoutError:
+        # Gathering cancels outstanding requests at the deadline. Keep the
+        # appliances already confirmed instead of discarding the entire scan.
+        if not addresses:
+            raise
+    return tuple(address for address in addresses if address in found)

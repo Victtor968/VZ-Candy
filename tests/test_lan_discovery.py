@@ -375,24 +375,70 @@ async def test_discovery_limits_concurrent_requests(hass, aioclient_mock, monkey
     assert peak == 2 and active == 0
 
 
-async def test_discovery_timeout_cancels_pending_probes(
+async def test_discovery_timeout_keeps_confirmed_candidates_and_cancels_pending(
     hass, aioclient_mock, monkeypatch
 ):
-    monkeypatch.setattr(discovery, "_DISCOVERY_TIMEOUT", 0)
-    with (
-        patch.object(
-            discovery, "async_get_adapters", return_value=[adapter("192.168.100.1", 30)]
-        ),
-        patch.object(discovery, "_probe", new_callable=AsyncMock) as probe,
-    ):
+    monkeypatch.setattr(discovery, "_DISCOVERY_TIMEOUT", 0.03)
+    cancelled = set()
+    first = "192.168.100.2"
 
-        async def blocked(*_args):
+    async def probe(_hass, _session, address, _limiter):
+        if address == first:
+            return address
+        try:
             await asyncio.Event().wait()
+        finally:
+            cancelled.add(address)
 
-        probe.side_effect = blocked
-        with pytest.raises(TimeoutError):
-            await discovery.discover_washers(hass, async_get_clientsession(hass))
+    adapters = [adapter("192.168.100.1", 29)]
+    expected = set(discovery.candidate_addresses(adapters)) - {first}
+    with (
+        patch.object(discovery, "async_get_adapters", return_value=adapters),
+        patch.object(discovery, "_probe", side_effect=probe),
+    ):
+        assert await discovery.discover_washers(
+            hass, async_get_clientsession(hass)
+        ) == (first,)
+    assert cancelled == expected
     assert not aioclient_mock.mock_calls
+
+
+async def test_discovery_timeout_before_adapter_list(hass, aioclient_mock, monkeypatch):
+    monkeypatch.setattr(discovery, "_DISCOVERY_TIMEOUT", 0.01)
+
+    async def blocked(_hass):
+        await asyncio.Event().wait()
+
+    with (
+        patch.object(discovery, "async_get_adapters", side_effect=blocked),
+        pytest.raises(TimeoutError),
+    ):
+        await discovery.discover_washers(hass, async_get_clientsession(hass))
+    assert not aioclient_mock.mock_calls
+
+
+async def test_real_washer_latency_fits_probe_timeout(hass, aioclient_mock):
+    # Measured real CBDO idle response: about 1.66 seconds; exercise the
+    # actual request context with a delayed simulated response.
+    async def delayed(*_args):
+        await asyncio.sleep(1.7)
+        return response
+
+    response = aioclient_mock.request(
+        "get",
+        endpoint(TEST_IP),
+        text=_xor_encrypt(_IDLE_JSON, _KEY),
+        side_effect=delayed,
+    )
+    assert discovery._PROBE_TIMEOUT.total >= 1.7
+    assert discovery._PROBE_TIMEOUT.sock_read >= 1.7
+    assert (
+        await discovery._probe(
+            hass, async_get_clientsession(hass), TEST_IP, asyncio.Semaphore(1)
+        )
+        == TEST_IP
+    )
+    assert aioclient_mock.call_count == 1
 
 
 def test_reconfigure_retains_required_address():

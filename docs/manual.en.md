@@ -72,7 +72,7 @@ The form checks the private address and requires a local reading. Automatic reco
 
 ### Automatic discovery on your home network
 
-With the washer powered on, confirm the model and leave the IPv4 field blank during initial setup. Discovery sends read-only requests to private IPv4 addresses on Home Assistant’s enabled network adapters, with the default adapter first. It respects smaller subnets and limits larger networks to their local /24 slice, up to 508 addresses and 32 simultaneous requests. Discovery has a total time limit of 20 seconds.
+With the washer powered on, confirm the model and leave the IPv4 field blank during initial setup. Discovery sends read-only requests to private IPv4 addresses on Home Assistant’s enabled network adapters, with the default adapter first. It respects smaller subnets and limits larger networks to their local /24 slice, up to 508 addresses and 32 simultaneous requests. Discovery has a total time limit of 30 seconds and retains confirmed results even if some addresses do not respond before the deadline.
 
 Select your Candy’s address from the results. Discovery recognizes valid Simply-Fi washer status replies. The exact model and interface are verified through user confirmation and, when retrieving the catalog, by matching the Simply-Fi account. If the key was also left blank, it is recovered automatically. No cycle is started during discovery.
 

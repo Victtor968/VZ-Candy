@@ -72,7 +72,7 @@ Il modulo verifica l’indirizzo privato e richiede una lettura locale. Con il r
 
 ### Rilevamento automatico sulla rete domestica
 
-Con la lavatrice accesa, conferma il modello e lascia vuoto il campo IPv4 nella prima configurazione. Il rilevamento interroga in sola lettura gli indirizzi IPv4 privati sulle interfacce di rete abilitate di Home Assistant, dando precedenza a quella predefinita. Rispetta le sottoreti più piccole e limita la ricerca a una porzione /24 per le reti più grandi, fino a 508 indirizzi e 32 richieste contemporanee. La ricerca ha un limite complessivo di 20 secondi.
+Con la lavatrice accesa, conferma il modello e lascia vuoto il campo IPv4 nella prima configurazione. Il rilevamento interroga in sola lettura gli indirizzi IPv4 privati sulle interfacce di rete abilitate di Home Assistant, dando precedenza a quella predefinita. Rispetta le sottoreti più piccole e limita la ricerca a una porzione /24 per le reti più grandi, fino a 508 indirizzi e 32 richieste contemporanee. La ricerca ha un limite complessivo di 30 secondi e conserva i risultati già confermati anche se alcuni indirizzi non rispondono entro il limite.
 
 Se appare una lista di indirizzi, seleziona quello della tua Candy. Il rilevamento riconosce le risposte valide di stato di una lavatrice Simply-Fi. L’identificazione precisa del modello e dell’interfaccia avviene mediante la conferma dell’utente e, nel recupero del catalogo, il confronto con l’account Simply-Fi. Anche la chiave viene recuperata automaticamente se lasciata vuota. Nessun ciclo viene avviato durante il rilevamento.
 
