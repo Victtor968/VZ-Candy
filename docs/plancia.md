@@ -53,3 +53,7 @@ I test Python verificano il legame con il registro, l'assenza di riferimenti per
 Le schermate del manuale sono riproducibili dal repository con `python3 -m http.server 8898 --bind 127.0.0.1`, aprendo `http://127.0.0.1:8898/tests/dashboard/preview.html` nel browser. Per la scena di asciugatura aggiungi `?sample=drying`. La pagina usa un orologio e una telemetria sintetici. Chiudi il server locale al termine.
 
 Il [verbale di verifica della revisione](evidence/2026-12-30-8d2bab2-dashboard/report.it.md) contiene conteggi e impronte delle immagini.
+
+### Aggiornamento dalla versione precedente
+
+Se dopo l’aggiornamento la scheda mostra ancora Lavaggio al posto di Centrifuga, ricarica la plancia e, se necessario, aggiorna la cache del frontend della Companion App. Non eliminare la configurazione dell’integrazione o i dati di Home Assistant. La centrifuga è dedotta dalla sequenza delle fasi, non misurata; la presa di potenza è facoltativa.

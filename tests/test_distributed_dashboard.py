@@ -211,3 +211,39 @@ async def test_bundled_markdown_with_real_ha_templates(hass, registry):
     ).async_render()
     assert "Partenza confermata da Candy" in status and "2 h 9 min" in status
     assert "Special 49'" in program and "Pronto stiro" in program
+
+
+@pytest.mark.parametrize(
+    ("phase", "label"), [("spin", "Centrifuga"), ("drain", "Scarico")]
+)
+async def test_markdown_interpreted_phase_requires_fresh_read(
+    hass, registry, phase, label
+):
+    view = render.build_dashboard(registry)["views"][0]
+    content = view["sections"][0]["cards"][2]["content"]
+    machine = "sensor.test_washer_dryer"
+    attrs = {
+        "telemetry_confirmed": True,
+        "last_successful_read": dt_util.utcnow().isoformat(),
+        "spin_speed": 800,
+        "temperature": 30,
+    }
+    hass.states.async_set(machine, "Running", attrs)
+    hass.states.async_set(
+        "sensor.test_wash_cycle_status", "Wash", {"interpreted_phase": phase}
+    )
+    template = Template(content, hass)
+    assert f"**Fase comunicata da Candy:** {label}" in template.async_render()
+    hass.states.async_set(machine, "Running", {**attrs, "telemetry_confirmed": False})
+    assert "**Fase comunicata da Candy:** Lavaggio" in template.async_render()
+    hass.states.async_set(
+        machine,
+        "Running",
+        {
+            **attrs,
+            "last_successful_read": (
+                dt_util.utcnow() - timedelta(seconds=91)
+            ).isoformat(),
+        },
+    )
+    assert "**Fase comunicata da Candy:** Lavaggio" in template.async_render()

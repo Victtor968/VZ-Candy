@@ -6,9 +6,11 @@ VZ Candy is an independent Home Assistant custom integration dedicated to the **
 
 Before setup, check the [model on the rating plate](docs/manual.en.md#where-to-find-the-rating-plate) and verify the interface separately. Only this model is supported.
 
-> **1.1.0rc1 release candidate.** This [manifest](custom_components/vz_candy/manifest.json) revision adds LAN discovery, key recovery and one-time simply-Fi catalog setup, followed by local operation. It includes fixes made after [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0). For the published version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
+> **1.1.0 stable release.** This [manifest](custom_components/vz_candy/manifest.json) revision adds LAN discovery, key recovery and one-time simply-Fi catalog setup, followed by local operation. It includes fixes made after [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0). For the previous stable version, see the [manual at that tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manual.en.md).
 
 ## Features
+
+- Spin recognition after the final rinse and in the dedicated program (drain if spin is disabled); raw firmware state remains available. No power-meter plug required.
 
 - [Bundled visual washer dashboard](docs/dashboard.en.md), configurable with local entities.
 

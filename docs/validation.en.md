@@ -123,3 +123,7 @@ The [detailed validation report](evidence/2026-12-26-6a41855-special49/report.en
 ## 6. Automatic configuration on the physical washer
 
 On 30 December 2026, revision `6557d98` found the washer in two subsequent LAN scans, recovered the configured key, and retrieved and validated the simply-Fi catalog (21 programs, 73 recipes) on the second authentication attempt. Physical validation used read-only requests from the Mac. Docker checks passed 1,033 tests per profile with 100% combined coverage. The [report and evidence](evidence/2026-12-30-6557d98-onboarding/report.en.md) distinguish physical observations, limitations and simulated tests.
+
+## 7. Spin recognition (2 January 2027, version 1.1.0)
+
+The candidate was tested on a Candy CBDO485TWME/1-S with Home Assistant 2026.12.4. During a cold Rapid 14 cycle, 1,000 rpm selected and no drying, the firmware reported Last rinse (4), Wash (2), End (5). The integration inferred spin, correctly displayed on Mac and iPhone after refreshing the app cache. The user physically observed spin, cycle completion and notification receipt. Raw firmware states are retained; actual motor speed is not measured. A preceding Special 49′ wash-and-dry cycle confirmed the same firmware sequence before the candidate was installed. Dedicated drain/spin and drain-only recognition are verified in software tests.

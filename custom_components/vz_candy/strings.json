@@ -88,7 +88,16 @@
         "name": "Program description"
       },
       "wash_cycle_status": {
-        "name": "Wash cycle status"
+        "name": "Wash cycle status",
+        "state_attributes": {
+          "interpreted_phase": {
+            "name": "Interpreted phase",
+            "state": {
+              "spin": "Spin",
+              "drain": "Drain"
+            }
+          }
+        }
       },
       "wash_remaining_time": {
         "name": "Wash cycle remaining time"

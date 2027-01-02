@@ -17,11 +17,17 @@ from .client import CandyClient
 from .client.model import (
     MachineState,
     WashingMachineStatus,
+    WashingMachineWashProgram,
     WashProgramState,
     coherent_phase,
     confirmed_error_code,
 )
-from .model_profiles import CBDO485TWME_PROFILE
+from .model_profiles import (
+    CBDO485TWME_PROFILE,
+    DEFAULT_WASHER_PROFILE,
+    WasherModelProfile,
+)
+from .phase_interpreter import CyclePhaseInterpreter
 
 COMMAND_STATUS_MAX_AGE = 90
 STATUS_CACHE_MAX_AGE = 360
@@ -89,6 +95,8 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         update_interval: timedelta,
         update_method: Callable[[], Any],
         client: CandyClient,
+        profile: WasherModelProfile = DEFAULT_WASHER_PROFILE,
+        programs: list[WashingMachineWashProgram] | None = None,
     ) -> None:
         super().__init__(
             hass,
@@ -98,6 +106,8 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
             update_method=update_method,
         )
         self.client = client
+        self._phase = CyclePhaseInterpreter(profile, programs or [])
+        self._phase_snapshot: object | None = None
         self.start_interlock = StartInterlock()
         # Only a successful read confirms reachability for remote commands.
         self._status_confirmed = False
@@ -167,6 +177,11 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
         if not isinstance(status, WashingMachineStatus):
             self.status_confirmed = False
             raise TypeError("Missing or invalid decoded CBDO status")
+        age = self.status_age
+        if age is None or age >= STATUS_CACHE_MAX_AGE:
+            self._phase.reset()
+        self._phase.observe(status)
+        self._phase_snapshot = status
         self._readback.async_cancel()
         self.last_successful_read = datetime.now(UTC)
         self._last_successful_read_monotonic = time.monotonic()
@@ -199,6 +214,13 @@ class CandyStatusCoordinator(DataUpdateCoordinator[Any]):
             self._schedule_delay = delay
         elif identity != self._schedule_identity:
             self.wash_scheduled_start = None
+
+    @property
+    def interpreted_phase(self) -> str | None:
+        """Expose interpretation only for the fresh, confirmed snapshot."""
+        if self.status_fresh and self.data is self._phase_snapshot:
+            return self._phase.interpreted_phase
+        return None
 
     @property
     def status_age(self) -> float | None:

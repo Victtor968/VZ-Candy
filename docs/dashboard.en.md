@@ -53,3 +53,7 @@ Python tests cover registry binding, the absence of personal references, resourc
 Reproduce the manual screenshots from the repository with `python3 -m http.server 8898 --bind 127.0.0.1` and open `http://127.0.0.1:8898/tests/dashboard/preview.html` in a browser. Append `?sample=drying` for the drying scene. The preview uses a synthetic clock and telemetry. Stop the local server when finished.
 
 The [revision validation report](evidence/2026-12-30-8d2bab2-dashboard/report.en.md) records test counts and image hashes.
+
+### Updating an existing installation
+
+If the card still shows Wash instead of Spin after updating, reload the dashboard and refresh the Companion App frontend cache if necessary. Do not remove the integration configuration or Home Assistant data. Spin is inferred from the phase sequence, not measured; a power-meter plug is optional.

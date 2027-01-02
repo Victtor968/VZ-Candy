@@ -444,10 +444,15 @@ class CandyWashCycleStatusSensor(CandyBaseSensor):
         # This model reported PrPh=2 (Wash) during confirmed physical
         # centrifugation. Keep the vendor's state for existing automations,
         # but distinguish it from a physically verified phase.
-        return {
+        attrs: dict[str, Any] = {
             "firmware_phase_code": status.program_state.code,
             "physical_phase_reliable": False,
         }
+        if isinstance(self.coordinator, CBDOCoordinator) and (
+            phase := self.coordinator.interpreted_phase
+        ):
+            attrs["interpreted_phase"] = phase
+        return attrs
 
     @property
     def icon(self) -> str:

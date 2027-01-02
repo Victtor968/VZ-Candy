@@ -84,6 +84,7 @@ const PHASE = {
   Rinse: "Risciacquo",
   "Last rinse": "Ultimo risciacquo",
   Spin: "Centrifuga",
+  Drain: "Scarico",
   Dry: "Asciugatura",
   Drying: "Asciugatura",
   End: "Fine",
@@ -98,6 +99,7 @@ const PHASE_INDEX = {
   Rinse: 2,
   "Last rinse": 2,
   Spin: 3,
+  Drain: 3,
   Dry: 4,
   Drying: 4,
   End: 5,
@@ -115,6 +117,7 @@ const attrsFor = {
     "temperature",
     "spin_speed",
   ],
+  phase: ["interpreted_phase"],
   program: ["ambiguous_program"],
   remaining: ["unit_of_measurement"],
   duration: ["unit_of_measurement"],
@@ -174,7 +177,7 @@ export function formatDuration(minutes) {
 export function normalize(p, now = Date.now(), tz = "Europe/Rome") {
   const s = state(p.machine),
     a = p.machine?.attributes || {},
-    ph = state(p.phase),
+    rawPhase = state(p.phase),
     read = iso(a.last_successful_read),
     age = (now - read) / 1000;
   const cmd = a.command_pending === true || s === "Sending command",
@@ -192,6 +195,12 @@ export function normalize(p, now = Date.now(), tz = "Europe/Rome") {
     delayed = s === "Delayed start programmed",
     finished = ["Finished", "End"].includes(s),
     live = running || paused || delayed || finished;
+  const interpreted = p.phase?.attributes?.interpreted_phase;
+  const ph =
+    valid && (running || paused) && rawPhase === "Wash" &&
+    ["spin", "drain"].includes(interpreted)
+      ? (interpreted === "spin" ? "Spin" : "Drain")
+      : rawPhase;
   let status = STATUS[s] || "Non disponibile",
     kind = "idle";
   if (cmd) {

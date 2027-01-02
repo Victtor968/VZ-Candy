@@ -123,3 +123,7 @@ Il [rapporto dettagliato del collaudo](evidence/2026-12-26-6a41855-special49/rep
 ## 6. Configurazione automatica sulla Candy reale
 
 Il 30 dicembre 2026 la revisione `6557d98` ha trovato la lavatrice nella LAN in due ricerche successive, recuperato la chiave effettiva e scaricato e validato il catalogo simply-Fi (21 programmi e 73 ricette) al secondo tentativo di autenticazione. Il collaudo fisico è stato svolto dal Mac in sola lettura. Le verifiche Docker hanno superato 1.033 test per profilo, con copertura combinata del 100%. Il [verbale e le evidenze](evidence/2026-12-30-6557d98-onboarding/report.it.md) distinguono i risultati reali, i limiti e le prove con simulatore.
+
+## 7. Riconoscimento centrifuga (2 gennaio 2027, versione 1.1.0)
+
+La candidata è stata collaudata su Candy CBDO485TWME/1-S con Home Assistant 2026.12.4. Durante un ciclo Rapid 14 freddo, 1.000 giri/min impostati e senza asciugatura, il firmware ha comunicato Ultimo risciacquo (4), Lavaggio (2), Fine (5). L’integrazione ha dedotto la centrifuga, visualizzata correttamente su Mac e iPhone dopo l’aggiornamento della cache dell’app. L’utente ha osservato fisicamente centrifuga, termine e ricezione della notifica. Il codice originale è conservato; non viene misurata la velocità effettiva del motore. Un precedente ciclo Special 49′ con asciugatura ha confermato la stessa sequenza firmware, prima dell’installazione della candidata. Il riconoscimento del programma dedicato e lo scarico senza centrifuga sono verificati con test software.

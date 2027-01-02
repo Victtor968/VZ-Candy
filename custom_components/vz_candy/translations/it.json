@@ -74,7 +74,16 @@
         "name": "Lavatrice"
       },
       "wash_cycle_status": {
-        "name": "Stato ciclo di lavaggio"
+        "name": "Stato ciclo di lavaggio",
+        "state_attributes": {
+          "interpreted_phase": {
+            "name": "Fase interpretata",
+            "state": {
+              "spin": "Centrifuga",
+              "drain": "Scarico"
+            }
+          }
+        }
       },
       "wash_remaining_time": {
         "name": "Tempo rimanente ciclo"

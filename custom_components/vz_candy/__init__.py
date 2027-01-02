@@ -31,12 +31,14 @@ from .client import (
     CandyClient,
     CandyStatisticsPrepareRejected,
     CandyStatusNotReady,
+    parse_wash_programs,
     prevent_write_replay,
 )
 from .client.model import (
     MachineState,
     WashingMachineStatistics,
     WashingMachineStatus,
+    WashingMachineWashProgram,
     WashProgramState,
     confirmed_error_code,
 )
@@ -45,6 +47,7 @@ from .const import (
     CONF_KEY_INTERFACE_TYPE,
     CONF_KEY_MODE,
     CONF_KEY_PROGRAM_LANGUAGE,
+    CONF_KEY_PROGRAMS,
     CONF_KEY_USE_ENCRYPTION,
     DATA_KEY_CLIENT,
     DATA_KEY_COORDINATOR,
@@ -147,6 +150,7 @@ class _StatusPoll:
         profile: WasherModelProfile,
         *,
         cbdo: bool,
+        programs: list[WashingMachineWashProgram] | None = None,
     ) -> None:
         self.hass = hass
         self.entry_id = entry_id
@@ -171,6 +175,8 @@ class _StatusPoll:
             update_interval=SCAN_INTERVAL_ACTIVE,
             update_method=self.async_update,
             client=client,
+            profile=profile,
+            programs=programs,
         )
 
     async def async_update(self) -> WashingMachineStatus:
@@ -454,7 +460,16 @@ async def async_setup_entry(hass: HomeAssistant, config_entry: ConfigEntry) -> b
     )
 
     coordinator = _StatusPoll(
-        hass, config_entry.entry_id, client, profile, cbdo=cbdo
+        hass,
+        config_entry.entry_id,
+        client,
+        profile,
+        cbdo=cbdo,
+        programs=(
+            parse_wash_programs(config_entry.data.get(CONF_KEY_PROGRAMS, []))
+            if cbdo
+            else None
+        ),
     ).coordinator
     # Retain only the safety latch across entry reloads, never cached permission.
     coordinator.start_interlock = hass.data.setdefault(

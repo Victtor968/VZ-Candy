@@ -6,9 +6,11 @@ Integrazione personalizzata indipendente per Home Assistant dedicata alla lavasc
 
 Prima di configurarla, verifica il [modello sulla targhetta](docs/manuale.md#dove-trovare-la-targhetta) e, separatamente, l’interfaccia. Il supporto riguarda solo questo modello.
 
-> **Prerelease candidata 1.1.0rc1.** Questa revisione del [manifest](custom_components/vz_candy/manifest.json) aggiunge ricerca LAN, recupero della chiave e catalogo simply-Fi in configurazione, con funzionamento locale successivo. Include le correzioni successive alla [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0). Per la versione pubblicata consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
+> **Versione stabile 1.1.0.** Questa revisione del [manifest](custom_components/vz_candy/manifest.json) aggiunge ricerca LAN, recupero della chiave e catalogo simply-Fi in configurazione, con funzionamento locale successivo. Include le correzioni successive alla [release v1.0.0](https://github.com/Victtor968/VZ-Candy/tree/v1.0.0). Per la precedente versione stabile consulta il [manuale del tag](https://github.com/Victtor968/VZ-Candy/blob/v1.0.0/docs/manuale.md).
 
 ## Funzionalità
+
+- Riconoscimento della centrifuga dopo l’ultimo risciacquo e nel programma dedicato (scarico se impostato a zero); il valore firmware originale resta disponibile. Nessuna presa di potenza necessaria.
 
 - Monitoraggio di stato, fase comunicata dal firmware, tempo residuo e disponibilità del controllo remoto.
 - [Plancia Lavatrice visuale inclusa](docs/plancia.md), configurabile a partire dalle entità locali.

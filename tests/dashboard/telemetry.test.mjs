@@ -132,3 +132,30 @@ test("wash-only selection ignores stale drying options and hides the drying phas
   assert.equal(result.dry, "Nessuna asciugatura");
   assert.equal(result.showDry, false);
 });
+
+test("interpreted phase is projected and drives the existing step and animation", () => {
+  const data = fixture("Running", "Wash");
+  const ids = Object.fromEntries(Object.keys(data).map(k => [k, k]));
+  for (const [phase, label, animation] of [
+    ["spin", "Centrifuga", "spinning"],
+    ["drain", "Scarico", ""],
+  ]) {
+    data.phase.attributes.interpreted_phase = phase;
+    const projected = project(data, ids);
+    assert.equal(projected.phase.state, "Wash");
+    assert.equal(projected.phase.attributes.interpreted_phase, phase);
+    const result = normalize(projected, now);
+    assert.equal(result.phase, label);
+    assert.equal(result.idx, 3);
+    assert.equal(result.anim, animation);
+    assert.equal(normalize(projected, now + 91000).idx, -1);
+    assert.equal(normalize(projected, now + 91000).anim, "");
+    projected.machine.state = "Paused";
+    assert.equal(normalize(projected, now).idx, 3);
+    assert.equal(normalize(projected, now).anim, "");
+    projected.phase.state = "Drying";
+    assert.equal(normalize(projected, now).phase, "Asciugatura");
+    projected.machine.attributes.telemetry_confirmed = false;
+    assert.equal(normalize(projected, now).phase, "Non confermata");
+  }
+});
